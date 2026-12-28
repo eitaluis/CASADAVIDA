@@ -3,7 +3,9 @@
 // textures and materials are shared, while skeletons and mixers are distinct.
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
-import {motionMarker} from './mage-motion-markers.mjs';
+import {motionMarker} from './mage-motion-markers.mjs?v=cdv-unified-20261228-7';
+import {retimeActionClip} from './mage-action-timing.mjs';
+import {buildWaxPlaceClip} from './wax-place-clip.mjs?v=cdv-unified-20261228-7';
 import {buildDrainClip} from './mage-drain-clip.mjs';
 import {buildAvatarGroundClips} from './mage-avatar-ground-clips.mjs';
 import {buildDoubleJumpClips,DOUBLE_JUMP_FLIP_DURATION} from './mage-doublejump-clip.mjs?v=cdv-unified-20261228-6';
@@ -21,6 +23,8 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   clips.set('DrainCast',buildDrainClip(T));
   clips.set('CarterSprint',buildCarterSprint(T,gltf.scene));
   for(const clip of [...buildAvatarGroundClips(T),...buildDoubleJumpClips(T)])clips.set(clip.name,clip);
+  for(const [name,clip] of clips)clips.set(name,retimeActionClip(clip));
+  const waxPlace=buildWaxPlaceClip(T,clips.get('GroundCast'),motionMarker('GroundCast','release'));if(waxPlace)clips.set('WaxPlace',waxPlace);
   for(const id of ['Idle','CarterSprint','Jump'])if(!clips.has(id))throw Error('Missing movement clip '+id);
   const touch=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
   const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -40,7 +44,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     group.rotation.y=role.team==='ally'?Math.PI:0;scene.add(group);
     const mixer=new T.AnimationMixer(model),actions=new Map();
     for(const [name,clip] of clips){
-      const action=mixer.clipAction(clip);if(name.startsWith('Jump')||name==='Hit'||name.startsWith('Attack')||name==='Ward'||name==='GroundCast'||name==='ThrowStaff'||name==='AvatarCharge'||name.startsWith('AvatarGround')||name==='DoubleJumpFlip'||name==='DrainCast'||name==='Cast'||name==='Cast_Enter'||name==='Cast_Exit'){action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;}actions.set(name,action);
+      const action=mixer.clipAction(clip);if(name.startsWith('Jump')||name==='Hit'||name.startsWith('Attack')||name==='Ward'||name==='GroundCast'||name==='WaxPlace'||name==='ThrowStaff'||name==='AvatarCharge'||name.startsWith('AvatarGround')||name==='DoubleJumpFlip'||name==='DrainCast'||name==='Cast'||name==='Cast_Enter'||name==='Cast_Exit'){action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;}actions.set(name,action);
     }
     const idleClip=role.meta.classId==='combat'&&actions.has('BattleIdle')?'BattleIdle':actions.has('SpellReady')?'SpellReady':'Idle';
     const idle=actions.get(idleClip);idle.reset().play();mixer.update(.45+i*.31);

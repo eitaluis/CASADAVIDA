@@ -50,17 +50,18 @@ export function createGuardianCombat({floor,clear,targets,hit,clips}){
   if(!base){base=copy(p);body=copy(p);}
   dt=Math.min(.05,dt);age+=dt;time+=dt;
   if(!ctx.available||age>=LIFETIME||planar(ctx.position,base)>24)expired=true;
-  if(expired&&phase!=='release'){if(lift>.025)release();else return{expire:true,position:base};}
+  if(expired&&!['release','land'].includes(phase)){if(lift>.025)release();else return{expire:true,position:base};}
   if(!expired&&ctx.grounded!==false&&(!lastTrail||planar(ctx.position,lastTrail)>.27||Math.abs(ctx.position.y-lastTrail.y)>.23)){
    if(lastTrail&&planar(ctx.position,lastTrail)>10)trail=[];lastTrail=copy(ctx.position);trail.push(lastTrail);if(trail.length>270)trail.shift();
   }
   const combatZone=['first-nome','training'].includes(ctx.zone),list=combatZone?targets(base):[];
   let t=lock&&list.find(row=>row.id===lock.id);
   if(lock&&!valid(t,ctx.position))release();
-  let facing=null,moving=false,position=base,orientation=null,grip=null,attached=false,poseTime=null,moveSpeed=0;
+  const startPhase=phase;let facing=null,moving=false,position=base,orientation=null,grip=null,attached=false,poseTime=null,moveSpeed=0;
   if(phase==='release'){
    const u=ease(time/.65);position=mix(releaseFrom,base,u);position.y+=Math.sin(Math.PI*u)*.08;lift=Math.max(0,position.y-base.y);
-   if(time>=.65){position=base;lift=0;go('follow');}
+   if(time>=.65){position=base;lift=0;go('land');}
+  }else if(phase==='land'){position=base;lift=0;if(time>=Math.min(.45,clips.land??.35))go('follow');
   }else if(phase==='follow'){
    if(!expired&&success<LIMIT&&combatZone){
     for(const row of list.filter(r=>valid(r,ctx.position)&&!r.recoiling&&(retry.get(r.id)||0)<=age&&planar(r.position,base)<SEEK).sort((a,b)=>planar(a.position,base)-planar(b.position,base))){
@@ -111,7 +112,7 @@ export function createGuardianCombat({floor,clear,targets,hit,clips}){
       const marker=RELEASE/(clips.strike??.75)*STRIKE_INTERVAL;
       if(ageIn>=marker&&cycle>previousImpactCycle&&!ctx.recoiling&&success<LIMIT){
        previousImpactCycle=cycle;strikeCount++;
-       const result=hit(t,position,{phase,time:poseTime,over:contact,anchor:a.joint,grip,orientation,attached:true,cycle});
+       const result=hit(t,position,{phase,time:RELEASE,over:contact,anchor:a.joint,grip,orientation,attached:true,cycle});
        if(result){success++;lastImpact={age,target:t.id,remaining:result.remaining,foot:position.y};}
        if(result?.remaining<=0){body=position;release(2.2);}
       }
@@ -122,9 +123,9 @@ export function createGuardianCombat({floor,clear,targets,hit,clips}){
     }
    }
   }
-  if(phase==='follow'||phase==='approach')position=base;
+  if(phase==='follow'||phase==='approach'||phase==='land')position=base;
   body=copy(position);if(!moving)velocity*=Math.max(0,1-dt*9);
-  return {position,facing,moving,phase,lift,time:poseTime??time,over:contact,grip,orientation,attached,moveSpeed,floor:copy(base)};
+  return {position,facing,moving,phase,lift,time:phase!==startPhase?0:(poseTime??time),over:contact,grip,orientation,attached,moveSpeed,floor:copy(base)};
  }
  return {step,status:()=>({phase,age,time,lift,target:lock?.id??null,hits:success,lastImpact,attached:['perch','strike'].includes(phase),strikes:strikeCount})};
 }

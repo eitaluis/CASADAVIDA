@@ -2,7 +2,7 @@ import {createSummonHitVisual} from './summon-hit-visual.mjs?v=approved-20261227
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {makeWaxSaGlyph} from './wax-sa-glyph.mjs?v=approved-20261227-01';
-import {createGuardianCombat,GUARDIAN_CLIMB_RATE} from './wax-guardian-combat.mjs?v=cdv-wax-latch-v3';
+import {createGuardianCombat,GUARDIAN_CLIMB_RATE} from './wax-guardian-combat.mjs?v=cdv-unified-20261228-7';
 const animatedAsset=new URL('../assets/guardians/wax-guardian-animated.glb',import.meta.url).href;
 const restAsset=new URL('../assets/guardians/wax-guardian-rest-motion.glb',import.meta.url).href;
 const SIZE=.20,WRAP=.667,REST=2.45,TRANSFORM=.45,MAX_HEALTH=3;
@@ -25,12 +25,12 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
  function dismiss(){
   if(!root)return false;
   kit.feedback?.dispose();kit.mixer.stopAllAction();kit.mixer.uncacheRoot(kit.model);kit.glyph.dispose();
-  kit.wax.geometry.dispose();kit.wax.material.dispose();scene.remove(root);root=null;kit=null;status=null;return true;
+  kit.wax.geometry.dispose();kit.wax.material.dispose();for(const material of kit.materials??[])material.dispose();scene.remove(root);root=null;kit=null;status=null;return true;
  }
  function play(which,speed=1){
   if(kit.action===which){kit.actions[which]?.setEffectiveTimeScale(speed);return;}
   const old=kit.action&&kit.actions[kit.action];const next=kit.actions[which];
-  const fade=['enter','climb','strike','launch','air','land'].includes(which)?.09:.16;
+  const fade=['enter','climb','strike','launch','air','land'].includes(which)?.12:.20;
   if(old)old.fadeOut(fade);
   if(next){next.reset().setEffectiveTimeScale(speed).setEffectiveWeight(1);next.fadeIn(fade).play();}
   // Fade towards the model's preserved bind silhouette when waiting.
@@ -56,7 +56,7 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
   kit.health--;kit.hitGrace=.55;kit.feedback?.trigger(attacker);kit.recoilTimer=.38;kit.restore();
   if(kit.health<=0){
    // Defeat leaves the same recoverable wax object, even if struck while on a rival's crown.
-   kit.stage='defeated';kit.timer=0;kit.defeatFrom=root.position.clone();kit.defeatFloor=(kit.lastFloor??kit.floor).clone();play('lie');
+   kit.stage='defeated';kit.timer=0;kit.defeatFrom=root.position.clone();kit.defeatOrientation=root.quaternion.clone();kit.defeatUpright=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),root.rotation.y);kit.defeatFloor=(kit.lastFloor??kit.floor).clone();play('lie');
    notify('Guardião derrotado. A cera permanece no chão para recolher.');
   }else notify('Guardião atingido · vitalidade '+kit.health+'/'+MAX_HEALTH);
   return true;
@@ -85,8 +85,8 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
     if(!Number.isFinite(y)||!clear(origin,{x,y,z}))continue;
     if(!craft()){notify('A animação de moldar ainda não está disponível.');return false;}
     root=new THREE.Group();root.name='WaxGuardianAnimado';
-    const model=clone(template.model);model.scale.setScalar(.67);
-    model.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false;}});
+    const model=clone(template.model);model.scale.setScalar(.67);const materialCopies=new Map();
+    model.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false;const copy=x=>{if(!materialCopies.has(x))materialCopies.set(x,x.clone());return materialCopies.get(x);};m.material=Array.isArray(m.material)?m.material.map(copy):copy(m.material);}});
     const wax=new THREE.Mesh(new THREE.IcosahedronGeometry(.065,2),new THREE.MeshStandardMaterial({color:0xf0ce89,roughness:.88}));
     wax.name='Cera em transformação';wax.position.y=.057;wax.castShadow=true;root.add(wax);model.visible=false;
     const glyph=makeWaxSaGlyph(THREE,model);glyph.mesh.scale.setScalar(SIZE/.67);model.scale.setScalar(SIZE);root.add(model,glyph.mesh);
@@ -145,7 +145,7 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
     };
     const combat=createGuardianCombat({floor,clear,targets,hit:strike,clips:Object.fromEntries(Object.entries(template.actions).map(([key,a])=>[key,a.duration]))});
     serial++;const feedback=createSummonHitVisual(THREE,{root,model,height:.30,width:.28,scale:.045,maxHealth:MAX_HEALTH});
-    kit={mixer,model,wax,glyph,actions,combat,action:null,adapt,restore,feedback,chest,health:MAX_HEALTH,hitGrace:0,recoilTimer:0,stage:'shaping',timer:0,
+    kit={mixer,model,wax,glyph,materials:[...materialCopies.values()],actions,combat,action:null,adapt,restore,feedback,chest,health:MAX_HEALTH,hitGrace:0,recoilTimer:0,stage:'shaping',timer:0,
       floor:new THREE.Vector3(x,y,z),lastHand:palm.clone(),frozenOrigin:origin.clone()};
     kit.lastFloor=kit.floor.clone();root.position.copy(palm).add(new THREE.Vector3(0,-.086,0));root.rotation.y=Math.atan2(-f.x,-f.z);
     scene.add(root);notify('Carter começou a moldar o guardião de cera.');return true;
@@ -160,7 +160,7 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
    kit.feedback?.update(delta,kit.health,Boolean(ctx.duel&&kit.stage==='ground'));
    if(kit.stage==='defeated'){
     kit.timer+=delta;kit.mixer.update(delta);
-    const land=ease(kit.timer/.45);root.position.lerpVectors(kit.defeatFrom,kit.defeatFloor,land);
+    const land=ease(kit.timer/.45);root.position.lerpVectors(kit.defeatFrom,kit.defeatFloor,land);root.quaternion.slerpQuaternions(kit.defeatOrientation,kit.defeatUpright,land);
     const morph=ease((kit.timer-.44)/.42);kit.model.visible=morph<1;kit.model.scale.setScalar(SIZE*(1-.87*morph));
     kit.wax.visible=morph>0;kit.wax.scale.setScalar(Math.max(.01,morph));kit.glyph.fade(1-morph);
     if(morph>=1){kit.stage='wax-on-floor';root.position.copy(kit.defeatFloor);kit.wax.visible=true;kit.wax.scale.setScalar(1);}
@@ -204,14 +204,14 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
        if(!kit||kit.stage!=='placing')return;
        const floorY=floor(position.x,position.z,kit.frozenOrigin.y);
        if(Number.isFinite(floorY)&&Math.abs(floorY-kit.frozenOrigin.y)<.25&&clear(kit.frozenOrigin,{x:position.x,y:floorY,z:position.z}))kit.floor.set(position.x,floorY,position.z);
-       kit.lastHand.copy(position).y-=.08;kit.released=true;kit.timer=0;
+       kit.lastHand.copy(position).y-=.075;kit.lastHand.y=Math.max(kit.floor.y,kit.lastHand.y);kit.released=true;kit.timer=0;kit.placeContact={palm:position.clone(),body:kit.lastHand.clone(),floor:kit.floor.clone()};
       })){
        kit.stage='placing';kit.timer=0;kit.released=false;
       }else if(kit.timer>3.5){dismiss();notify('O guardião não pôde ser colocado no chão.');}
      }
     }else{
      if(!kit.released){
-      const hand=markHand?.();if(hand)root.position.copy(hand).y-=.08;
+      const hand=markHand?.();if(hand)root.position.copy(hand).y=Math.max(kit.floor.y,hand.y-.075);
       if(!ctx.action&&kit.timer>.44)dismiss();
      }else{
       root.position.lerpVectors(kit.lastHand,kit.floor,ease(kit.timer/.43));
@@ -236,14 +236,14 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
     root.rotation.y+=error*Math.min(1,dt*18);
    }
    kit.restore();
-   const mode=step.moving?(step.moveSpeed>1.0?'sprint':'walk'):{enter:'enter',climb:'climb',perch:'idle',strike:'strike',release:'air'}[step.phase]??'idle';
+   const mode=step.moving?(step.moveSpeed>(kit.action==='sprint'?.88:1.12)?'sprint':'walk'):{enter:'enter',climb:'climb',perch:'idle',strike:'strike',release:'air',land:'land'}[step.phase]??'idle';
    const gait=step.moving?Math.max(.9,Math.min(2.2,step.moveSpeed/(mode==='walk'?.40:.85))):1;
    play(mode,gait);
    if(!kit.sampledStrike){kit.mixer.update(delta);if(['enter','climb','strike'].includes(mode)){const action=kit.actions[mode],duration=action.getClip().duration;action.time=mode==='climb'?step.time%duration:Math.min(duration,step.time);kit.mixer.update(0);}}
    kit.adapt(step);
   },
   dismiss,receiveHit,combatTarget,
-  status:()=>({health:kit?.health??0,maxHealth:MAX_HEALTH,ready:!!template,active:!!root,animation:kit?.action??null,...status,...(kit&&kit.stage!=='ground'?{phase:kit.stage,hits:0,lift:0}:{}),height:root?SIZE:null}),
+  status:()=>({health:kit?.health??0,maxHealth:MAX_HEALTH,ready:!!template,active:!!root,animation:kit?.action??null,...status,...(kit&&kit.stage!=='ground'?{phase:kit.stage,hits:0,lift:0}:{}),placement:kit?.placeContact?{palm:kit.placeContact.palm.toArray(),body:kit.placeContact.body.toArray(),floor:kit.placeContact.floor.toArray()}:null,height:root?SIZE:null}),
   get active(){return Boolean(root);}
  };
 }

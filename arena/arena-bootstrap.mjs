@@ -1,8 +1,8 @@
-import {readVisualMatch} from './cdv-match.mjs?v=cdv-unified-20261228-6';
-import {createArenaLoading} from './arena-loading.mjs?v=cdv-unified-20261228-6';
+import {readVisualMatch} from './cdv-match.mjs?v=cdv-unified-20261228-7';
+import {createArenaLoading} from './arena-loading.mjs?v=cdv-unified-20261228-7';
 const match=readVisualMatch(),loading=createArenaLoading({match,show:true});
 try{
- const [module]=await Promise.all([loading.run('engine',()=>import('./arena-entry.mjs?v=cdv-unified-20261228-6')),loading.prepareAssets()]);
+ const [module]=await Promise.all([loading.run('engine',()=>import('./arena-entry.mjs?v=cdv-unified-20261228-7')),loading.prepareAssets()]);
  const {bootArena}=module;
  const state=await bootArena({match,loading});
  await loading.finish(()=>state?.activate?.());

@@ -2,6 +2,8 @@
 // footsteps, timings, backswing and follow-through; corrects upper-body aim,
 // right-hand grip and the physical shaft in the actual launch plane.
 import {staffThrowPitch} from './staff-throw-arc.mjs';
+import {retimeActionSeconds} from './mage-action-timing.mjs';
+const actionTime=seconds=>retimeActionSeconds('ThrowStaff',seconds);
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 export function staffThrowShaftDirection(T,forward,age,releaseAt,zone='first-nome'){
  const d=forward.clone().setY(0).normalize(),p=staffThrowPitch(zone);
@@ -48,7 +50,7 @@ export function createStaffThrowPose(T,{actor,mage,gripAxisLocal,forward,release
  }
  function apply(age){
   if(!spine||!upper||!lower||!wrist)return false;update();
-  const wind=smooth((age-.035)/Math.max(.01,releaseAt-.035)),recover=1-smooth((age-releaseAt)/.42);
+  const wind=smooth((age-actionTime(.035))/Math.max(.01,releaseAt-actionTime(.035))),recover=1-smooth((age-releaseAt)/actionTime(.42));
   const w=age<=releaseAt?wind:recover;
   // Correct the torso's heading and extreme native downward lean at the
   // release while preserving native hip twist and the return motion.
@@ -59,7 +61,7 @@ export function createStaffThrowPose(T,{actor,mage,gripAxisLocal,forward,release
    if(pelvis&&neck){const vertical=point(neck).sub(point(pelvis)).normalize(),desired=up.clone().addScaledVector(dir,.20).normalize();
     const delta=new T.Quaternion().setFromUnitVectors(vertical,desired);worldRotate(spine,delta,w*.70);}
    const A=point(upper),B=point(lower),C=point(wrist),len=A.distanceTo(B)+B.distanceTo(C);
-   const follow=smooth((age-releaseAt)/.20),lift=.28-.48*follow,reach=.90-.16*follow;
+   const follow=smooth((age-releaseAt)/actionTime(.20)),lift=.28-.48*follow,reach=.90-.16*follow;
    const desired=A.clone().addScaledVector(dir,len*reach).addScaledVector(up,len*lift).addScaledVector(side,-len*.13);
    const native=C.clone(),target=native.lerp(desired,w*.96);solveArm(target,w>.98?1:.84+.16*w);
   }

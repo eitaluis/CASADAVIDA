@@ -1,8 +1,9 @@
 // Seconds in the actual exported retargeted native clips. Wrist trajectory
 // peaks are animation markers, not a claim that a weapon collider struck.
 // Authority must confirm range/target/contact at these phases.
+import {retimeActionSeconds} from "./mage-action-timing.mjs";
 export const MAGE_MOTION_MARKERS=Object.freeze({
-  Cast_Enter:Object.freeze({ready:.60}),
+  Cast_Enter:Object.freeze({ready:.60,touch:.4667}),
   Cast:Object.freeze({release:.10}),
   Cast_Exit:Object.freeze({recover:.50}),
   AttackMelee:Object.freeze({strikes:Object.freeze([.233])}),
@@ -16,4 +17,9 @@ export const MAGE_MOTION_MARKERS=Object.freeze({
   AvatarGroundSword:Object.freeze({strikes:Object.freeze([1.0333333333333334])}),
   DrainCast:Object.freeze({ready:.95,release:.95,duration:2.8})
 });
-export function motionMarker(clip,name){return MAGE_MOTION_MARKERS[clip]?.[name]??null;}
+const TIME_KEYS=new Set(['ready','release','recover','strikes','contact','duration','touch']);
+export function motionMarker(clip,name){
+ const value=MAGE_MOTION_MARKERS[clip]?.[name]??null;
+ if(!TIME_KEYS.has(name)||value==null)return value;
+ return Array.isArray(value)?Object.freeze(value.map(t=>retimeActionSeconds(clip,t))):retimeActionSeconds(clip,value);
+}

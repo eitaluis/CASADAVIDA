@@ -438,6 +438,33 @@
       "path": "vendor/openvfx-hawi/SOURCE-SHA256.json",
       "runtimeImported": true,
       "role": "User-approved HA-WI G: exact registry JS source 52678d7a570a67ce; launch, trajectory, authentic hit and block recipes separated by authority callbacks, golden palette and preview calibrated size. No damage rule changes."
+    },
+    {
+      "id": "mage-action-timing",
+      "path": "src/mage-action-timing.mjs",
+      "source": "Original project timing adapter for existing licensed CC0 humanoid motion clips",
+      "license": "Original project code; Mesh2Motion CC0 motion data unchanged",
+      "credit": "assets/models/casadavida-mage/LICENSE-CC0.MD",
+      "sha256": "89ae6ce69314ccf1f58a2bcc8b80c02308bcc35cf864bfd0c631bf15c2fdbfae",
+      "bytes": 1168
+    },
+    {
+      "id": "mage-retimed-markers",
+      "path": "src/mage-motion-markers.mjs",
+      "source": "Original project timing adapter for existing licensed CC0 humanoid motion clips",
+      "license": "Original project code; Mesh2Motion CC0 motion data unchanged",
+      "credit": "assets/models/casadavida-mage/LICENSE-CC0.MD",
+      "sha256": "04c6680cb45654237601216a741f1696260691c1edc8abc0d0d43a38a02440b8",
+      "bytes": 1572
+    },
+    {
+      "id": "wax-ground-place-native-derived",
+      "path": "src/wax-place-clip.mjs",
+      "source": "Original derivative of existing Mesh2Motion CC0 GroundCast retarget: native contact pose and planted recovery",
+      "license": "Original project code; Mesh2Motion CC0 source motion",
+      "credit": "assets/models/casadavida-mage/LICENSE-CC0.MD",
+      "bytes": 1872,
+      "sha256": "5b414df56f5c9e35ca8ac21accb4d6809cda87463b79ec07fe0ad93411ae022a"
     }
   ]
 }
