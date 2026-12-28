@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+<title id="title">C — Ankh solar</title>
+<defs>
+  <radialGradient id="stone" cx="50%" cy="48%" r="71%"><stop stop-color="#303123"/><stop offset=".46" stop-color="#1c201b"/><stop offset=".74" stop-color="#111716"/><stop offset="1" stop-color="#080b0b"/></radialGradient>
+  <linearGradient id="gold" x1="10%" y1="0%" x2="88%" y2="100%"><stop stop-color="#fff3c5"/><stop offset=".45" stop-color="#ffda88"/><stop offset="1" stop-color="#c99744"/></linearGradient>
+  <linearGradient id="halo" x1="50%" y1="0%" x2="50%" y2="100%"><stop stop-color="#e9bc72" stop-opacity=".80"/><stop offset="1" stop-color="#ac783c" stop-opacity=".28"/></linearGradient>
+</defs>
+<rect width="512" height="512" fill="url(#stone)"/>
+<!-- Quiet ritual ring; secondary to the ankh and safe within the icon mask. -->
+<circle cx="256" cy="256" r="195" fill="none" stroke="url(#halo)" stroke-width="5"/>
+<g fill="#e9bb71" opacity=".75"><path d="M256 47 261 57 256 67 251 57Z"/><path d="M256 445 261 455 256 465 251 455Z"/><path d="M47 256 57 251 67 256 57 261Z"/><path d="M445 256 455 251 465 256 455 261Z"/></g>
+<!-- The foreground is deliberately simple: the ring is not needed for legibility. -->
+<path fill="url(#gold)" fill-rule="evenodd" d="
+M256 91
+C215 91 185 122 185 159
+C185 193 204 216 226 234
+H137 L131 240 V267 L137 273 H233 V408
+L239 414 H273 L279 408 V273 H375 L381 267 V240 L375 234 H286
+C308 216 327 193 327 159 C327 122 297 91 256 91 Z
+M256 128 C278 128 291 141 291 159 C291 181 277 197 256 212
+C235 197 221 181 221 159 C221 141 234 128 256 128 Z"/>
+</svg>
