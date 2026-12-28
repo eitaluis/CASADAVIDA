@@ -1,10 +1,10 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Primeiro Nomo · estudo privado</title>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Primeiro Nomo · prévia em desenvolvimento</title>
 <style>body{margin:0;background:#b2c9d1;color:#fff;font:14px system-ui}canvas{display:block;width:100vw;height:100vh}body>#studyHeader{position:fixed;left:24px;top:22px;text-shadow:0 2px 10px #0007;pointer-events:none}small{font-size:10px;letter-spacing:.18em}h1{font:32px Georgia;margin:5px 0}body>#studyCaption{position:fixed;bottom:15px;left:24px;color:#332d23;background:#ffefd9ba;padding:10px 15px;border-radius:3px;font-size:12px}body>#view{position:fixed;right:24px;bottom:20px;padding:12px 18px;border:1px solid #b79553;background:#132225;color:#ffe8bf;border-radius:4px;cursor:pointer}</style><link rel="stylesheet" href="./casadavida-duel-ui.css?v=cdv-20261228-cinema-1"><header id="studyHeader"><small>PRÉVIA EM DESENVOLVIMENTO · NÃO INTEGRADO</small><h1>Primeiro Nomo</h1>Pátio de duelo · Luxor</header><aside id="studyCaption">Geometria original · 60 × 70 m · círculos preservados (10 m entre magos)</aside><button id="view">Mudar vista</button>
 <script type="importmap">{"imports":{"three":"../preview-vendor/three.module.js","three/addons/":"../preview-vendor/addons/"}}</script><script type="module">
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {dressResident} from '../src/resident-field-uniform.mjs';
-import {buildFirstNomeArena,FIRST_NOME} from '../src/first-nome-arena.mjs';
+import {buildFirstNomeArena,FIRST_NOME} from '../src/first-nome-arena.mjs?v=cdv-visibility-20261228-1';
 import {readVisualMatch,mountHudStudy} from './hud-study.mjs?v=cdv-20261228-cinema-1';
 const params=new URLSearchParams(location.search);const hudMode=params.get('hud')==='1',cinematic=params.get('cinematic')==='1';if(cinematic){for(const el of document.querySelectorAll('#studyHeader,#studyCaption,#view'))el.hidden=true;}const visualMatch=readVisualMatch();if(hudMode)document.body.dataset.hudStudy='true';
 const scene=new T.Scene();scene.background=new T.Color(cinematic?0x7fbbc8:0x9ec7d4);if(cinematic){const c=document.createElement('canvas');c.width=8;c.height=512;const ctx=c.getContext('2d'),g=ctx.createLinearGradient(0,0,0,512);g.addColorStop(0,'#528eaa');g.addColorStop(.45,'#88bac4');g.addColorStop(.79,'#e6d2b2');g.addColorStop(1,'#f3d7a7');ctx.fillStyle=g;ctx.fillRect(0,0,8,512);const bg=new T.CanvasTexture(c);bg.colorSpace=T.SRGBColorSpace;scene.background=bg;}scene.fog=new T.Fog(cinematic?0xe3c694:0xddd5bd,45,115);
@@ -19,7 +19,8 @@ async function mutedTexture(path,alpha,repeat=1){
 }
 const stoneMap=await mutedTexture('../assets/textures/hall/pillar.webp',.34,2);
 const floorMap=await mutedTexture('../assets/textures/tile-limestone-beige/color.webp',.22,1);
-const arena=buildFirstNomeArena(T,{root,stoneMap,floorMap});
+const perfMode=params.get('perf')==='1',optimize=params.get('opt')!=='0';
+const arena=buildFirstNomeArena(T,{root,stoneMap,floorMap,optimize});
 const priorRigs=[];const stages=Object.values(FIRST_NOME.rings);if(cinematic||(hudMode&&visualMatch.mode==='2v2')){stages.push({center:{...stages[0].center,x:stages[0].center.x+3.0,z:stages[0].center.z-2.6},radius:1.4},{center:{...stages[1].center,x:stages[1].center.x+4},radius:1.4});}
 for(const [i,r] of stages.entries()){const mat=new T.MeshBasicMaterial({color:i%2?0xe5b75c:0x7cdacd,transparent:true,opacity:.91});const ring=new T.Mesh(new T.RingGeometry(r.radius-.035,r.radius+.035,80),mat);ring.rotation.x=-Math.PI/2;ring.position.set(r.center.x,r.center.y+.035,r.center.z);scene.add(ring);const person=new T.Mesh(new T.CapsuleGeometry(.25,1.15),new T.MeshStandardMaterial({color:0x333936,roughness:.9}));person.position.set(r.center.x,r.center.y+.82,r.center.z);person.castShadow=true;scene.add(person);priorRigs.push({person,r});}
 // Real existing models are only for scale in this architectural study.
@@ -40,7 +41,19 @@ for (const [i,entry] of priorRigs.entries()){
  }catch(e){console.warn('Modelo existente indisponível no estudo:',e);}
 }
 document.body.dataset.realScaleActors=String(scene.children.filter(n=>n.userData.existingScaleRig).length);
-const camera=new T.PerspectiveCamera(innerWidth<innerHeight?72:53,innerWidth/innerHeight,.12,150);let state=0,hudStudy=null;function frame(){const isDuo=hudMode&&visualMatch.mode==='2v2',portrait=innerWidth<innerHeight;const p=state===0?(hudMode?(portrait?[-24.55,18.90,9.85]:isDuo?[-24.6,18.75,8.80]:[-24.70,18.65,8.40]):[-24.95,19.65,10.8]):[2.8,47,30.5],t=state===0?(hudMode?(portrait?[-25.7,18.4,-12]:isDuo?[-24.7,innerHeight<=480?17.95:18.25,-17]:[-25.25,innerHeight<=480?17.65:18.25,-17]):[-25.75,21,-20]):[-26,16,-3];camera.position.set(...p);camera.lookAt(...t);render.render(scene,camera);hudStudy?.refresh();
+const camera=new T.PerspectiveCamera(innerWidth<innerHeight?72:53,innerWidth/innerHeight,.12,150);
+const lightV=new T.Vector3(),lightTargetV=new T.Vector3();let state=0,hudStudy=null,lastPerf=null;
+function renderStudy({synchronize=false}={}){
+ const start=performance.now();
+ light.getWorldPosition(lightV);light.target.getWorldPosition(lightTargetV);const dir=lightTargetV.sub(lightV).normalize();
+ const visibility=arena.visibility?.update(camera,{lightDirection:dir})??null;
+ const culledAt=performance.now();render.render(scene,camera);
+ if(synchronize)render.getContext().finish();
+ lastPerf={visibility,cpuCullMs:culledAt-start,renderMs:performance.now()-culledAt,frameMs:performance.now()-start,drawCalls:render.info.render.calls,triangles:render.info.render.triangles,geometries:render.info.memory.geometries,textures:render.info.memory.textures,programs:render.info.programs?.length??null,authoredGeometries:arena.geometryCount};
+ if(perfMode)document.body.dataset.visibilityPerf=JSON.stringify(lastPerf);
+ return lastPerf;
+}
+function frame(){const isDuo=hudMode&&visualMatch.mode==='2v2',portrait=innerWidth<innerHeight;const p=state===0?(hudMode?(portrait?[-24.55,18.90,9.85]:isDuo?[-24.6,18.75,8.80]:[-24.70,18.65,8.40]):[-24.95,19.65,10.8]):[2.8,47,30.5],t=state===0?(hudMode?(portrait?[-25.7,18.4,-12]:isDuo?[-24.7,innerHeight<=480?17.95:18.25,-17]:[-25.25,innerHeight<=480?17.65:18.25,-17]):[-25.75,21,-20]):[-26,16,-3];camera.position.set(...p);camera.lookAt(...t);renderStudy();hudStudy?.refresh();
  if(hudMode&&state===0&&priorRigs[0]?.model){
   const bounds=new T.Box3().setFromObject(priorRigs[0].model,true);const pts=[];
   for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z]){const v=new T.Vector3(x,y,z).project(camera);pts.push([(v.x+1)/2,(1-v.y)/2]);}
@@ -60,10 +73,25 @@ if(cinematic){
  }else{
   camera.fov=66;camera.updateProjectionMatrix();camera.position.set(-25.9,19.55,21.8);camera.lookAt(-26.05,22.4,-24);
  }
- render.render(scene,camera);
+ renderStudy();
  };
  window.__cdvCapture=capture;
  capture(Number(params.get('portrait')??-1));document.body.dataset.hudReady='true';
+}
+if(perfMode){
+ const views={
+  duel:null,
+  overview:[[2.8,47,30.5],[-26,16,-3]],
+  side:[[-26,21.1,2],[-61,22,4]],
+  turnback:[[-26,19.6,-2],[-25,20,33]],
+  portal:[[-26,20.4,-20],[-26,22,-50]],
+  wide:[[-26,24,32],[-26,21,-50]]
+ };
+ window.__cdvPerf={
+  setView(name){if(name==='duel'){state=0;frame();return lastPerf;}const v=views[name];if(!v)return null;camera.position.set(...v[0]);camera.lookAt(...v[1]);const result=renderStudy();hudStudy?.refresh();return result;},
+  sample(n=5,synchronize=false){const out=[];for(let i=0;i<Math.max(1,Math.min(12,n));i++)out.push(renderStudy({synchronize}));return out;},
+  stats(){return lastPerf;},
+ };
 }
 if(hudMode){const r=FIRST_NOME.rings.npc.center;hudStudy=mountHudStudy({match:visualMatch,projectTarget:()=>{const p=new T.Vector3(r.x,r.y+1.95,r.z).project(camera);return {x:(p.x+1)/2,y:(1-p.y)/2};}});document.body.dataset.hudReady='true';}
 </script></html>

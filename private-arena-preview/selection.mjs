@@ -61,5 +61,5 @@ qs('#back2').onclick=()=>setStep(1);
 qs('#next2').onclick=()=>{draw();setStep(3);};
 qs('#back3').onclick=()=>setStep(2);
 qs('#reroll').onclick=draw;
-qs('#visit').onclick=()=>{try{sessionStorage.setItem('casadavida.private.visual-match.v1',JSON.stringify(state.match));}catch{}location.href='./index.html?hud=1';};
+qs('#visit').onclick=()=>{try{sessionStorage.setItem('casadavida.private.visual-match.v1',JSON.stringify(state.match));}catch{}location.href='./index.html?hud=1&v=cdv-visibility-20261228-1';};
 setStep(1);

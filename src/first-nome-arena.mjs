@@ -1,5 +1,6 @@
 // Original, private court study: a Luxor-inspired courtyard, not a reconstruction
 // of the graphic novel. Uses native geometry/materials, no imported imagery.
+import {createStaticArenaVisibility} from "./arena-visibility.mjs?v=cdv-visibility-20261228-1";
 export const FIRST_NOME=Object.freeze({
   center:Object.freeze([-26.05,16.875,0.10]),width:60,length:70,
   playBounds:Object.freeze([-48.05,-4.05,-26,26]),
@@ -9,7 +10,7 @@ export const FIRST_NOME=Object.freeze({
   })
 });
 export function firstNomeContains(p,r=0){const [l,h,b,t]=FIRST_NOME.playBounds;return Number.isFinite(p?.x)&&Number.isFinite(p?.z)&&p.x-r>l&&p.x+r<h&&p.z-r>b&&p.z+r<t;}
-export function buildFirstNomeArena(T,{root,colliders=[],groundSurfaces=[],walkablePlatforms=[],stoneMap=null,floorMap=null}={}){
+export function buildFirstNomeArena(T,{root,colliders=[],groundSurfaces=[],walkablePlatforms=[],stoneMap=null,floorMap=null,optimize=true}={}){
   const G=new T.Group();G.name='Primeiro Nomo — pátio de duelo (estudo privado)';root.add(G);
   const [cx,fy,cz]=FIRST_NOME.center;
   const material=(c,roughness=.92,metalness=0)=>new T.MeshStandardMaterial({color:c,roughness,metalness});
@@ -17,6 +18,7 @@ export function buildFirstNomeArena(T,{root,colliders=[],groundSurfaces=[],walka
   const bases=[material(0xd8c3a5),material(0xd1bc9b),material(0xd7b994),material(0xe1c8a4),material(0xdcc1a1)];
   const turquoise=material(0x477f80), gold=material(0xb79553,.6,.12),blue=material(0x426377),dark=material(0x5b4937),relief=material(0xc29c72);if(floorMap){for(const m of bases)m.map=floorMap;}
   const boxGeom=new T.BoxGeometry(1,1,1), cylinderGeom=new T.CylinderGeometry(1,1,1,24);
+  const lodSpecs=new Map(),occluders=[],radialGeometryCache=new Map();
   const geos=new Set([boxGeom,cylinderGeom]),mats=new Set([sand,edge,bright,old,dressedStone,...bases,turquoise,gold,blue,dark,relief]);
   const at=(p)=>[cx+p[0],fy+p[1],cz+p[2]];
   function mesh(name,geo,mat,pos,scale=[1,1,1],yaw=0){
@@ -25,9 +27,22 @@ export function buildFirstNomeArena(T,{root,colliders=[],groundSurfaces=[],walka
   }
   function box(name,pos,size,mat=sand,blocking=false,yaw=0){
     const m=mesh(name,boxGeom,mat,at(pos),size,yaw);
-    if(blocking){const [x,y,z]=m.position.toArray();colliders.push({minX:x-size[0]/2,maxX:x+size[0]/2,minY:y-size[1]/2,maxY:y+size[1]/2,minZ:z-size[2]/2,maxZ:z+size[2]/2});}return m;
+    if(blocking){const [x,y,z]=m.position.toArray();colliders.push({minX:x-size[0]/2,maxX:x+size[0]/2,minY:y-size[1]/2,maxY:y+size[1]/2,minZ:z-size[2]/2,maxZ:z+size[2]/2});
+      if(yaw===0&&/Muralha lateral|Limite sul|Limite norte|Montante esquerdo|Montante direito/.test(name)){
+        m.userData.visibilityOccluder=true;occluders.push(new T.Box3(new T.Vector3(x-size[0]/2,y-size[1]/2,z-size[2]/2),new T.Vector3(x+size[0]/2,y+size[1]/2,z+size[2]/2)));
+      }
+    }return m;
   }
-  function shape(name,top,bottom,h,pos,mat=sand){const geom=new T.CylinderGeometry(top,bottom,h,20);geos.add(geom);return mesh(name,geom,mat,at(pos));}
+  function shape(name,top,bottom,h,pos,mat=sand){
+    const key=[top,bottom,h,20].join('|');let geom=optimize?radialGeometryCache.get(key):null;
+    if(!geom){geom=new T.CylinderGeometry(top,bottom,h,20);geos.add(geom);if(optimize)radialGeometryCache.set(key,geom);}
+    const m=mesh(name,geom,mat,at(pos));
+    if(optimize&&Math.max(top,bottom)>.24){
+      const variants=[geom];for(const segments of [12,8]){const k=[top,bottom,h,segments].join('|');let g=radialGeometryCache.get(k);if(!g){g=new T.CylinderGeometry(top,bottom,h,segments);radialGeometryCache.set(k,g);geos.add(g);}variants.push(g);}
+      lodSpecs.set(m,{key,radius:Math.max(top,bottom),segments:[20,12,8],thresholds:[42,75],variants});
+    }
+    return m;
+  }
   // Original geometric relief decoration. No inscription is claimed as a
   // transcription of a particular historic or copyrighted work.
   function reliefStroke(name,a,b,width,mat=relief){
@@ -51,11 +66,21 @@ export function buildFirstNomeArena(T,{root,colliders=[],groundSurfaces=[],walka
     const shade=(Math.abs(Math.round(x*13+z*7)))%5;tiles.push({shade,x,z});counts[shade]++;
   }
   const obj=new T.Object3D();
-  for(let n=0;n<5;n++){
+  if(optimize){
+    // Single material with original linear tile colors as per-instance colors,
+    // spatial batches instead of five globally bounded meshes. Ground collision
+    // remains the untouched structural floor mesh.
+    const tileMaterial=bases[0].clone();tileMaterial.color.set(0xffffff);mats.add(tileMaterial);
+    const tileCells=new Map();for(const tile of tiles){const key=Math.floor((tile.x+29)/18)+':'+Math.floor((tile.z+34)/18);if(!tileCells.has(key))tileCells.set(key,[]);tileCells.get(key).push(tile);}
+    for(const [key,group] of tileCells){
+      const inst=new T.InstancedMesh(boxGeom,tileMaterial,group.length);inst.name='Pavimento instanciado '+key;
+      group.forEach((tile,i)=>{obj.position.set(...at([tile.x+.8,.012,tile.z+1]));obj.scale.set(2.222,.022,2.172);obj.updateMatrix();inst.setMatrixAt(i,obj.matrix);inst.setColorAt(i,bases[tile.shade].color);});
+      inst.receiveShadow=true;inst.castShadow=false;inst.computeBoundingBox();inst.computeBoundingSphere();G.add(inst);
+    }
+  }else for(let n=0;n<5;n++){
     const inst=new T.InstancedMesh(boxGeom,bases[n],counts[n]);let i=0;
     for(const tile of tiles.filter(v=>v.shade===n)){
-      obj.position.set(...at([tile.x+.8,.012,tile.z+1]));
-      obj.scale.set(2.222,.022,2.172);obj.updateMatrix();inst.setMatrixAt(i++,obj.matrix);
+      obj.position.set(...at([tile.x+.8,.012,tile.z+1]));obj.scale.set(2.222,.022,2.172);obj.updateMatrix();inst.setMatrixAt(i++,obj.matrix);
     }inst.receiveShadow=true;G.add(inst);
   }
   // Raised sandstone plinth and boundary: a broad central lane always remains clear.
@@ -88,7 +113,11 @@ export function buildFirstNomeArena(T,{root,colliders=[],groundSurfaces=[],walka
   // Far gateway: two sloped masses and dark, walkable doorway against the light.
   const pylonGeom=new T.CylinderGeometry(1,1.16,1,4,1,false,Math.PI/4);geos.add(pylonGeom);
   for(const s of [-1,1]){
-    mesh('Torre do pilono',pylonGeom,sand,at([s*14,9,-34.3]),[14,18,7.5]);
+    const tower=mesh('Torre do pilono',pylonGeom,sand,at([s*14,9,-34.3]),[14,18,7.5]);
+    // Square-frustum pylon: a guaranteed inscribed opaque rectangular core
+    // uses the smaller top section (not the loose outer AABB).
+    tower.userData.visibilityOccluder=true;const [px,py,pz]=tower.position.toArray(),hx=14*Math.SQRT1_2,hz=7.5*Math.SQRT1_2;
+    occluders.push(new T.Box3(new T.Vector3(px-hx,py-9,pz-hz),new T.Vector3(px+hx,py+9,pz+hz)));
     box('Cimalha do pilono',[s*14,17.9,-34.3],[16.1,.85,10.5],bright);for(let i=1;i<=7;i++){const y=i*2.2+.18,z=-34.3+(1.16-.16*y/18)*7.5*Math.SQRT1_2+.01;box('Junção de blocos do pilono',[s*14,y,z],[15.0-.10*y,.042,.04],edge);}
     box('Faixa cerimonial',[s*14,16.4,-29.2],[13.7,.52,.15],blue);
     for(let k=0;k<4;k++)box('Relevo geométrico',[s*14-4.1+k*2.25,10.9,-30.1],[.34,6.3,.13],relief);
@@ -140,7 +169,7 @@ export function buildFirstNomeArena(T,{root,colliders=[],groundSurfaces=[],walka
   }
   // Fragment clusters, sand banks and distant palms reinforce landscape scale
   // while keeping the whole 44×52m combat envelope clear.
-  const rubbleGeom=new T.IcosahedronGeometry(1,0);geos.add(rubbleGeom);
+  const rubbleGeom=new T.IcosahedronGeometry(1,0);geos.add(rubbleGeom);const sharedLeaf=optimize?new T.ConeGeometry(.42,4.2,5):null;if(sharedLeaf)geos.add(sharedLeaf);
   const palmMat=material(0x667f69),trunk=material(0x9a7956);mats.add(palmMat);mats.add(trunk);
   for(const side of [-1,1]){
     for(let k=0;k<12;k++){
@@ -151,7 +180,7 @@ export function buildFirstNomeArena(T,{root,colliders=[],groundSurfaces=[],walka
       const x=side*(32.9+i*1.1),z=-31+i*18.4,h=10.6+i*.7;
       shape('Tronco de palmeira',.26,.37,h,[x,h/2,z],trunk);
       for(let k=0;k<8;k++){
-        const a=k*Math.PI/4,leaf=new T.ConeGeometry(.42,4.2,5);geos.add(leaf);
+        const a=k*Math.PI/4,leaf=sharedLeaf??new T.ConeGeometry(.42,4.2,5);geos.add(leaf);
         const m=mesh('Folha de palmeira',leaf,palmMat,at([x+1.45*Math.cos(a),h+.35,z+1.45*Math.sin(a)]),[.82,1,.28]);
         m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(Math.cos(a),-.2,Math.sin(a)).normalize());
       }
@@ -160,5 +189,6 @@ export function buildFirstNomeArena(T,{root,colliders=[],groundSurfaces=[],walka
   const duneGeom=new T.IcosahedronGeometry(1,0);geos.add(duneGeom);
   const dune=material(0xdac8ae);mats.add(dune);
   for(let i=0;i<5;i++){mesh('Montanhas distantes estilizadas',duneGeom,dune,at([-55+i*25,6,-85-(i%2)*11]),[22+i*2,15+(i%3)*4,12]);}
-  return {root:G,floorMesh:floor,dispose(){root.remove(G);geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}};
+  const visibility=optimize?createStaticArenaVisibility(T,{root:G,occluders,exclude:[floor],lodSpecs,geometries:geos,floorY:fy}):null;
+  return {root:G,floorMesh:floor,visibility,geometryCount:geos.size,dispose(){root.remove(G);geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}};
 }
