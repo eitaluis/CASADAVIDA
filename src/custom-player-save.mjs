@@ -33,16 +33,17 @@ export function profileFromCustomSave(save){
  // original shared onboarding kit provisionally rather than erase mechanics.
  return Object.freeze({...p,custom:true,shortName:p.name.split(' ')[0],mageClass:p.classId==='divine-words'?'divine':p.classId,ready:true,
   source:toAraCreatorSource(p.appearance,{name:p.name}),sourceKind:'ara-source',attachCarterAccessories:false,sharedMotion:true,appearanceReady:true,
-  characterDetail:'low',horusAvatar:combat,horusFists:combat,maxJumps:combat?2:1,canKhopesh:combat,combatCombo:combat,staffEquipmentReady:true,
-  birdForm:'falcon',birdReady:true,staffSummon:'leopard',staffSummonReady:true,staffSummonChoices:[{id:'leopard',label:'Leopardo',ready:true}],waxGuardian:divine,
+  characterDetail:'low',horusAvatar:combat,horusFists:combat,maxJumps:2,canKhopesh:combat,combatCombo:combat,staffEquipmentReady:true,
+  birdForm:'falcon',birdReady:true,staffSummon:divine?'giant-kite':'leopard',staffSummonReady:true,staffSummonChoices:[{id:divine?'giant-kite':'leopard',label:divine?'Milhafre':'Leopardo',ready:true}],waxGuardian:true,
   specialtySpells:Object.freeze(specialtySpells)});
 }
 const elementalMap=Object.freeze({'a-max':['fire'],'fire-prison':['fire'],'earth-wave':['earth'],'earthquake':['earth'],'alyssa-earth':['earth'],'alyssa-quake':['earth'],'water-wave':['water'],'water-prison':['water'],'elemental-water-wave':['water'],'elemental-ice-trail':['water'],lightning:['air','lightning'],storm:['air','lightning'],'amos-lightning':['air','lightning'],'amos-storm':['air','lightning']});
-const combatOnly=new Set(['horus-avatar','khefa','khopesh','double-jump','melee-combo']);
-const divineOnly=new Set(['hah-ri','ha-tep','hi-nehm','tas','tyet','shabti','wax-guardian']);
+const combatOnly=new Set(['horus-avatar','khefa','khopesh','melee-combo']);
+const divineOnly=new Set(['hah-ri','ha-tep','hi-nehm','tas','tyet']);
 const necroOnly=new Set(['walt-skeletons','necromancy-skeletons']);
 export function classAllowsSpell(profile,id){
  if(!profile||['fire-comet','water-prison','elemental-water-prison','water-whip','elemental-water-whip'].includes(id))return false;if(!profile.custom)return true;
+ if(id==='shabti')return profile.classId==='divine-words'||profile.classId==='elemental'&&profile.elementId==='earth';
  if(combatOnly.has(id))return profile.classId==='combat';
  if(divineOnly.has(id))return profile.classId==='divine-words';
  if(necroOnly.has(id))return profile.classId==='necromancy';

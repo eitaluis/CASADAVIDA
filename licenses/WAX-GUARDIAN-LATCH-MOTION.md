@@ -1,0 +1,7 @@
+# Guardião de cera — locomoção e agarrão
+- Preserva o GLB Tripo V2 original do usuário, com rig local e texturas intactas. Créditos originais em wax-guardian-animated.credits.txt.
+- Quaternius [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) e [Library 2](https://quaternius.com/packs/universalanimationlibrary2.html), CC0 1.0: Sprint, Climb Enter, Climb Up Loop, trecho do Punch Combo; fontes KinemIQ precisas nos créditos originais. Reutilizados, não baixados novamente.
+- Mesh2Motion [repositório oficial](https://github.com/Mesh2Motion/mesh2motion-app), [LICENSE-CC0](https://github.com/Mesh2Motion/mesh2motion-app/blob/main/LICENSE-CC0.MD): Walk, Jump Start, Jump Air, Jump Land. Retarget offline sobre as 22 juntas do guardião, sem malha ou armatura doadora em produção; JSON de animações contém os quaternions/pose e altura local. V3 ativa Walk e Jump Air, conserva as fases Start/Land como opções para avaliação futura. Entrada de escalada existente com elevação física utiliza o clip original CC0 Quaternius.
+- IK de mão de agarrar, orientação relativa ao osso da cabeça, socket de contato do soco, aceleração/desaceleração e recuperação: código original deste projeto.
+- Ataques continuam com limite legado de 3 impactos x 9 de dano, guardião HP3. A mudança é o comportamento contínuo, não um aumento arbitrário do dano.
+- Sem música externa, fixture visual privada, sem publicação.

@@ -1,10 +1,18 @@
-# Selected asset credits
-- Three.js local vendor: MIT, license in preview-vendor/LICENSE.
-- Noto Serif Display local font: SIL Open Font License 1.1, license in private-arena-preview/fonts/OFL-CREDITS.txt.
-- White Sandstone Blocks 02, Poly Haven, CC0: https://polyhaven.com/a/white_sandstone_blocks_02 . Used existing approved texture resized/material tinted.
-- Tiles139, ambientCG, CC0: https://ambientcg.com/view?id=Tiles139 . Used existing approved color map resized/material tinted.
-- Original Ara/MakeHuman character outputs Alyssa and Amos: CC0 base and Ara3D usage terms; in-place credits accompanying each native GLB; source information https://ara3dgen.com/terms/ . Nour and Layla: prior public CC0 Ara/MakeHuman native models with selected records in ASSET-CREDITS.json. Not copied graphic novel assets.
-- Fitted uniform: original project work and Poly Haven Rough Linen CC0; details and Innerscene belt pouch CC0 attribution in assets/textures/creator-uniform/CREDITS.md and ASSET-CREDITS.json.
-- Four class illustrations and temple geometry: original Casa da Vida project concept and procedural geometry; no commercial game photos, audio, or meshes imported. Portraits illustrate class archetypes, not canon likenesses.
+# Créditos e licenças — Casa da Vida
+Projeto independente, gratuito e não oficial. Geometria da arena, interface, ilustrações dos arquétipos, shaders e adaptações próprias. Não são materiais oficiais das HQs nem de um jogo comercial.
+- **Three.js r165**, MIT: licença em vendor/LICENSE.
+- **Noto Serif Display**, SIL Open Font License: arena/fonts/OFL-CREDITS.txt.
+- **Mago e guardião de cera, Shabtis**: modelos originais de IA Tripo, adaptados/retargetados para o projeto; condições para Free Outputs em https://www.tripo3d.ai/terms (§5.2.1) e https://studio.tripo3d.ai/sitehost-legal/legal-center/. Direitos de materiais de entrada são separados. Projeto gratuito não comercial. Movimentos CC0 abaixo.
+- **Mesh2Motion**, CC0-1.0, https://github.com/Mesh2Motion/mesh2motion-app/blob/342da14956893dab0d2a4687588c2ce09f423e01/LICENSE-CC0.MD. Rig e animações retargetados, incluindo golpe de chão, salto acrobático, canalização e lançamento. Licença em assets/models/casadavida-mage/LICENSE-CC0.MD. **Quaternius** via KinemIQ, CC0, movimentos dos Shabtis e guardião; licenças e URLs nos créditos das respectivas pastas.
+- **CharacterZone**, Male base muscular anatomy, CC BY 4.0, https://sketchfab.com/3d-models/male-base-muscular-anatomy-0954aa04666d45aab9633009318f7b66. Corpo, traje integrado e rig adaptados; extremidades aviárias de **Leyde**, Thorus, CC BY 4.0, https://sketchfab.com/3d-models/thorus-fbcbdd7ac10e4763991caf28c2074065. Garras e pés recortados e espelhados por edição de malha determinística, sem uso do modelo NoAI como entrada ou treino de IA. Ver licenses/thorus-leyde-claws-CC-BY-4.0.txt; licença em licenses/characterzone-avatar-CC-BY-4.0.txt. **Mint Modeler**, cabeça de falcão recortada, CC0 https://mint.gg/pt/modelos-3d-gratis/falcao.
+- **Guillermo Angel**, VerticalDissolve; **Anderson Mancini**, FakeGlowMaterial, MIT. Adaptação própria Three.js; licenças em licenses/.
+- **GremorySaiyan**, Leopard Animation Run, CC BY 4.0; corrida original, movimentos retargetados de **Grab3D Snow Leopard**, CC0; ver licenses/leopard-gremory-CC-BY.md.
+- **restore50**, Peregrine Falcon in Flight, CC BY 4.0; adaptação de milhafre gigante; ver assets/models/sadie/KITE-LICENSE.txt.
+- **Vinish.dev**, Rune Staff, Khopesh, Shadow Step, VFX Arcs/Impact, lightning & electricity, CC BY 4.0, https://vinish.dev/free-3d-models/wands-and-staffs, https://vinish.dev/free-3d-models/swords, https://vinish.dev/free-vfx/lightning-and-electricity. Escala, atlas/tempo e apresentação adaptados; fontes detalhadas no manifesto.
+- **Duznot**, Skeleton On The Run, CC BY 4.0; **KayKit**, CC0, minion e movimentos; credit links no manifesto.
+- **Thomas Iché**, Unity VFX fireball/explosion textures, CC0, fontes no manifesto; **OpenVFX Contributors**, Zlib, crescent, motes into tip e arcing embers, https://openvfx.ai/license.txt, licença em assets/vfx/openvfx/LICENSE.txt; atlas recortado e apresentação própria adaptada.
+- **Kenney**, Particle Pack, CC0, https://kenney.nl/assets/particle-pack; partículas/atlas adaptados; licenças incluídas.
+- **Poly Haven**, White Sandstone Blocks 02, CC0, https://polyhaven.com/a/white_sandstone_blocks_02; **ambientCG**, Tiles139, CC0, https://ambientcg.com/a/Tiles139; texturas redimensionadas/recoloridas.
+- CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ . CC0: https://creativecommons.org/publicdomain/zero/1.0/ .
 
-- Identidade original do ícone ankh, emblema solar escolhido: desenho SVG próprio da Casa da Vida, inspirado no hieróglifo egípcio de vida, sem copiar imagens de terceiros. Contexto histórico: [Ceremonial Implement in the Shape of an Ankh, The Met](https://www.metmuseum.org/art/collection/search/548476). Não é uma reprodução de objeto do museu.
+Detalhes e hashes de arquivos em ASSET-CREDITS.json. Consulte também os avisos legais originais nas pastas de assets.

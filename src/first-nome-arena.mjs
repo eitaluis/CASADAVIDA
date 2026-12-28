@@ -1,4 +1,4 @@
-// Original, private court study: a Luxor-inspired courtyard, not a reconstruction
+// Original courtyard: a Luxor-inspired courtyard, not a reconstruction
 // of the graphic novel. Uses native geometry/materials, no imported imagery.
 import {createStaticArenaVisibility} from "./arena-visibility.mjs?v=cdv-visibility-20261228-1";
 export const FIRST_NOME=Object.freeze({

@@ -1,0 +1,1 @@
+Ilustrações originais de conceito para este jogo, recortadas em quatro WebP (832 × 466 px) a partir da composição dos quatro arquétipos. Não são retratos oficiais das HQs nem imagens de um jogo comercial. A ilustração elemental é compartilhada entre afinidades.

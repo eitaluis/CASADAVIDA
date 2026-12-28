@@ -1,91 +1,394 @@
 {
-  "source": "CASABROOKLIN public history, selected original records for the V8 study",
+  "source": "Casa da Vida production assets and credits",
   "assets": [
     {
-      "id": "amos-native-resident-20261227",
-      "source": "Original character generated via Ara 3D Gen / MakeHuman; original overcoat, hat and hair recipe; CC0 round glasses from Innerscene. No graphic-novel image imported.",
-      "author": "Ara 3D Gen / MakeHuman; original game garment adaptation; Innerscene (CC0 spectacles)",
-      "license": "CC0-1.0 source meshes and Ara 3D Gen output usage terms; original model adaptation",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "sources": [
-        "https://ara3dgen.com/terms/",
-        "https://static.makehumancommunity.org/assets/assetpacks.html",
-        "https://www.innerscene.com/tools/library/3d-parts/round-metal-glasses-0036b297"
-      ],
-      "localPath": "assets/models/amos/amos-resident-compact.glb",
-      "sourceConfig": "assets/models/amos/source-config.json",
-      "credit": "assets/models/amos/CREDITS.txt",
-      "bytes": 3338112,
-      "sha256": "611db613695d8c91f46c66fe44639a182bfa720ca352c617a73ddbbf3166d741",
-      "rigJoints": 69,
-      "runtimeImported": true,
-      "role": "Named resident only; original coat cut retained with approved black/gold field palette."
-    },
-    {
-      "id": "alyssa-native-resident-20261227",
-      "source": "Original character generated via Ara 3D Gen / MakeHuman with original fitted garment and hair recipe. No graphic-novel image imported.",
-      "author": "Ara 3D Gen / MakeHuman; original game garment adaptation",
-      "license": "CC0-1.0 source meshes and Ara 3D Gen output usage terms; original model adaptation",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "sources": [
-        "https://ara3dgen.com/terms/",
-        "https://static.makehumancommunity.org/assets/assetpacks.html"
-      ],
-      "localPath": "assets/models/alyssa/alyssa-resident-compact.glb",
-      "sourceConfig": "assets/models/alyssa/source-config.json",
-      "credit": "assets/models/alyssa/CREDITS.txt",
-      "bytes": 4271332,
-      "sha256": "8195cffac4bc002eab0674762e2227e0d4b784a69fe934ebc8d292961220a245",
-      "rigJoints": 69,
-      "runtimeImported": true,
-      "role": "Named resident only; approved fitted black/gold uniform panels generated at runtime."
-    },
-    {
-      "id": "brooklyn-npc-layla-ara",
-      "source": "https://ara3dgen.com/app/#preset=The%20Schoolgirl",
-      "author": "Ara 0.28.0 / MakeHuman CC0 character data",
-      "localPath": "assets/models/house-npcs/layla.glb",
-      "format": "GLB 2",
+      "id": "polyhaven-sandstone",
+      "path": "assets/textures/hall/pillar.webp",
+      "source": "https://polyhaven.com/a/white_sandstone_blocks_02",
       "license": "CC0-1.0",
-      "runtimeImported": true,
-      "version": "The Schoolgirl adapted, 7800 tris, 555064 B",
-      "role": "Layla scoped existing room routine"
-    },
-    {
-      "id": "brooklyn-npc-nour-ara",
-      "source": "https://ara3dgen.com/docs/characters/",
-      "author": "Ara / MakeHuman CC0 character data",
-      "localPath": "assets/models/house-npcs/nour.glb",
-      "format": "GLB 2",
-      "license": "CC0-1.0 for Ara character output",
-      "runtimeImported": true,
-      "version": "The Cool Kid, Ara 0.18.1; 7,799 triangles, 529,336 bytes",
-      "role": "Offline-baked and optimized pilot adolescent; reuses the existing reading pose and room slot."
-    },
-    {
-      "id": "innerscene-cc0-carter-crossbody-bag",
-      "source": "https://www.innerscene.com/tools/library/3d-parts/crossbody-bag-42a4ebf2",
-      "directDownload": "https://files.innerscene.com/library/crossbody-bag-42a4ebf2/14c278501b0655fa74c6/crossbody-bag.glb",
-      "repositoryPath": "assets/models/carter/innerscene-crossbody-bag.glb",
-      "author": "Innerscene (original model)",
-      "version": "GLB 3,687,552 bytes; mobile derivative: innerscene-crossbody-bag-mobile.glb (same meshes, 1024 px textures)",
-      "license": "CC0-1.0",
-      "format": "GLB",
-      "runtimeImported": true,
-      "role": "Compact cognac leather crossbody satchel. The GLB body, flap, stitching and hardware are preserved; only the original dangling shoulder-strap node is hidden. The fitted continuous strap follows Carter's skin-deformed clothing and ends at the two approved GLB rings."
-    },
-    {
-      "id": "great-hall-pbr-surfaces",
-      "path": "assets/textures/{wood-walnut,tile-limestone-beige,marble-white,plaster-smooth-beige}",
-      "role": "local 1K colour/normal/roughness maps to improve walnut, limestone floor, dark marble microrelief and interior plaster",
-      "license": "CC0-1.0"
+      "modifications": "Resized and tinted during rendering",
+      "sha256": "c72a75b64f217bc57c10a03f29a39af0fcd9ba8f60857b935ad5d89b5cf4f06f",
+      "bytes": 45146
     },
     {
       "id": "ambientcg-tiles139",
       "source": "https://ambientcg.com/a/Tiles139",
       "license": "CC0-1.0",
-      "role": "runtime PBR limestone floor color/normal/roughness maps in assets/textures/tile-limestone-beige",
-      "runtimeImported": true
+      "role": "Arena limestone tile color texture",
+      "runtimeImported": true,
+      "path": "assets/textures/tile-limestone-beige/color.webp",
+      "sha256": "6825f6199af71584fba097aa2256b82bbb98b9ec02309c0b1cb4f19349031f3a",
+      "bytes": 71342
+    },
+    {
+      "id": "sadie-kite",
+      "source": "https://sketchfab.com/3d-models/peregrine-falcon-in-flight-9edec05e5117454eb74373a6dfdc30e9",
+      "author": "restore50, adaptation by project visual assistant",
+      "license": "CC BY 4.0",
+      "bytes": 2456428,
+      "sha256": "889bebb10d63e1ded02df17cd55f25e3f0308bfde75244b025e6a99d2ee3827f",
+      "runtimeImported": true,
+      "role": "Milhafre gigante transformado a partir de cajado; modelo e movimentos adaptados.",
+      "path": "assets/models/sadie/sadie-kite.glb"
+    },
+    {
+      "id": "openvfx-hawi-openvfx-crescent-flight-centered",
+      "source": "https://openvfx.ai/effects/slash/crescent-wave/",
+      "author": "OpenVFX Contributors",
+      "license": "Zlib",
+      "licenseUrl": "https://openvfx.ai/license.txt",
+      "format": "PNG RGBA, 5×5 atlas",
+      "sha256": "3b5ca95198f6c177c06ca744dade682bf1139975f43537d755eb02b8f37042bd",
+      "runtimeImported": true,
+      "role": "13 exact source flight frames recentered to physical path; single crescent; no original effects are re-drawn",
+      "credit": "Sword Wave by OpenVFX Contributors (Zlib); recentered source frames; license preserved.",
+      "path": "assets/vfx/hawi/openvfx-crescent-flight-centered.png",
+      "bytes": 89054
+    },
+    {
+      "id": "vinish-hawi-impact_ring",
+      "source": "https://vinish.dev/free-vfx/hit-flashes-and-impacts",
+      "author": "vinish.dev",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "format": "PNG RGBA, 8×8 atlas, 64 frames",
+      "sha256": "1af3c26e02b894be11872603bcc672bca7a624e7dc2753d4e4dd6e32639da9b2",
+      "runtimeImported": true,
+      "role": "HA-WI: tinted blue; compressed contact timing",
+      "credit": "\"Hit Flash and Impact Ring\" by vinish.dev (https://vinish.dev/free-vfx), CC BY 4.0; tinted blue; compressed contact timing",
+      "path": "assets/vfx/hawi/impact_ring_sheet_512.png",
+      "bytes": 201971
+    },
+    {
+      "id": "vinish-hawi-sword_slash_arc",
+      "source": "https://vinish.dev/free-vfx/sword-slashes-and-trails",
+      "author": "vinish.dev",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "format": "PNG RGBA, 8×8 atlas, 64 frames",
+      "sha256": "46e3ebc866548bdead421e05845a2fd2e008a35e50d133ece0eaab5ffe265671",
+      "runtimeImported": true,
+      "role": "HA-WI: original, retimed to staff swing",
+      "credit": "\"Sword Slash Arc\" by vinish.dev (https://vinish.dev/free-vfx), CC BY 4.0; original, retimed to staff swing",
+      "path": "assets/vfx/hawi/sword_slash_arc_sheet_1024.png",
+      "bytes": 176517
+    },
+    {
+      "id": "duznot-skeleton-on-the-run-walt",
+      "source": "https://sketchfab.com/3d-models/skeleton-on-the-run-rigged-dl-27722410dcff46faa292a3972b80c0d5",
+      "author": "Duznot (@duz_vr)",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "format": "GLB, 5.623 triângulos aprox., rig humanoide, um material e nove clipes retargetados; golpes, guarda e reações do shabti",
+      "sha256": "c19dc99a70e3be9c1f4f6fecf6c780b3faf69bdc975b5ac6eab7c195df448e31",
+      "runtimeImported": true,
+      "role": "Esqueleto visível de Walt; rig restaurado, escala, retarget de animação KayKit CC0, olhos em roxo do Shadow Step.",
+      "path": "assets/models/house-npcs/walt-skeleton-duznot.glb",
+      "bytes": 649352
+    },
+    {
+      "id": "vinish-shadow-step-original",
+      "source": "https://vinish.dev/free-vfx/dark-and-shadow#shadow-step",
+      "author": "Vinish.Dev",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "format": "PNG RGBA, 512×512, 8×8 atlas (64 frames)",
+      "sha256": "9aec7b0c558f6fe66b013e10e1aab8b5ca4f89bf3d745e802529e0ba505d9411",
+      "runtimeImported": true,
+      "role": "Shadow Step original, sem recolor ou inversão; usado ao retirar equipamentos. Reaproveitado como plano horizontal nos portais de Walt quando a invocação for reativada.",
+      "path": "assets/vfx/duat-shadow-step-vinish-512.png",
+      "bytes": 307448
+    },
+    {
+      "id": "kaykit-skeleton-minion-walt",
+      "source": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0",
+      "author": "Kay Lousberg (KayKit)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "format": "GLB; rig humanoide KayKit e seis clipes; textura embutida",
+      "sha256": "7450c1a39dfd79cd7cff2f0942a911b10d82ca03b84069c66372fee6530ad573",
+      "runtimeImported": true,
+      "role": "Fonte invisível da conjuração de Walt; não é o modelo visível. Carregada apenas no duelo.",
+      "path": "assets/models/house-npcs/walt-skeleton-minion.glb",
+      "bytes": 725352
+    },
+    {
+      "id": "horus-mint-falcao-head",
+      "source": "https://mint.gg/pt/modelos-3d-gratis/falcao",
+      "author": "Mint Modeler",
+      "format": "GLB 2",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "runtimeImported": true,
+      "version": "Approved C: 3,256 triangles; no skin/texture/clip; 67,820 B",
+      "role": "Cabeça adaptada para o avatar projetado.",
+      "dimensions": "Malha recortada: 0.287 × 0.342 × 0.429 m (X/Y/Z) antes da montagem no avatar.",
+      "sha256": "97535a27f88dd650962651c286c98a4cf5a161886150b55056ef413cadf36068",
+      "path": "assets/models/horus/horus-mint-falcao-head.glb",
+      "bytes": 67820
+    },
+    {
+      "id": "vinish-carter-rune-staff",
+      "source": "https://vinish.dev/free-3d-models/wands-and-staffs",
+      "author": "vinish.dev",
+      "license": "CC BY 4.0; https://creativecommons.org/licenses/by/4.0/",
+      "version": "GLB 2, 440188 bytes, 5198 triangles, 8 embedded JPEGs, no decoder extensions",
+      "role": "Carter's equipped, thrown, recovered Rune Staff, author-blue stone/materials unmodified. Local Y -0.91 m puts leather grip center in Ara WeaponR; no change to throw timing or gameplay.",
+      "sha256": "0229fa618393c39ce3e9692d5140520c6b768a228e45d2d09335f0533e4f1c54",
+      "path": "assets/models/rune-staff-vinish.glb",
+      "bytes": 440188
+    },
+    {
+      "id": "unity-fireball02-cc0",
+      "source": "https://unity3d.com/files/labs/downloads/vfx/assets01/FireBall02/FireBall02-flipbooks.zip",
+      "author": "Unity Labs Paris / Thomas Iché",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "format": "WebP RGB, 1024², 8×8",
+      "sha256": "9053ed62e468f2058e5d1469278b55b4f34a77e1737a3b8db271370f80d03da9",
+      "runtimeImported": true,
+      "role": "Flame body and organic embers",
+      "path": "assets/vfx/divine/unity-fireball02-cc0.webp",
+      "bytes": 134562
+    },
+    {
+      "id": "unity-fireball03-cc0",
+      "source": "https://unity3d.com/files/labs/downloads/vfx/assets01/FireBall03/FireBall03-flipbooks.zip",
+      "author": "Unity Labs Paris / Thomas Iché",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "format": "WebP RGB, 1024², 8×8",
+      "sha256": "2643bc9cef79cc2e2937d9ac3d67465b4b3c8e41bdbb994eb8d1f2d5a871f888",
+      "runtimeImported": true,
+      "role": "Hot core of charging and flying fireball",
+      "path": "assets/vfx/divine/unity-fireball03-cc0.webp",
+      "bytes": 93276
+    },
+    {
+      "id": "unity-explosion02-cc0",
+      "source": "https://unity3d.com/files/labs/downloads/vfx/assets01/Explosion02/Explosion02-flipbooks.zip",
+      "author": "Unity Labs Paris / Thomas Iché",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "format": "WebP RGBA, 1020², 5×5",
+      "sha256": "5dc24d6fbbc03016788a498d1a8b07ef7a262e6a02c5ba906266e8807cb02276",
+      "runtimeImported": true,
+      "role": "Contact-only explosion, alpha preserved",
+      "path": "assets/vfx/divine/unity-explosion02-cc0.webp",
+      "bytes": 224614
+    },
+    {
+      "id": "ha-di-kenney-smoke-sprite",
+      "path": "assets/vfx/kenney-smoke-03.png.b64",
+      "source": "https://kenney.nl/assets/particle-pack",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "role": "Kenney smoke sprite for the expanding dust/smoke layer of HA-DI impact. The file is a Base64 text representation of the source PNG and is decoded to a Three.js texture at runtime; Canvas fallback is available.",
+      "runtimeImported": true,
+      "sha256": "891b9eb995569d4dc52ff6a37d83bff08b25b49d603f74ba5fc33595529e538d",
+      "bytes": 50912
+    },
+    {
+      "id": "ha-di-kenney-spark-sprite",
+      "path": "assets/vfx/kenney-spark-07.png.b64",
+      "source": "https://kenney.nl/assets/particle-pack",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "role": "Kenney spark sprite instanced for gold and pale-gold impact particles. The file is a Base64 text representation of the source PNG and is decoded to a Three.js texture at runtime; Canvas fallback is available.",
+      "runtimeImported": true,
+      "sha256": "85c8b901e0bcc5ddefb9a93c23142dc73d53306c7e59d551b10306990babac7f",
+      "bytes": 48268
+    },
+    {
+      "id": "cdv-ritual-shabti-terracotta-mini",
+      "source": "Original Tripo output provided by project owner, matching approved Brooklyn source; Quaternius/KinemIQ CC0 clips for animated model",
+      "terms": "https://www.tripo3d.ai/terms",
+      "license": "Owner-provided original model; motion CC0-1.0 separately",
+      "credit": "assets/models/shabti/ritual-shabti-terracotta-mini-credits.json",
+      "sha256": "4cc93cb6e752a773864c516e3c1c338c736f447f6400aebf9ab2016ad801ac32",
+      "triangles": 7296,
+      "runtimeImported": true,
+      "path": "assets/models/shabti/ritual-shabti-terracotta-mini.glb",
+      "bytes": 297272
+    },
+    {
+      "id": "cdv-training-shabti-terracotta",
+      "source": "Original Tripo output provided by project owner, matching approved Brooklyn source; Quaternius/KinemIQ CC0 clips for animated model",
+      "terms": "https://www.tripo3d.ai/terms",
+      "license": "Owner-provided original model; motion CC0-1.0 separately",
+      "credit": "assets/models/shabti/training-shabti-terracotta-credits.json",
+      "sha256": "dc052f7d3280ae33a3be3286f53093ae47668bec5f17c305d76ada4071216553",
+      "triangles": 34744,
+      "runtimeImported": true,
+      "path": "assets/models/shabti/training-shabti-terracotta.glb",
+      "bytes": 3769456
+    },
+    {
+      "id": "avatar-materialization-a-approved",
+      "source": "Original gameplay presentation adaptation of vertical dissolve mask (noise, two waves and narrow colored edge) and Fresnel falloff; existing Kenney sprite",
+      "author": "Guillermo Angel (VerticalDissolve); Anderson Mancini (FakeGlowMaterial); local Three.js adaptation; Kenney Vleugels (CC0 spark)",
+      "license": "MIT source shader references, CC0 existing spark; local adaptation",
+      "licenseUrl": "https://opensource.org/license/mit",
+      "sources": [
+        "https://github.com/AdultLink/VerticalDissolve/tree/d3383f6916d8575693d78d91cf90b192acc20f28",
+        "https://github.com/ektogamat/fake-glow-material-threejs/tree/4d155fbbfabd60689be6861564dafe28b19c08e6",
+        "https://kenney.nl/assets/particle-pack"
+      ],
+      "credit": "licenses/VerticalDissolve-LICENSE.txt; licenses/FakeGlowMaterial-LICENSE.txt; assets/models/horus/vfx/LICENSE-KENNEY-PARTICLE-PACK.txt",
+      "bytes": 7941,
+      "sha256": "1d4c871414cc6a48102934e0227c4262daee68151080f1473f91546855e58d93",
+      "modifications": "A only, localized 1.55s edge reveal and 1.25s reverse dissolve, sparse animated-surface sampling, pooled CC0 particles; no model, combat or audio changes",
+      "runtimeImported": true,
+      "path": "src/avatar-materialization.mjs"
+    },
+    {
+      "id": "leopard-gremory",
+      "path": "assets/models/leopard-gremory.glb",
+      "source": "https://sketchfab.com/3d-models/leopard-animation-run-5a36868106f843d4a24d87334f1550fe",
+      "license": "CC BY 4.0; retargeted Grab3D CC0",
+      "sha256": "aaf900e9b539a0ef2c0f6c413f5cf3a369a0577fada282dcc445c38dd87ca9a9",
+      "bytes": 1085020,
+      "credit": "licenses/leopard-gremory-CC-BY.md"
+    },
+    {
+      "id": "khopesh",
+      "path": "assets/models/khopesh-vinish.glb",
+      "source": "https://vinish.dev/free-3d-models/swords",
+      "license": "CC BY 4.0",
+      "sha256": "10e436f0b7d52286ad59bd511edca966d9cdb90c4a6c57022ca84ff554c791a4",
+      "bytes": 304284,
+      "credit": "licenses/khopesh-vinish.txt"
+    },
+    {
+      "id": "wax-guardian-animated.glb",
+      "path": "assets/guardians/wax-guardian-animated.glb",
+      "source": "Tripo original free output and/or CC0 clips (Quaternius/KinemIQ and Mesh2Motion)",
+      "license": "Tripo Free Outputs §5.2.1; clip sources CC0",
+      "sha256": "834fcae96e30992523c5bb18339df617f5322a9e9df5db19435c307b9c0b5d69",
+      "bytes": 4484608,
+      "credit": "assets/guardians/wax-guardian-animated.credits.txt; licenses/KINEMIQ-WAX-GUARDIAN-REST.md; licenses/WAX-GUARDIAN-LATCH-MOTION.md"
+    },
+    {
+      "id": "wax-guardian-rest-motion.glb",
+      "path": "assets/guardians/wax-guardian-rest-motion.glb",
+      "source": "Tripo original free output and/or CC0 clips (Quaternius/KinemIQ and Mesh2Motion)",
+      "license": "Tripo Free Outputs §5.2.1; clip sources CC0",
+      "sha256": "8d973f0f13ecc266b5cc49ef65c8720ab9d31c6e51241884fcc4ec51b74a31b3",
+      "bytes": 120112,
+      "credit": "assets/guardians/wax-guardian-animated.credits.txt; licenses/KINEMIQ-WAX-GUARDIAN-REST.md; licenses/WAX-GUARDIAN-LATCH-MOTION.md"
+    },
+    {
+      "id": "wax-motion-cc0.json",
+      "path": "assets/guardians/wax-motion-cc0.json",
+      "source": "Tripo original free output and/or CC0 clips (Quaternius/KinemIQ and Mesh2Motion)",
+      "license": "Tripo Free Outputs §5.2.1; clip sources CC0",
+      "sha256": "99ece09602db640dbe50a306285a3d39b8e487991c15caf354bc106ab303c3c7",
+      "bytes": 553721,
+      "credit": "assets/guardians/wax-guardian-animated.credits.txt; licenses/KINEMIQ-WAX-GUARDIAN-REST.md; licenses/WAX-GUARDIAN-LATCH-MOTION.md"
+    },
+    {
+      "id": "arcane.wands.png",
+      "path": "assets/vfx/openvfx/arcane.wands.png",
+      "source": "https://openvfx.ai/",
+      "license": "Zlib",
+      "sha256": "08cdcf14c70f161911d242d1e86ad3a5c5bd69cae0f364fdd20d56683244e3fe",
+      "bytes": 258368,
+      "credit": "assets/vfx/openvfx/LICENSE.txt"
+    },
+    {
+      "id": "fire.arcing-embers.png",
+      "path": "assets/vfx/openvfx/fire.arcing-embers.png",
+      "source": "https://openvfx.ai/",
+      "license": "Zlib",
+      "sha256": "fa5428cf85bc427f01875f6fa15404a795ee42a260c5ae9eba6bca5f6cd22722",
+      "bytes": 135506,
+      "credit": "assets/vfx/openvfx/LICENSE.txt"
+    },
+    {
+      "id": "sky-strike.png",
+      "path": "assets/vfx/elementals/sky-strike.png",
+      "source": "https://vinish.dev/free-vfx/lightning-and-electricity",
+      "license": "CC BY 4.0",
+      "sha256": "a1b0178782cacae9508ca87c2bbb6072c53003274425e7a86c923cb4f69b956d",
+      "bytes": 515171,
+      "credit": "assets/vfx/elementals/CREDITS.txt"
+    },
+    {
+      "id": "storm-cloud.png",
+      "path": "assets/vfx/elementals/storm-cloud.png",
+      "source": "https://vinish.dev/free-vfx/lightning-and-electricity",
+      "license": "CC BY 4.0",
+      "sha256": "d048baf65cbf483124163b92d6c6434ad32bc8cd0ba07d5866aab5777e8f4107",
+      "bytes": 700119,
+      "credit": "assets/vfx/elementals/CREDITS.txt"
+    },
+    {
+      "id": "glow.webp",
+      "path": "assets/vfx/divine/glow.webp",
+      "source": "Original mathematically generated project utility texture, no external image input",
+      "license": "Original Casa da Vida project artwork",
+      "sha256": "e89b9dc7ab4d3e0454bcfe7a1c27a67b2b9fb02f249e017605521e2b7d2b67ca",
+      "bytes": 9574,
+      "modifications": "256×256 lossless grayscale RGBA, analytical radial glow or warped gas ribbons; luminance normalised for existing VFX shader"
+    },
+    {
+      "id": "flame.webp",
+      "path": "assets/vfx/divine/flame.webp",
+      "source": "Original mathematically generated project utility texture, no external image input",
+      "license": "Original Casa da Vida project artwork",
+      "sha256": "c1a6f94aba45d8ca9df5c471e2363b0f4c8d9efa6779f53db1de0343a13d6dd0",
+      "bytes": 16858,
+      "modifications": "256×256 lossless grayscale RGBA, analytical radial glow or warped gas ribbons; luminance normalised for existing VFX shader"
+    },
+    {
+      "id": "spark.webp",
+      "path": "assets/vfx/divine/spark.webp",
+      "source": "https://kenney.nl/assets/particle-pack",
+      "license": "CC0-1.0",
+      "sha256": "402a80f749779fda90be5e6c2bbfc4bb8975b9bffcb53794fc1fb95751ec7b59",
+      "bytes": 9870,
+      "credit": "assets/vfx/LICENSE-KENNEY-PARTICLE-PACK.txt",
+      "modifications": "Legacy particle texture adapted into WebP"
+    },
+    {
+      "id": "smoke.webp",
+      "path": "assets/vfx/divine/smoke.webp",
+      "source": "https://kenney.nl/assets/particle-pack",
+      "license": "CC0-1.0",
+      "sha256": "32aa637964eea950ef8e1e62a761e046d9845486f365fc9a6fedbac235f8afb7",
+      "bytes": 14622,
+      "credit": "assets/vfx/LICENSE-KENNEY-PARTICLE-PACK.txt",
+      "modifications": "Legacy particle texture adapted into WebP"
+    },
+    {
+      "id": "kenney-avatar-spark",
+      "path": "assets/models/horus/vfx/kenney-spark-07.png",
+      "source": "https://kenney.nl/assets/particle-pack",
+      "license": "CC0-1.0",
+      "sha256": "644e309be46a99f23032fb371fa51c2f818b4273c31727b6b531ac566c7f2e3b",
+      "bytes": 22850,
+      "credit": "assets/models/horus/vfx/LICENSE-KENNEY-PARTICLE-PACK.txt"
+    },
+    {
+      "id": "horus-characterzone-thorus-claw-graft",
+      "source": "CharacterZone Male base muscular anatomy and Leyde Thorus (only original left claw hand and talon foot mirrored, source geometry adapted locally in deterministic Blender), Mesh2Motion CC0 fitted skeleton",
+      "author": "CharacterZone; Leyde; Mesh2Motion; local deterministic adaptation",
+      "license": "CC BY 4.0 (both meshes); CC0 rig; NoAI donor restrictions retained",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sources": [
+        "https://sketchfab.com/3d-models/male-base-muscular-anatomy-0954aa04666d45aab9633009318f7b66",
+        "https://sketchfab.com/3d-models/thorus-fbcbdd7ac10e4763991caf28c2074065",
+        "https://mesh2motion.org/"
+      ],
+      "credit": "licenses/thorus-leyde-claws-CC-BY-4.0.txt",
+      "additionalCredit": "licenses/characterzone-avatar-CC-BY-4.0.txt",
+      "bytes": 1043708,
+      "sha256": "61ab351cfb54227808f7562a420fe2a3e01c3db3fe2fcb95598d4008841021d5",
+      "rigJoints": 66,
+      "triangles": 31506,
+      "runtimeImported": true,
+      "role": "Avatar C with integrated skirt and original Thorus claws; no donor torso/head/weapon/animation/textures. Single watertight weighted mesh.",
+      "path": "assets/models/horus/horus-characterzone-c-thorus-claws.glb"
     }
   ]
 }

@@ -1,6 +1,6 @@
 // Casa da Vida private, approved clean visual direction. Pure UI: the caller
 // owns combat, equipment, health, energy, targeting, jumps and match result.
-import {duelSpellCatalog,validDuelLoadout,assignDuelSlot,duelPrimaryAction,duelItemAction} from './duel-hud.mjs?v=approved-20261227-01';
+import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs';
 const SVG={
  emblem:'<circle cx="28" cy="11" r="7" fill="currentColor" stroke-width="1"/><path d="M2 19h15q4 9 11 9t11-9h15M5 24h11l7 8M51 24H40l-7 8M9 31h7l5 5m26-5h-7l-5 5M28 30l-6 10 6 10 6-10Z" stroke-width="1.5"/>',
  book:'<path d="M28 12c-8-5-15-7-22-6v37c8-1 15 2 22 8 7-6 14-9 22-8V6c-7-1-14 1-22 6v39M12 15l10 3m-10 8 10 3m12-11 10-3m-10 14 10-3"/>',
@@ -12,6 +12,9 @@ const SVG={
  sword:'<path d="M10 35 36 9l10-3-3 10L17 42M9 28l19 19M6 49l10-11"/>',
  jump:'<path d="M28 46V10M14 24l14-14 14 14"/>',
  run:'<path d="m9 18 12-9 8 15 8-3m-16 3-8 11m14-7 15 17M5 39h13"/><circle cx="34" cy="10" r="5"/>',
+ more:'<path d="M28 11v34M11 28h34"/><circle cx="28" cy="28" r="24" stroke-opacity=".35"/>',
+ less:'<path d="M11 28h34"/><circle cx="28" cy="28" r="24" stroke-opacity=".35"/>',
+ 'giant-kite':'<path d="M28 9C20 18 13 15 4 10l7 19 9 7 3-8v12l5 10 5-10V28l3 8 9-7 7-19c-9 5-16 8-24-1ZM28 9l-3 6 7 2"/>',
  focus:'<path d="M28 3 53 28 28 53 3 28Z"/><circle cx="28" cy="28" r="7"/>',
  'a-max':'<path d="M28 5c7 13 4 17 9 20 2-2 3-8 3-10 16 16 11 35-12 36S7 37 14 24c2 6 5 8 7 8-2-9 5-18 7-27Z"/><path d="M28 35c3 6 10 12 0 16-10-4-3-10 0-16Z" fill="currentColor"/>',
  'fire-prison':'<path d="M10 39c0-16 5-17 6-25 0 7 7 7 3 16M28 36c-6-13 5-15 0-26 14 10 9 15 9 23M44 40c6-10-4-15 1-23"/><ellipse cx="28" cy="43" rx="24" ry="9"/>',
@@ -27,6 +30,18 @@ const SVG={
  'amos-lightning':'<path d="m31 3-19 28h15l-4 22 24-31H32z" fill="currentColor" fill-opacity=".25"/>',
  'amos-storm':'<path d="M8 30a10 10 0 0 1 9-16 14 14 0 0 1 26 3 9 9 0 0 1 4 17H9m18 0-6 10h8l-3 9"/>',
  'necromancy-skeletons':'<path d="M28 7a18 18 0 0 0-18 18l4 12 6 3v10h16V40l6-3 4-12A18 18 0 0 0 28 7ZM22 43v7m6-7v7m6-7v7"/><circle cx="20" cy="25" r="4"/><circle cx="36" cy="25" r="4"/>',
+ 'ha-wi':'<path d="M6 28h42m-12-12 12 12-12 12M12 17h15M12 39h15"/>',
+ 'hah-ri':'<path d="M14 21h18l8-8v30l-8-8H14ZM6 6l44 44"/>',
+ tas:'<path d="M28 6 38 17 28 28 18 17Zm0 22v22M5 33l13 7 10-3 10 3 13-7"/>',
+ 'animate-shabti':'<path d="M22 7h12l5 8-5 8v19l8 7H14l8-7V23l-5-8Z"/><path d="M21 13h14M25 29h6M9 46l-4-8m42 8 4-8"/>',
+ 'khefa':'<path d="M7 23 10 12h9l5 9-3 17-7 8L7 39ZM49 23 46 12h-9l-5 9 3 17 7 8 7-7Z"/><path d="M9 25h13M34 25h13M13 13v9m5-9v9m20-9v9m5-9v9"/>',
+ 'tyet':'<path d="M28 9c-11 0-16 10-8 17l8 8 8-8c8-7 3-17-8-17ZM28 34v13m-2-13L9 39m21-5 17 5"/>',
+ 'ha-tep':'<path d="M11 35c8-18 13-25 17-25s9 7 17 25M8 40h40M19 29h18"/>',
+ 'hi-nehm':'<path d="M9 13l14 14L9 41m38-28L33 27l14 14M23 27h10"/>',
+ 'horus-avatar':'<path d="M28 4c-9 3-15 11-13 20l10 2 3 12 3-12h14L34 17l2-8Z M8 48l10-14m20 0 10 14M19 50l5-11m8 0 5 11"/>',
+ 'necromancy-shadow-prison':'<path d="M14 46 8 22l7-7 3 13 7-21 3 21 6-20 3 21 7-11 3 29Z"/>',
+ 'necromancy-shadow-clones':'<path d="M17 7a6 6 0 1 1 0 12 6 6 0 1 1 0-12ZM39 7a6 6 0 1 1 0 12 6 6 0 1 1 0-12ZM6 47l6-24h10l6 24m0 0 6-24h10l6 24"/>',
+ 'necromancy-life-drain':'<path d="M8 28h14l-5-9m5 9-5 9m31-9H34l5-9m-5 9 5 9M28 13l7 9-7 9-7-9Z"/>',
  staff:'<path d="m12 50 27-37m-4 0 6-5 6 5-6 6-6-6Zm4-9v6"/>',
  'carter-leopard':'<path d="m10 14-5-7 17 6m12 0 17-6-5 7M10 14 8 30l11 15 9 5 9-5 11-15-2-16-18-6Zm5 13 7 4m12 0 7-4M22 39l6 5 6-5"/>',
  'wax-guardian':'<circle cx="28" cy="10" r="6"/><path d="M25 17h6l7 10-4 4-3-5v22l-3 4-3-4V26l-3 5-4-4zM18 20l-6 13m26-13 6 13"/>'
@@ -38,12 +53,12 @@ export function visibleStat(raw,max){
  if(!Number.isFinite(raw)||!Number.isFinite(max)||max<=0)return null;
  return {value:clamp(raw,0,max),max,pct:100*clamp(raw,0,max)/max};
 }
-export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[],loadout=null,onCommand=()=>false,onLoadout=()=>false,onModal=()=>{},itemCatalog=[],demo=false}={}){
- const doc=host.ownerDocument,catalog=duelSpellCatalog(profile,registered),data=new Map(catalog.map(s=>[s.id,s]));
- let ids=validDuelLoadout(loadout,catalog),draft=ids.slice(),selected=0,model=null,active=false,modal=null,joystickPointer=null;
- const signatures=new WeakMap();let wheelSignature=null;
+export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[],loadout=null,onCommand=()=>false,onLoadout=()=>false,onModal=()=>{},itemCatalog=[]}={}){
+ const doc=host.ownerDocument,catalog=[...new Map(registered.filter(s=>typeof s?.id==='string'&&typeof s?.name==='string').map(s=>[s.id,{...s,desc:s.desc??s.short??'',theme:s.theme??'gold'}])).values()],data=new Map(catalog.map(s=>[s.id,s]));
+ let ids=validDuelLoadout(loadout,catalog),draft=ids.slice(),selected=0,model=null,active=false,modal=null,joystickPointer=null,expanded=false;
+ const signatures=new WeakMap();let wheelSignature=null,lastFeedback='',feedbackTimer;
  const root=node(doc,'aside','cdv-duel');root.setAttribute('aria-label','Interface de duelo');root.hidden=true;
- root.innerHTML='<div class="cdv-teams yours"></div><div class="cdv-teams rivals"></div><button class="cdv-book" type="button" aria-label="Grimório" aria-keyshortcuts="B">'+icon('book')+'</button><button class="cdv-lock" type="button" aria-label="Alternar foco do alvo" aria-keyshortcuts="L" aria-pressed="false">'+icon('focus')+'</button><div class="cdv-target" hidden aria-hidden="true">'+icon('focus')+'</div><div class="cdv-left"><div class="cdv-joystick" role="group" aria-label="Joystick de movimento"><span></span></div><button class="cdv-inv cdv-round" type="button" aria-label="Inventário" aria-keyshortcuts="I">'+icon('bag')+'</button><button class="cdv-run cdv-round" type="button" aria-label="Correr" aria-keyshortcuts="Shift">'+icon('run')+'</button></div><div class="cdv-wheel" role="group" aria-label="Magias ativas"></div><button class="cdv-attack cdv-round" type="button" aria-label="Atacar" aria-keyshortcuts="F">'+icon('fist')+'<span>Atacar</span><kbd>F</kbd></button><button class="cdv-jump cdv-round" type="button" aria-label="Pular" aria-keyshortcuts="Space">'+icon('jump')+'<span>Pular</span><kbd>Space</kbd></button><button class="cdv-object cdv-round" type="button" hidden></button>';
+ root.innerHTML='<div class="cdv-teams yours"></div><div class="cdv-teams rivals"></div><button class="cdv-book" type="button" aria-label="Grimório" aria-keyshortcuts="B">'+icon('book')+'</button><button class="cdv-lock" type="button" aria-label="Alternar foco do alvo" aria-keyshortcuts="L" aria-pressed="false">'+icon('focus')+'</button><div class="cdv-combat-feedback" role="status" hidden></div><div class="cdv-target" hidden aria-hidden="true">'+icon('focus')+'</div><div class="cdv-left"><div class="cdv-joystick" role="group" aria-label="Joystick de movimento"><span></span></div><button class="cdv-inv cdv-round" type="button" aria-label="Inventário" aria-keyshortcuts="I">'+icon('bag')+'</button><button class="cdv-run cdv-round" type="button" aria-label="Correr" aria-keyshortcuts="Shift">'+icon('run')+'</button></div><div class="cdv-wheel" role="group" aria-label="Magias ativas"></div><button class="cdv-attack cdv-round" type="button" aria-label="Atacar" aria-keyshortcuts="F">'+icon('fist')+'<span>Atacar</span><kbd>F</kbd></button><button class="cdv-jump cdv-round" type="button" aria-label="Pular" aria-keyshortcuts="Space">'+icon('jump')+'<span>Pular</span><kbd>Space</kbd></button><button class="cdv-object cdv-round" type="button" hidden></button><button class="cdv-interact" type="button" aria-keyshortcuts="E" hidden>'+icon('animate-shabti')+'<span>Tocar Shabti</span><kbd>E</kbd></button>';
  const grimoire=node(doc,'dialog','cdv-dialog cdv-grimoire');grimoire.setAttribute('aria-label','Grimório de duelo');
  grimoire.innerHTML='<header><span>'+icon('book')+'</span><div><h2>Grimório</h2><small>Escolha quatro magias para o duelo</small></div><button class="cdv-close" type="button" aria-label="Fechar">×</button></header><div class="cdv-loadout"></div><div class="cdv-catalog"></div><footer><button class="cdv-primary cdv-confirm" type="button">Confirmar</button></footer>';
  const inventory=node(doc,'dialog','cdv-dialog cdv-inventory');inventory.setAttribute('aria-label','Inventário');inventory.innerHTML='<header><span>'+icon('bag')+'</span><div><h2>Inventário</h2></div><button class="cdv-close" type="button" aria-label="Fechar">×</button></header><div class="cdv-items"></div>';
@@ -53,27 +68,50 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
  const cleanup=[];
  function listen(el,type,fn,opts){el.addEventListener(type,fn,opts);cleanup.push(()=>el.removeEventListener(type,fn,opts));}
  function command(name,value){if(!active||modal||!model?.enabled)return false;if(name==='cast'&&(!data.has(value)||!ids.includes(value)||model.spellDisabled?.includes(value)))return false;return onCommand(name,value)===true;}
- function bar(actor,type,label){const v=visibleStat(actor[type],actor[type==='health'?'maxHealth':'maxEnergy']);if(!v)return null;const b=node(doc,'div','cdv-bar '+type);b.innerHTML='<span class="cdv-bar-icon">'+icon(type==='health'?'heart':'drop')+'</span>';const track=node(doc,'div','cdv-track');track.setAttribute('role','progressbar');track.setAttribute('aria-label',label+' de '+actor.name);track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax',v.max);track.setAttribute('aria-valuenow',v.value);const fill=node(doc,'span');fill.style.width=v.pct+'%';track.append(fill);b.append(track);return b;}
+ function bar(actor,type,label){const maxKey=type==='health'?'maxHealth':type==='avatarHealth'?'maxAvatarHealth':'maxEnergy';const v=visibleStat(actor[type],actor[maxKey]);if(!v)return null;const b=node(doc,'div','cdv-bar '+type);b.innerHTML='<span class="cdv-bar-icon">'+icon(type==='health'?'heart':type==='avatarHealth'?'ndah':'drop')+'</span>';const track=node(doc,'div','cdv-track');track.setAttribute('role','progressbar');track.setAttribute('aria-label',label+' de '+actor.name);track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax',v.max);track.setAttribute('aria-valuenow',v.value);const fill=node(doc,'span');fill.style.width=v.pct+'%';track.append(fill);b.append(track);return b;}
  function team(container,actors){const all=Array.isArray(actors)?actors.slice(0,2):[];
+ const summons=Array.isArray(model.summons)?model.summons.filter(s=>s?.id&&typeof s.name==='string'&&visibleStat(s.health,s.maxHealth)):[];
   // Authority can publish every frame; quantize visible bars and update DOM
   // only when presentation changes, not on each position/clock snapshot.
-  const signature=JSON.stringify(all.map(a=>[a?.id,a?.name,Math.round(a?.health),a?.maxHealth,Math.round(a?.energy),a?.maxEnergy,a?.id===model.targetId]));
+  const signature=JSON.stringify([all.map(a=>[a?.id,a?.name,Math.round(a?.health),a?.maxHealth,Math.round(a?.energy),a?.maxEnergy,a?.avatarActive,Math.round(a?.avatarHealth),a?.maxAvatarHealth,a?.id===model.targetId,a?.circleHits,a?.circleMax,Math.ceil(a?.circleSeconds)]),summons.filter(s=>all.some(a=>a?.id===s.owner)).map(s=>[s.id,s.name,Math.round(s.health),s.maxHealth])]);
   if(signatures.get(container)===signature)return;signatures.set(container,signature);
   container.replaceChildren();for(const actor of all){
   if(!actor||typeof actor.id!=='string'||typeof actor.name!=='string')continue;
   const section=node(doc,'section','cdv-stat'+(actor.id===model.targetId?' targeted':''));section.dataset.actorId=actor.id;
-  section.append(node(doc,'strong','cdv-name',actor.name));const health=bar(actor,'health','Vida'),energy=bar(actor,'energy','Magia');if(health)section.append(health);if(energy)section.append(energy);container.append(section);
+  section.append(node(doc,'strong','cdv-name',actor.name));const health=bar(actor,'health','Vida'),energy=bar(actor,'energy','Magia'),resistance=actor.avatarActive===true?bar(actor,'avatarHealth','Resistência do avatar'):null;if(health)section.append(health);if(energy)section.append(energy);if(resistance)section.append(resistance);
+  if(actor.circleHits>0&&actor.circleSeconds>0&&Number.isFinite(actor.circleMax)&&actor.circleMax>0){
+   const guard=node(doc,'div','cdv-circle-charge');guard.setAttribute('aria-label','Círculo: '+actor.circleHits+' de '+actor.circleMax+' resistências · '+Math.ceil(actor.circleSeconds)+' segundos');guard.title=guard.getAttribute('aria-label');
+   for(let n=0;n<Math.min(8,actor.circleMax);n++)guard.append(node(doc,'span',n<actor.circleHits?'on':''));section.append(guard);
+  }
+  const owned=summons.filter(s=>s.owner===actor.id&&s.health>0),summonGroups=new Map();
+  for(const s of owned){const v=summonGroups.get(s.name)??{name:s.name,count:0,health:0,maxHealth:0};v.count++;v.health+=s.health;v.maxHealth+=s.maxHealth;summonGroups.set(s.name,v);}
+  for(const v of summonGroups.values()){const line=node(doc,'div','cdv-summon');line.append(node(doc,'span','cdv-summon-name',v.name+(v.count>1?' ×'+v.count:'')));line.append(bar(v,'health',v.count>1?'Vida conjunta':'Vida'));section.append(line);}
+  container.append(section);
  }}
- function renderWheel(){const wheel=q('.cdv-wheel');const signature=JSON.stringify([ids,model?.enabled,model?.spellDisabled??[]]);if(signature===wheelSignature)return;wheelSignature=signature;wheel.replaceChildren();ids.forEach((id,index)=>{
-  const s=data.get(id);const b=node(doc,'button','cdv-spell cdv-round '+(s?.theme??''));b.type='button';b.dataset.slot=String(index);b.setAttribute('aria-label',s?s.name+' · '+s.desc:'Espaço vazio');b.setAttribute('aria-keyshortcuts',String(index+1));b.innerHTML=(s?icon(s.id):'·')+'<kbd>'+(index+1)+'</kbd>';
-  if(!s)b.disabled=true;else{b.title=s.name+(s.staff?' · requer cajado':'');b.disabled=!model?.enabled||Boolean(model?.spellDisabled?.includes(id));}
-  wheel.append(b);
- });}
+ function renderWheel(){
+  const wheel=q('.cdv-wheel'),prepared=ids.filter(id=>data.has(id)).length,hasFourth=Boolean(data.get(ids[3]));
+  if(!hasFourth)expanded=false;
+  root.dataset.expanded=String(expanded);root.dataset.availableSpells=String(catalog.length);
+  q('.cdv-book').setAttribute('aria-label','Grimório · '+prepared+' preparadas · '+catalog.length+' disponíveis');
+  const signature=JSON.stringify([ids,expanded,model?.enabled,model?.spellDisabled??[]]);if(signature===wheelSignature)return;wheelSignature=signature;
+  wheel.replaceChildren();
+  ids.forEach((id,index)=>{
+   const s=data.get(id);if(!s)return;
+   const b=node(doc,'button','cdv-spell cdv-round '+(s.theme??''));b.type='button';b.dataset.slot=String(index);b.hidden=index===3&&!expanded;
+   b.setAttribute('aria-label',s.name+' · '+s.desc);b.setAttribute('aria-keyshortcuts',String(index+1));
+   b.innerHTML=icon(s.id)+'<kbd>'+(index+1)+'</kbd>';
+   b.title=s.name+(s.staff?' · requer cajado':'');b.disabled=!model?.enabled||Boolean(model?.spellDisabled?.includes(id));wheel.append(b);
+  });
+  if(hasFourth){
+   const more=node(doc,'button','cdv-spell-more cdv-round');more.type='button';more.setAttribute('aria-expanded',String(expanded));more.setAttribute('aria-label',expanded?'Ocultar quarta magia':'Mostrar quarta magia preparada');more.title=expanded?'Ocultar magia 4':'Mostrar magia 4';more.disabled=!model?.enabled;more.innerHTML=icon(expanded?'less':'more')+'<span>'+ (expanded?'Fechar':'1 magia')+'</span>';wheel.append(more);
+  }
+ }
  function renderGrimoire(){
+  g('header small').textContent=draft.filter(id=>data.has(id)).length+' preparadas · '+catalog.length+' magias disponíveis para sua classe';
   const slots=g('.cdv-loadout');slots.replaceChildren();draft.forEach((id,index)=>{const s=data.get(id),b=node(doc,'button','cdv-slot');b.type='button';b.dataset.editSlot=String(index);b.setAttribute('aria-pressed',String(selected===index));b.innerHTML=(s?icon(s.id):'·');b.append(node(doc,'small','',String(index+1)),node(doc,'strong','',s?.name??'Vazio'));slots.append(b);});
   let content=g('.cdv-catalog');content.replaceChildren();
   const specials=catalog.filter(s=>profile?.specialtySpells?.includes(s.id)||profile?.custom&&((profile.classId==='elemental'&&profile.elementId==='fire'&&s.id==='a-max')||(profile.classId==='divine-words'&&s.id==='hi-nehm'))),common=catalog.filter(s=>!specials.includes(s));
-  for(const [label,spells] of [['Magias comuns',common],['Especialidades',specials]]){if(!spells.length)continue;content.append(node(doc,'h3','',label));const group=node(doc,'div','cdv-options');for(const s of spells){const b=node(doc,'button','cdv-option');b.type='button';b.dataset.pick=s.id;b.innerHTML=icon(s.id);const text=node(doc,'span');text.append(node(doc,'strong','',s.name),node(doc,'small','',s.desc+(s.staff?' · cajado':'')));b.append(text);if(draft[selected]===s.id)b.setAttribute('aria-pressed','true');group.append(b);}content.append(group);}
+  for(const [label,spells] of [['Magias comuns',common],['Especialidades',specials]]){if(!spells.length)continue;content.append(node(doc,'h3','',label+' · '+spells.length));const group=node(doc,'div','cdv-options');for(const s of spells){const b=node(doc,'button','cdv-option');b.type='button';b.dataset.pick=s.id;b.innerHTML=icon(s.id);const text=node(doc,'span');text.append(node(doc,'strong','',s.name),node(doc,'small','',s.desc+(s.staff?' · cajado':(['elemental','fire','necro','fist'].includes(s.kind)?' · mãos livres':''))));b.append(text);if(draft[selected]===s.id)b.setAttribute('aria-pressed','true');group.append(b);}content.append(group);}
  }
  function openDialog(dialog){
   if(!active||modal||!model?.enabled)return false;modal=dialog;onModal(true);
@@ -82,7 +120,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
  }
  function openGrimoire(){if(!openDialog(grimoire))return false;draft=ids.slice();selected=0;renderGrimoire();return true;}
  function openInventory(){if(!openDialog(inventory))return false;const list=i('.cdv-items');list.replaceChildren();for(const item of itemCatalog){const b=node(doc,'button','cdv-option');b.type='button';b.dataset.item=item.id;b.innerHTML=icon(item.icon??'bag');b.append(node(doc,'strong','',item.label));b.disabled=Boolean(item.disabled);b.setAttribute('aria-pressed',String(item.id===model.equipped));list.append(b);}return true;}
- listen(root,'click',e=>{const button=e.target.closest('button');if(!button||button.disabled)return;if(button.matches('.cdv-book'))return openGrimoire();if(button.matches('.cdv-inv'))return openInventory();if(button.matches('.cdv-lock'))return command('lock');if(button.matches('.cdv-attack'))return command('attack');if(button.matches('.cdv-jump'))return command('jump');if(button.matches('.cdv-run'))return command('run');if(button.matches('.cdv-object'))return command('object');if(button.dataset.slot!=null){const id=ids[Number(button.dataset.slot)];if(id)command('cast',id);}});
+ listen(root,'click',e=>{const button=e.target.closest('button');if(!button||button.disabled)return;if(button.matches('.cdv-spell-more')){expanded=!expanded;renderWheel();q('.cdv-spell-more')?.focus({preventScroll:true});return;}if(button.matches('.cdv-book'))return openGrimoire();if(button.matches('.cdv-inv'))return openInventory();if(button.matches('.cdv-lock'))return command('lock');if(button.matches('.cdv-attack'))return command('attack');if(button.matches('.cdv-jump'))return command('jump');if(button.matches('.cdv-run'))return command('run');if(button.matches('.cdv-object'))return command('object');if(button.matches('.cdv-interact'))return command('interact');if(button.dataset.slot!=null){const id=ids[Number(button.dataset.slot)];if(id)command('cast',id);}});
  listen(grimoire,'click',e=>{const b=e.target.closest('button');if(!b)return;if(b.matches('.cdv-close'))return grimoire.close();if(b.dataset.editSlot!=null){selected=Number(b.dataset.editSlot);renderGrimoire();}if(b.dataset.pick){draft=assignDuelSlot(draft,selected,b.dataset.pick,catalog);renderGrimoire();}if(b.matches('.cdv-confirm')){if(onLoadout(draft.slice())===true){ids=draft.slice();renderWheel();grimoire.close();}}});
  listen(inventory,'click',e=>{const b=e.target.closest('button');if(!b)return;if(b.matches('.cdv-close'))return inventory.close();if(b.dataset.item&&onCommand('equip',b.dataset.item)===true)inventory.close();});
  for(const d of [grimoire,inventory,result])listen(d,'close',()=>{if(modal===d){modal=null;onModal(false);}});
@@ -95,7 +133,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
  listen(joystick,'pointerdown',e=>{if(modal||!active||joystickPointer!==null)return;joystickPointer=e.pointerId;joystick.setPointerCapture?.(e.pointerId);movement(e);});
  listen(joystick,'pointermove',e=>{if(joystickPointer===e.pointerId)movement(e);});
  for(const ev of ['pointerup','pointercancel','lostpointercapture'])listen(joystick,ev,e=>{if(joystickPointer!==e.pointerId)return;joystickPointer=null;joystick.firstElementChild.style.transform='translate(0,0)';command('move',{x:0,y:0});});
- listen(doc,'keydown',e=>{if(!active||e.repeat||e.target.closest?.('input,select,textarea,[contenteditable]'))return;if(modal){if(['Space','KeyF','KeyR','KeyL','KeyW','KeyA','KeyS','KeyD','Digit1','Digit2','Digit3','Digit4'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();}return;}const k=e.code;const slot=/^Digit([1-4])$/.exec(k);if(slot){const id=ids[+slot[1]-1];if(id)command('cast',id);}else if(k==='KeyF')command('attack');else if(k==='KeyR')command('object');else if(k==='Space'){if(model?.jumpRemaining!==0)command('jump');}else if(k==='KeyL')command('lock');else if(k==='KeyB')openGrimoire();else if(k==='KeyI')openInventory();else return;e.preventDefault();e.stopImmediatePropagation();},true);
+ listen(doc,'keydown',e=>{if(!active||e.repeat||e.target.closest?.('input,select,textarea,[contenteditable]'))return;if(modal){if(['Space','KeyF','KeyR','KeyE','KeyL','KeyW','KeyA','KeyS','KeyD','Digit1','Digit2','Digit3','Digit4'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();}return;}const k=e.code;const slot=/^Digit([1-4])$/.exec(k);if(slot){const id=ids[+slot[1]-1];if(id)command('cast',id);}else if(k==='KeyF')command('attack');else if(k==='KeyR')command('object');else if(k==='KeyE')command('interact');else if(k==='Space'){if(model?.jumpRemaining!==0)command('jump');}else if(k==='KeyL')command('lock');else if(k==='KeyB')openGrimoire();else if(k==='KeyI')openInventory();else return;e.preventDefault();e.stopImmediatePropagation();},true);
  function update(snapshot){
   // Caller is authoritative; omit unknown stats. Do not derive HP from mana.
   if(!snapshot||snapshot.active===false){active=false;root.hidden=true;return;}
@@ -103,11 +141,16 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
   team(q('.yours'),snapshot.allies);team(q('.rivals'),snapshot.rivals);renderWheel();
   const type=duelPrimaryAction(snapshot.equipped),attack=q('.cdv-attack');if(attack.dataset.kind!==type.kind){attack.dataset.kind=type.kind;attack.innerHTML=icon(type.kind)+'<span>Atacar</span><kbd>F</kbd>';attack.setAttribute('aria-label',type.aria);}attack.disabled=!snapshot.enabled;
   const jump=q('.cdv-jump');jump.disabled=!snapshot.enabled||snapshot.jumpRemaining===0;jump.setAttribute('aria-label',Number.isInteger(snapshot.jumpRemaining)?'Pular · '+snapshot.jumpRemaining+' saltos disponíveis':'Pular');
-  const object=q('.cdv-object'),act=duelItemAction(snapshot.equipped,profile);object.hidden=!act;object.disabled=!snapshot.enabled||!act?.ready;if(act&&object.dataset.action!==act.kind){object.dataset.action=act.kind;object.innerHTML=icon(act.kind==='leopard'?'carter-leopard':'wax-guardian')+'<kbd>R</kbd>';object.setAttribute('aria-label',act.aria);}
+  const object=q('.cdv-object'),act=Object.hasOwn(snapshot,'objectAction')?snapshot.objectAction:null;
+  object.hidden=!act;object.disabled=!snapshot.enabled||!act?.ready;
+  if(act){const kind=act.kind;const pictogram=kind==='leopard'?'carter-leopard':kind==='giant-kite'||kind==='staff-form-pending'?'giant-kite':kind==='wax-guardian'?'wax-guardian':'staff';if(object.dataset.action!==kind){object.dataset.action=kind;object.innerHTML=icon(pictogram)+'<kbd>R</kbd>';}object.setAttribute('aria-label',act.aria??act.caption??'Ação contextual');object.title=act.caption??act.aria??'Ação contextual';}
+  const interact=q('.cdv-interact'),ia=snapshot.interactAction;interact.hidden=!ia;interact.disabled=!snapshot.enabled||!ia?.ready;if(ia){interact.setAttribute('aria-label',ia.aria??ia.caption);interact.querySelector('span').textContent=ia.caption;}
+  for(const ctrl of ['.cdv-book','.cdv-inv','.cdv-lock','.cdv-run'])q(ctrl).disabled=!snapshot.enabled;
   q('.cdv-lock').setAttribute('aria-pressed',String(Boolean(snapshot.lock)));
   const marker=q('.cdv-target'),p=snapshot.targetScreen;marker.hidden=!snapshot.lock||!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>1||p.y<0||p.y>1;marker.style.left=(p?.x??0)*100+'%';marker.style.top=(p?.y??0)*100+'%';
  }
+ function feedback(message){const msg=typeof message==='string'?message.trim():'';if(!msg||msg===lastFeedback)return;lastFeedback=msg;const tip=q('.cdv-combat-feedback');tip.textContent=msg;tip.hidden=false;clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>{tip.hidden=true;lastFeedback='';},2200);}
  function showResult(snapshot){if(!snapshot||!['victory','defeat','draw','interrupted'].includes(snapshot.outcome))return false;
  const labels={victory:'Vitória',defeat:'Derrota',draw:'Empate',interrupted:'Duelo encerrado'};result.dataset.outcome=snapshot.outcome;result.querySelector('h2').textContent=labels[snapshot.outcome];result.querySelector('.cdv-result-detail').textContent=String(snapshot.detail??'');if(modal)modal.close();modal=result;onModal(true);result.showModal();return true;}
- return {update,showResult,openGrimoire,openInventory,get ids(){return ids.slice();},get catalog(){return catalog.slice();},destroy(){for(const f of cleanup)f();if(modal)modal.close();[root,grimoire,inventory,result].forEach(n=>n.remove());}};
+ return {update,showResult,feedback,openGrimoire,openInventory,get ids(){return ids.slice();},get catalog(){return catalog.slice();},destroy(){clearTimeout(feedbackTimer);for(const f of cleanup)f();if(modal)modal.close();[root,grimoire,inventory,result].forEach(n=>n.remove());}};
 }

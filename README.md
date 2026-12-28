@@ -1,2 +1,6 @@
-# CASA DA VIDA — prévia em desenvolvimento
-Publicação inicial estática da versão V9 da prévia visual. Sem servidor, sem cadastro, sem compra, sem telemetria. GitHub Pages: raiz index.html redireciona para private-arena-preview/selection.html. Escolha formato, classe, VS e visite arena 3D; atores e barras são representativos, **combate ainda não integrado**. A arquitetura estática da arena usa frustum culling por clusters, oclusão conservadora e LOD com histerese, mantendo a aparência. Não é teste de FPS de combate. Não é a versão de produção de Casa Brooklyn. Não contém saves nem credenciais. O seletor lê perfis locais do navegador se presentes no armazenamento do mesmo origin, sem transmitir. Os demais eventos de prévia não acionam uma autoridade de combate.
+# Casa da Vida — Primeiro Nomo
+Jogo 3D independente, gratuito, estático e não oficial. Abra o endereço do jogo, escolha duelo individual 1×1 ou equipe 2×2 contra NPCs, escolha seu mago e afinidade e aguarde o carregamento da arena. A tela de combate usa os recursos reais do duelo, incluindo vida, energia, equipamento, magias liberadas por classe, invocações, salto duplo e resultado.
+
+Não requer conta, compras, servidor de partidas ou transmissão de dados. 2×2 é batalha em equipe contra NPCs, não multiplayer online. Os perfis de jogador eventualmente existentes no navegador são lidos localmente. O jogo não inclui materiais oficiais das editoras, arte das HQs ou música protegida.
+
+Veja CREDITS.md, ASSET-CREDITS.json e os arquivos de licença para fontes, adaptações e condições de redistribuição. Marcas/personagens de referência pertencem aos respectivos titulares; não há afiliação com eles.
