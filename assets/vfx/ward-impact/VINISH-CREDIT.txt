@@ -1,0 +1,5 @@
+Parry Deflect Flash by vinish.dev — CC BY 4.0.
+https://vinish.dev/free-vfx/shields-and-force-fields
+https://creativecommons.org/licenses/by/4.0/
+Original official 2048 × 2048 transparent 8 × 8, 64 frames (30 fps source).
+Adapted in game: sampled onto local curved Ward contact, blue-white recolor, shorter playback.

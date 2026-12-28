@@ -1,4 +1,4 @@
-import {createCasaDaVidaDuelUi} from '../src/casadavida-duel-ui.mjs?v=cdv-unified-20261228-7';
+import {createCasaDaVidaDuelUi} from '../src/casadavida-duel-ui.mjs?v=cdv-unified-20261228-8';
 // An authority must be ready already. The loader owns the actual runtime creation;
 // this module intentionally cannot create demo stats or begin a match early.
 export function mountHudLive({runtime,host=document.body,onExit=()=>{location.href='./selection.html'},onRetry=()=>{location.reload()}}={}){

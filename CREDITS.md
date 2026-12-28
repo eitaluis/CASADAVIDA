@@ -19,9 +19,11 @@ Detalhes e hashes de arquivos em ASSET-CREDITS.json. Consulte também os avisos 
 
 - Corrida dos magos: Quaternius, Universal Animation Library / KinemIQ, CC0, exatamente o ciclo sprint_loop previamente usado por Carter. Retarget de 22 juntas ao rig do mago. Ver licenses/CARTER-SPRINT-CC0.md.
 
-- Segundo salto: animação Backflip de Mesh2Motion CC0 (movimento original retargetado, duração ajustada), blur temporal próprio com a mesma malha LOD1 e paletas de pose. Sem novos assets externos.
+- Segundo salto: derivação do Backflip de Mesh2Motion CC0 (articulação nativa retargetada, giro sagital da pelve adaptado para frente; duração mantida em 0,52s), blur temporal próprio com a mesma malha LOD1 e paletas de pose. Sem novos assets externos.
 - Poeira breve de contato do salto: sprite de fumaça Kenney Particle Pack CC0 já integrado em assets/vfx/divine/smoke.webp; distribuição radial, cor e animação próprias.
 - **OpenVFX Contributors**, [Energy Bolt](https://openvfx.ai/effects/projectile/bolt/) + [Block](https://openvfx.ai/effects/impact/block/), Zlib (registry JS revision 52678d7a570a67ce). Native original recipes, golden palette and small basic-attack calibration; authoritative event adapter separates true hit from interception and miss. Original source, exact per-file hashes and license in vendor/openvfx-hawi.
 
 - Tempos de ações dos magos ajustados a 1,18× sobre os mesmos clipes CC0 retargetados, marcadores em escala correspondente; sem alterar fonte de movimento, cooldowns ou duração de campos.
 - Colocação do guardião de cera: derivação local do clipe GroundCast de Mesh2Motion CC0, contato de palma original e recuperação plantada; sem nova malha externa.
+
+- **Vinish.dev**, Parry Deflect Flash, CC BY 4.0, https://vinish.dev/free-vfx/shields-and-force-fields. N’DAH: atlas completo aplicado a superfície curva localizada, recoloração e timing adaptados. Ver licenses/ward-contact-impact.txt.

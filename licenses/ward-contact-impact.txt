@@ -1,0 +1,8 @@
+Approved N’DAH glass-wave contact (B) — Parry Deflect Flash by vinish.dev.
+https://vinish.dev/free-vfx/shields-and-force-fields
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Original official 2048×2048 transparent atlas (8×8, all 64 frames), no source alteration.
+Adaptation: original Three.js curved impact-reactive surface shader; official sprite effect projected onto finite localized contact patch, blue-white recolor and compressed playback.
+Source SHA256 fd639741efe86e03926562f729abecb92b15671382e57ac79ee04db148f01a29.
+OpenVFX native HA-WI impact.block retains its licensed glint/sparks, with plate/wave/dust off solely when the independent N’DAH patch owns the surface. Existing OpenVFX license and credits retained.

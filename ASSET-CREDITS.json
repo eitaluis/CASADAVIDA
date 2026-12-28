@@ -405,10 +405,10 @@
     {
       "id": "mage-doublejump-fast",
       "path": "src/mage-doublejump-clip.mjs",
-      "source": "Mesh2Motion CC0 Backflip; exact original project retarget, timing only .92s→.52s",
+      "source": "Mesh2Motion CC0 Backflip derivative; original retarget articulation with sagittal pelvis winding adapted forward; .52s duration unchanged",
       "license": "CC0-1.0",
-      "bytes": 36004,
-      "sha256": "59eae33f1f549a72bef42350a48d3d1d999c012e3b65188e602f1a09dfaca20a",
+      "bytes": 36050,
+      "sha256": "ed9e0f6890b9543d97f9c51036deff98ad3676c356d167917fd57f97e07a53a0",
       "credit": "assets/models/casadavida-mage/LICENSE-CC0.MD"
     },
     {
@@ -465,6 +465,19 @@
       "credit": "assets/models/casadavida-mage/LICENSE-CC0.MD",
       "bytes": 1872,
       "sha256": "5b414df56f5c9e35ca8ac21accb4d6809cda87463b79ec07fe0ad93411ae022a"
+    },
+    {
+      "id": "ndah-parry-flash-vinish",
+      "path": "assets/vfx/ward-impact/vinish-parry-flash.png",
+      "source": "https://vinish.dev/free-vfx/shields-and-force-fields",
+      "license": "CC BY 4.0",
+      "author": "vinish.dev",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 630990,
+      "sha256": "fd639741efe86e03926562f729abecb92b15671382e57ac79ee04db148f01a29",
+      "credit": "licenses/ward-contact-impact.txt",
+      "runtimeImported": true,
+      "role": "Approved N’DAH localized glass-energy wave: full 64-frame atlas sampled on original curved shader, retimed, recolored."
     }
   ]
 }

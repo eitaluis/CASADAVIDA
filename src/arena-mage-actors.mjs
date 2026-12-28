@@ -3,12 +3,12 @@
 // textures and materials are shared, while skeletons and mixers are distinct.
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
-import {motionMarker} from './mage-motion-markers.mjs?v=cdv-unified-20261228-7';
+import {motionMarker} from './mage-motion-markers.mjs?v=cdv-unified-20261228-8';
 import {retimeActionClip} from './mage-action-timing.mjs';
-import {buildWaxPlaceClip} from './wax-place-clip.mjs?v=cdv-unified-20261228-7';
+import {buildWaxPlaceClip} from './wax-place-clip.mjs?v=cdv-unified-20261228-8';
 import {buildDrainClip} from './mage-drain-clip.mjs';
 import {buildAvatarGroundClips} from './mage-avatar-ground-clips.mjs';
-import {buildDoubleJumpClips,DOUBLE_JUMP_FLIP_DURATION} from './mage-doublejump-clip.mjs?v=cdv-unified-20261228-6';
+import {buildDoubleJumpClips,DOUBLE_JUMP_FLIP_DURATION} from './mage-doublejump-clip.mjs?v=cdv-unified-20261228-8';
 import {createDoubleJumpMotionTrail} from './double-jump-motion-trail.mjs';
 import {createJumpGroundDust} from './jump-ground-dust.mjs';
 import {buildCarterSprint,CARTER_RUN_SPEED,CARTER_CYCLE_PACE} from './carter-sprint.mjs';
@@ -16,6 +16,8 @@ const assetURL=new URL('../assets/models/casadavida-mage/cdv-mage-v2-lod.glb',im
 const exp=(rate,dt)=>1-Math.exp(-rate*dt);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const normAngle=(a)=>Math.atan2(Math.sin(a),Math.cos(a));
+// Uniform time compression of the second jump preserves its ballistic apex.
+const JUMP_GRAVITY=11.2,SECOND_JUMP_RATE=1.28;
 
 export async function createMageActors(T,{scene,stages,match,asset=assetURL,onProgress=()=>{},playBounds=null,colliders=[]}){
   const gltf=await new GLTFLoader().loadAsync(asset,e=>onProgress({phase:'mage-download',loaded:e.loaded,total:e.total||null}));
@@ -104,12 +106,12 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     return {moved:actual>.0001,distance:Math.hypot(t.x-p.x,t.z-p.z)};
   }
   // Player and every NPC share the same two-jump physics and authored flip.
-  // Native Backflip is complete 360° in .52s and vertical lift is not baked twice.
+  // Adapted forward somersault is complete 360° in .52s and vertical lift is not baked twice.
   function jumpActor(actor,{onChange=null}={}){
     if(!actor||actor.constraint?.jump||actor.lock>0&&!actor.allowMovement)return false;
     const j=actor.jumpState;if(j.remaining<=0)return false;
     const second=!j.grounded;
-    j.remaining--;j.grounded=false;j.velocity=second?6.05:5.3;j.flipTime=second?0.000001:0;
+    j.remaining--;j.grounded=false;j.velocity=second?6.05*SECOND_JUMP_RATE:5.3;j.flipTime=second?0.000001:0;
     if(second)actor.flipTrail?.clear();else if(actor.model.visible)jumpDust.emit(new T.Vector3(actor.group.position.x,actor.ground,actor.group.position.z),'takeoff');
     if(onChange)j.onChange=onChange;
     play(actor,second?'DoubleJumpFlip':'Jump',{fade:second?.045:.10,restart:true,scale:second?1:1.3});
@@ -117,7 +119,8 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   }
   function stepJumpActor(actor,dt){
     const j=actor?.jumpState;if(!j||j.grounded||dt<=0)return false;
-    j.velocity-=11.2*dt;j.height+=j.velocity*dt;
+    const gravity=JUMP_GRAVITY*(j.remaining===0?SECOND_JUMP_RATE**2:1);
+    j.velocity-=gravity*dt;j.height+=j.velocity*dt;
     if(j.flipTime>0&&j.flipTime<DOUBLE_JUMP_FLIP_DURATION){
       j.flipTime=Math.min(DOUBLE_JUMP_FLIP_DURATION,j.flipTime+dt);
       if(j.flipTime>=DOUBLE_JUMP_FLIP_DURATION&&actor.current==='DoubleJumpFlip'){

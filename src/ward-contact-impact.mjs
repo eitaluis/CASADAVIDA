@@ -1,0 +1,95 @@
+// Original curved-contact surface shader; approved B only.
+// vinish.dev "Parry Deflect Flash" (CC BY 4.0). See licenses/ward-contact-impact.txt.
+import {frontWardContactUV} from './ward-front-hex.mjs';
+const WIDTH=1.61,HEIGHT=1.54,RADIUS=.91,MAX_HITS=4;
+const spec=Object.freeze({file:'vinish-parry-flash.png',cols:8,rows:8,frames:64,play:.90,life:.91,tint:0xa7e9ff});
+const cache=new WeakMap();
+function loadTexture(T){
+ let e=cache.get(T);if(e){e.refs++;return e;}
+ const tex=new T.Texture();e={tex,refs:1,loaded:false,gpuWarm:false,ready:null,warm:null};
+ e.ready=new T.TextureLoader().loadAsync(new URL('../assets/vfx/ward-impact/'+spec.file,import.meta.url).href).then(src=>{
+  tex.image=src.image;tex.colorSpace=T.SRGBColorSpace;tex.generateMipmaps=false;tex.minFilter=T.LinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true;src.dispose();e.loaded=true;return true;
+ }).catch(()=>false);cache.set(T,e);return e;
+}
+function releaseTexture(T){const e=cache.get(T);if(e&&--e.refs<=0){e.ready.finally(()=>e.tex.dispose());cache.delete(T);}}
+const vs=`
+varying vec2 vUv;
+varying vec3 vNormal;
+varying vec3 vEye;
+void main(){
+ vUv=uv;vec4 view=modelViewMatrix*vec4(position,1.);
+ vNormal=normalize(normalMatrix*normal);vEye=-view.xyz;
+ gl_Position=projectionMatrix*view;
+}`;
+const fs=`
+varying vec2 vUv;varying vec3 vNormal;varying vec3 vEye;
+uniform vec2 contact;uniform vec3 tint;uniform float age;uniform float life;
+uniform float frame;uniform vec2 grid;uniform float atlasReady;uniform sampler2D atlas;
+void main(){
+ vec2 p=(vUv-.5)*2.;vec2 q=p-contact;float r=length(q);float disc=length(p);
+ if(disc>1.0||age>=life)discard;
+ // An expansion front radiates from the true contact. The disc remains
+ // completely invisible away from this finite, temporary patch.
+ float build=smoothstep(0.,.24,age);
+ float maxR=.78;
+ float radius=.07+maxR*build;
+ float time=clamp(age/life,0.,1.);
+ float fade=1.-smoothstep(.35,1.,time);
+ float shape=(1.-smoothstep(radius-.07,radius+.065,r))*(1.-smoothstep(.91,1.,disc));
+ float wave=(1.-smoothstep(.015,.08,abs(r-radius*.84)))*fade;
+ float hot=exp(-r*r*84.)*(1.-smoothstep(.04,.22,age));
+ vec3 c=tint;float a=0.;
+ float fresnel=pow(1.-abs(dot(normalize(vNormal),normalize(vEye))),2.);
+ // Approved B: smooth folded glass-energy surface with no permanent pattern.
+ float phase=age*5.5-r*13.;float streak=pow(.5+.5*sin(phase),16.)*fade;
+ a=(.12+.21*fresnel+.36*streak+wave*.42+hot*.27)*fade;
+ c=mix(tint,vec3(.98,1.,1.),clamp(streak+wave+hot,0.,1.));
+ // Official flipbook contribution sampled in contact-local coordinates,
+ // wrapped over the curved patch instead of displaying a flat full bubble.
+ vec2 local=q/1.7+.5;
+
+ float inside=step(0.,local.x)*step(local.x,1.)*step(0.,local.y)*step(local.y,1.);
+ vec2 atlasUV=(vec2(mod(frame,grid.x),grid.y-1.-floor(frame/grid.x))+clamp(local,.005,.995))/grid;
+ vec4 fx=texture2D(atlas,atlasUV);
+ float luma=max(fx.r,max(fx.g,fx.b));
+ float fxStrength=fx.a*luma*inside*fade*atlasReady;
+ c=mix(c,mix(tint,vec3(1.,.98,.91),clamp(luma*.85+hot,0.,1.)),clamp(fxStrength*2.0,0.,1.));
+ a=max(a,fxStrength*.95);
+ gl_FragColor=vec4(c,clamp(a*shape*fade,0.,.88));
+ #include <colorspace_fragment>
+}`;
+function geometry(T){
+ const geo=new T.PlaneGeometry(WIDTH,HEIGHT,30,30),p=geo.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i)/(WIDTH*.5),y=p.getY(i)/(HEIGHT*.5);p.setZ(i,RADIUS+.075-.22*x*x-.084*y*y);}
+ p.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();return geo;
+}
+export function createLocalizedContactWard({THREE:T,parent,halfAngle}){
+ const resource=loadTexture(T);
+ const root=new T.Group();root.name='N’DAH · onda de vidro localizada';root.visible=false;parent.add(root);
+ const geo=geometry(T),pool=[];
+ for(let i=0;i<MAX_HITS;i++){
+  const u={atlas:{value:resource.tex},tint:{value:new T.Color(spec.tint)},contact:{value:new T.Vector2()},age:{value:spec.life},life:{value:spec.life},frame:{value:0},grid:{value:new T.Vector2(spec.cols,spec.rows)},atlasReady:{value:0}};
+  const mat=new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,uniforms:u,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false});
+  const mesh=new T.Mesh(geo,mat);mesh.name='N’DAH contact '+i;mesh.visible=false;mesh.renderOrder=8+i;root.add(mesh);pool.push({mesh,u,time:-Infinity});
+ }
+ let t=0,serial=0;resource.ready.then(ok=>{for(const p of pool)p.u.atlasReady.value=ok?1:0;});
+ function paint(){
+  let alive=0;for(const p of pool){const age=t-p.time;p.mesh.visible=age>=0&&age<spec.life;if(p.mesh.visible){alive++;p.u.age.value=age;p.u.frame.value=Math.min(spec.frames-1,Math.floor(age/spec.play*spec.frames));}}
+  root.visible=alive>0;
+ }
+ return {mesh:root,ready:resource.ready,async prepareGpu(renderer,camera){
+   if(!renderer||!camera)return false;
+   if(resource.warm)return resource.warm;
+   resource.warm=(async()=>{if(!await resource.ready)return false;renderer.initTexture?.(resource.tex);
+    const stage=new T.Scene(),mesh=new T.Mesh(geo,pool[0].mesh.material);stage.add(mesh);
+    try{if(renderer.compileAsync)await renderer.compileAsync(stage,camera);else renderer.compile?.(stage,camera);resource.gpuWarm=true;return true;}finally{stage.remove(mesh);}
+   })().catch(()=>false);return resource.warm;
+  },impact(angle,height=0,clock=t){
+   t=Math.max(t,clock);const p=pool.reduce((a,b)=>a.time<b.time?a:b);p.time=t;serial++;p.u.contact.value.set(...frontWardContactUV(angle,height,halfAngle,1));paint();
+  },step({yaw,position,dt=0,clock}={}){if(Number.isFinite(clock))t=clock;else t+=Math.max(0,Math.min(dt,.12));if(position){root.position.copy(position);root.position.y+=1.12;}if(Number.isFinite(yaw))root.rotation.y=yaw;paint();},
+  // No persistent visualization on cast. Only real blocked contacts call impact().
+  hide(){for(const p of pool)p.time=-Infinity;root.visible=false;paint();},
+  dispose(){root.removeFromParent();geo.dispose();for(const p of pool)p.mesh.material.dispose();releaseTexture(T);},
+  inspect(){return {style:'glass',atlasLoaded:resource.loaded,gpuWarm:resource.gpuWarm,contacts:serial,visible:root.visible,patches:pool.filter(p=>p.mesh.visible).map(p=>({age:t-p.time,contact:p.u.contact.value.toArray(),frame:p.u.frame.value}))}}
+ };
+}

@@ -10,6 +10,9 @@ const BOLT_PARAMS=Object.freeze({size:.16,embers:22,sparks:9,trail:.16,impact:.7
 const OFF={off:true};
 const FLIGHT_ONLY={burst:OFF,ring:OFF,sparks:OFF};
 const CONTACT_ONLY={launch:OFF,trail:OFF,head:OFF,embers:OFF,light:OFF};
+// N’DAH owns the sole localized glass surface. Keep OpenVFX’s actual
+// contact glint and sparks, not a second plate/wave or its floor dust.
+const WARD_CONTACT_PARTS={plate:OFF,wave:OFF,dust:OFF};
 
 export function createHawiPulseVfx({T,root,camera,mobile=false,renderer}){
   // Compatibility only: same conventional sRGB EOTF expected by the native renderer; no visual recipe changes.
@@ -52,8 +55,9 @@ export function createHawiPulseVfx({T,root,camera,mobile=false,renderer}){
         params:{...BOLT_PARAMS,flight:.10},parts:CONTACT_ONLY});
     }else if(phase==='blocked'){
       r.handle?.kill();
+      r.blockSurface=data.localizedWard===true?'localized-ward':'native-block';
       r.contactHandle=host.vfx.play('impact.block',{...position(p),direction:r.direction.toArray(),
-        colors:COLORS,params:{plateSize:.7,sparks:12}});
+        colors:COLORS,params:{plateSize:.7,sparks:12},...(data.localizedWard===true?{parts:WARD_CONTACT_PARTS}:{})});
     }else r.handle?.kill();
   }
   function update(dt,active=true,retain=false){
@@ -72,6 +76,6 @@ export function createHawiPulseVfx({T,root,camera,mobile=false,renderer}){
   }
   return {prepare,async prepareGpu(){const h=prepare();await h.warmed;return group;},event,update,clear,release,
     snapshot:()=>({loaded:!!host,pool:highWater,limit,live:[...live.values()].map(r=>({id:r.id,phase:r.phase,age:r.age,duration:r.duration,
-      projectileVisible:r.phase==='flight'&&!!r.handle?.alive,contactVisible:!!r.contactHandle?.alive,
+      blockSurface:r.blockSurface??null,projectileVisible:r.phase==='flight'&&!!r.handle?.alive,contactVisible:!!r.contactHandle?.alive,
       position:(r.phase==='flight'?r.origin.clone().lerp(wardPoint(r),Math.min(1,r.age/r.duration)):r.contact).toArray()}))})};
 }
