@@ -1,9 +1,9 @@
 
 import * as T from 'three';
-import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261228-8';
-import {buildFirstNomeArena,FIRST_NOME,duelStages} from '../src/first-nome-arena.mjs?v=cdv-unified-20261228-8';
-import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261228-8';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261228-8';
+import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261228-10';
+import {buildFirstNomeArena,FIRST_NOME,duelStages} from '../src/first-nome-arena.mjs?v=cdv-unified-20261228-10';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261228-10';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261228-10';
 export async function bootArena({match,loading}){
 const visualMatch=match;
 loading.begin('renderer');const scene=new T.Scene();scene.background=new T.Color(0x9ec7d4);scene.fog=new T.Fog(0xddd5bd,45,115);

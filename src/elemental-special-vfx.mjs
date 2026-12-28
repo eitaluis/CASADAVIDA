@@ -52,7 +52,7 @@ export function createElementalSpecialVfx({T,scene,mobile=false,loader=new T.Tex
  };
  const flush=(m,n)=>{m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true;};
  function hide(r){for(const m of [r.stones,r.chips,r.cracks,r.core,r.glow])flush(m,0);for(const m of [...r.dust,...r.cloud,r.ring])m.visible=false;r.light.intensity=0;r.wind.visible=false;r.roomWind.visible=false;for(const m of [...r.groundBolts,...r.groundMarks])m.visible=false;if(r.authoredBolt)r.authoredBolt.visible=false;if(r.quakeTiles)flush(r.quakeTiles,0);}
- function free(r){if(r.owner!=null)live.delete(r.owner);hide(r);r.owner=null;r.group.visible=false;r.marks.clear();r.groundStrikes.clear();r.strike=null;r.balancePoints=[];}
+ function free(r){if(r.owner!=null)live.delete(r.owner);hide(r);r.owner=null;r.group.visible=false;r.marks.clear();r.groundStrikes.clear();r.strike=null;r.balancePoints=[];r.hands=null;r.readHands=null;}
  function borrow(id){let r=live.get(id);if(r)return r;r=pool.find(p=>p.owner==null);if(!r&&pool.length<max)r=make();if(!r){r=[...live.values()][0];free(r);}r.owner=id;r.group.visible=true;r.age=0;r.formAge=0;live.set(id,r);return r;}
  function setColor(r){r.core.material.color.setHex(theme.core);r.glow.material.color.setHex(theme.glow);r.ring.material.color.setHex(theme.glow);r.light.color.setHex(theme.glow);for(const m of r.cloud)m.material.color.setHex(theme.cloud);for(const m of r.wind.children)m.material.color.setHex(theme.glow);}
  function setTheme(id){theme=ELEMENTAL_TINTS[id]??ELEMENTAL_TINTS.blue;for(const r of pool)setColor(r);}
@@ -62,7 +62,7 @@ export function createElementalSpecialVfx({T,scene,mobile=false,loader=new T.Tex
   if(phase==='cancel'||phase==='end'){const r=live.get(e.id);if(r){if(phase==='end'){r.phase='ending';r.endAge=0;}else free(r);}return;}
   const r=live.get(e.id)??borrow(e.id);r.spell=e.spell;r.zone=e.zone;setColor(r);
   if(phase==='release'){
-   if(r.spell==='amos-storm')prepareStorm(r);r.phase='release';r.age=0;r.origin.copy(e.origin);r.point.copy(e.point);r.forward.copy(e.forward);r.path=e.path??[];r.length=e.length??0;r.earthStep=Math.max(.47,r.length/earthSpikes);r.progress=0;r.travel=e.travel??.13;r.radius=e.radius??2.65;r.duration=e.duration??2.95;
+   if(r.spell==='amos-storm')prepareStorm(r);r.phase='release';r.age=0;r.origin.copy(e.origin);r.point.copy(e.point);r.forward.copy(e.forward);r.path=e.path??[];r.length=e.length??0;r.earthStep=Math.max(.47,r.length/earthSpikes);r.progress=0;r.travel=e.travel??.13;r.radius=e.radius??2.65;r.duration=e.duration??2.95;if(r.spell==='amos-lightning'){r.hands=e.hands?.map(p=>p.clone())??[];r.readHands=e.readHands??null;}
   }else if(phase==='quake-travel'){r.quakeTravelPoint=e.point?.clone();}else if(phase==='quake-arrive'){r.quakeTravelPoint=null;}else if(phase==='balance-points'){r.balancePoints=e.points??[];}else if(phase==='progress'){r.progress=e.distance??r.progress;r.length=e.length??r.length;}
   else if(phase==='warning'){r.marks.set(e.strike,{point:e.point.clone(),age:0,duration:e.duration??.36,radius:e.radius??.8,environment:Boolean(e.environment)});}
   else if(phase==='strike'){r.marks.delete(e.strike);if(e.kind!=='miss')r.strike={point:e.point.clone(),impact:e.impact?.clone()??e.point.clone(),kind:e.kind,age:0,vertical:true};}
@@ -165,6 +165,7 @@ export function createElementalSpecialVfx({T,scene,mobile=false,loader=new T.Tex
     e=q.clone().lerp(pts[i+2],.46).addScaledVector(up,(rand(seed+i)-.5)*.32);
    beam(r.core,n,p,q,.012);beam(r.glow,n,p,q,.035);n++;beam(r.core,n,q,e,.008);beam(r.glow,n,q,e,.025);n++;
   }
+  if(r.spell==='amos-lightning'&&r.hands?.length===2){for(const hand of r.hands){if(n+1>=bolts)break;beam(r.core,n,hand,start,.022);beam(r.glow,n,hand,start,.062);n++;}}
   const fade=(1-smooth((age-.07)/Math.max(.08,total-.07)))*(reduced?.68:1);
   r.core.material.opacity=.97*fade;r.glow.material.opacity=.43*fade;flush(r.core,n);flush(r.glow,n);
   r.light.position.copy(end);r.light.intensity=(reduced?0:6)*fade;
@@ -225,13 +226,15 @@ export function createElementalSpecialVfx({T,scene,mobile=false,loader=new T.Tex
    if(r.authoredBolt){const m=r.authoredBolt;atlasFrame(boltMap,Math.min(8,Math.floor(r.strike.age*30)));m.position.copy(end).lerp(from,.50);m.scale.set(2.6,Math.max(1.15,from.y-end.y+.75),1);m.material.opacity=1-smooth((r.strike.age-.13)/.19);m.visible=true;r.light.position.copy(end);r.light.intensity=reducedMotion()?0:5*m.material.opacity;}else bolt(r,from,end,r.strike.age,.30);
   }
  }
+ const LIGHTNING_VISUAL_TIME=.64;
+ function directLightning(r){const hands=r.readHands?.();if(hands?.length===2&&r.age<.54){r.hands=hands.map(p=>p.clone());r.origin.copy(r.hands[0]).lerp(r.hands[1],.5);}const end=r.origin.clone().lerp(r.point,smooth(r.age/r.travel));bolt(r,r.origin,end,r.age,LIGHTNING_VISUAL_TIME);}
  function update(dt,zone){
   const delta=Math.min(.12,Math.max(0,Number.isFinite(dt)?dt:0));
   for(const r of live.values()){
    if(r.zone!==zone){free(r);continue;}
    r.age+=delta;r.formAge+=delta;if(r.strike)r.strike.age+=delta;for(const m of r.marks.values())m.age+=delta;for(const [key,s] of r.groundStrikes){s.age+=delta;if(s.age>.65)r.groundStrikes.delete(key);}
    hide(r);
-   if(r.phase==='ending'){r.endAge+=delta;if(r.spell==='amos-storm'&&r.endAge<.42){storm(r);continue;}if(r.endAge>.42||r.spell!=='amos-storm'&&r.endAge>.14)free(r);continue;}
+   if(r.phase==='ending'){r.endAge+=delta;if(r.spell==='amos-lightning'&&r.age<LIGHTNING_VISUAL_TIME){directLightning(r);continue;}if(r.spell==='amos-storm'&&r.endAge<.42){storm(r);continue;}if(r.endAge>.42||r.spell!=='amos-storm'&&r.endAge>.14)free(r);continue;}
    if(r.phase==='charge'){if(r.spell==='amos-storm'){storm(r);continue;}r.light.position.copy(r.origin).add(new T.Vector3(0,.85,0));r.light.intensity=reducedMotion()?0:2*smooth(r.age/.40);continue;}
    if(r.spell==='alyssa-earth')earth(r);
    else if(r.spell==='alyssa-quake'){
@@ -242,7 +245,7 @@ export function createElementalSpecialVfx({T,scene,mobile=false,loader=new T.Tex
     }else{r.age=age-(r.travel??0);quake(r);}
     r.point.copy(center);r.radius=rad;r.age=age;
    }
-   else if(r.spell==='amos-lightning')bolt(r,r.origin,r.origin.clone().lerp(r.point,smooth(r.age/r.travel)),r.age,.32);
+   else if(r.spell==='amos-lightning')directLightning(r);
    else if(r.spell==='amos-storm')storm(r);
   }
  }

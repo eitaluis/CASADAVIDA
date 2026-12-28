@@ -27,3 +27,6 @@ Detalhes e hashes de arquivos em ASSET-CREDITS.json. Consulte também os avisos 
 - Colocação do guardião de cera: derivação local do clipe GroundCast de Mesh2Motion CC0, contato de palma original e recuperação plantada; sem nova malha externa.
 
 - **Vinish.dev**, Parry Deflect Flash, CC BY 4.0, https://vinish.dev/free-vfx/shields-and-force-fields. N’DAH: atlas completo aplicado a superfície curva localizada, recoloração e timing adaptados. Ver licenses/ward-contact-impact.txt.
+
+- Proporções do mago humano: malha Tripo original já creditada, ajuste geométrico determinístico local em mãos e pés de ambos os LODs; rig, skin, clips CC0, materiais e texturas originais preservados. Sem nova fonte externa.
+- Relâmpago (duas palmas): derivação própria dos clipes nativos CC0 `Cast_Enter`, `Cast` e `Cast_Exit` já incluídos no mago, espelhamento anatômico do gesto de lançar. Reação elétrica: movimento aditivo curto derivado do `Hit` nativo CC0; shader próprio de inversão suave limitada à malha do mago atingido. Sem novos assets externos nem alterações ao dano ou à janela de ação.

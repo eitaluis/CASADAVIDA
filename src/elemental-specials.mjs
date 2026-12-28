@@ -98,7 +98,7 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
     if(isPoint(shield?.point)){r.point.copy(shield.point);r.projected=true;}
     // A miss beam must not pass into another room through a wall.
     if(!clear(origin,r.point,c,pick)){let lo=0,hi=1;for(let i=0;i<12;i++){const m=(lo+hi)*.5;if(clear(origin,origin.clone().lerp(r.point,m),c,pick))lo=m;else hi=m;}r.point.lerpVectors(origin,r.point,lo);r.target=null;}
-    event('release',r,{travel:s.travel});
+    event('release',r,{travel:s.travel,hands:Array.isArray(data.hands)?data.hands.filter(isPoint).slice(0,2).map(p=>p.clone()):[]});
    }else{
     r.environment=[];r.usedGround=[];r.point=task.stormCenter?.clone()??atFloor(pick?.position??c.position.clone().addScaledVector(c.forward,Math.min(4,s.range)),c)??atFloor(c.position,c);
     if(!r.point){finish(r,'no-ground');return false;}

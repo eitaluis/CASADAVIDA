@@ -478,6 +478,37 @@
       "credit": "licenses/ward-contact-impact.txt",
       "runtimeImported": true,
       "role": "Approved N’DAH localized glass-energy wave: full 64-frame atlas sampled on original curved shader, retimed, recolored."
+    },
+    {
+      "id": "cdv-mage-extremity-proportions",
+      "path": "assets/models/casadavida-mage/cdv-mage-v2-lod.glb",
+      "source": "Existing user-approved original Tripo mage, public 25adce5; Mesh2Motion CC0 rig and native retargeted clips",
+      "terms": "https://www.tripo3d.ai/terms",
+      "license": "Tripo Free Outputs §5.2.1; Mesh2Motion CC0 rig/clips; no new external source",
+      "credit": "assets/models/casadavida-mage/LICENSE-CC0.MD",
+      "sha256": "927ccdc1de4a268998496ff8b162f2488b0ee21d1dae100939fd0bf6ce85db98",
+      "bytes": 5030328,
+      "runtimeImported": true,
+      "sourceSHA256": "ab956126a3dbf89fe66df5f9d6d909a4a83893ef0a34b853443b9ab4f9739fcc",
+      "role": "Human mage shared LOD0 22000 and LOD1 7000 triangle mesh refinement; local hands approximately 16–21.25% smaller than original, including the second requested hand-only refinement; feet remain 12.5% smaller in footprint; native joints, clips, bind matrices, UV, weights, materials, textures unchanged."
+    },
+    {
+      "id": "mage-lightning-bilateral",
+      "path": "src/mage-lightning-clip.mjs",
+      "source": "Existing native CC0 mage Cast_Enter/Cast/Cast_Exit; deterministic mirrored anatomical gesture",
+      "license": "Original project code; existing CC0 source motion",
+      "credit": "assets/models/casadavida-mage/LICENSE-CC0.MD",
+      "bytes": 3355,
+      "sha256": "e0e6492682580a3da5150ccaa4c3f5dd155ae3f9ab54930b98da8ddb9b81c1c2"
+    },
+    {
+      "id": "mage-lightning-reaction",
+      "path": "src/lightning-shock-reaction.mjs",
+      "source": "Existing native CC0 mage Hit upper-body motion; original additive retiming and localized material shader",
+      "license": "Original project code; existing CC0 source motion",
+      "credit": "assets/models/casadavida-mage/LICENSE-CC0.MD",
+      "bytes": 2921,
+      "sha256": "7581c9cc512a406cbd22a5da4962786520c34d72152fea008f95bd879b67d677"
     }
   ]
 }
