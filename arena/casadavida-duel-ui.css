@@ -239,3 +239,14 @@
 .cdv-teams.rivals .cdv-stat[data-target]{pointer-events:auto;cursor:pointer;touch-action:manipulation;}
 .cdv-teams.rivals .cdv-stat[data-target]:focus-visible{outline:1px solid #fae5b3;outline-offset:3px;}
 .cdv-duel[data-camera-free=true] .cdv-target{opacity:.72;}
+
+/* One shared team-circle gauge below the individual mage cards. */
+.cdv-team-guard{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:3px 5px;border:1px solid #f0d6a65d;border-radius:5px;background:#223a3859;font:600 clamp(8px,1.4vh,11px)/1.15 system-ui;color:#fff1c9;pointer-events:none;}
+.cdv-teams.rivals .cdv-team-guard{justify-content:flex-end;}
+.cdv-team-guard .cdv-circle-charge{padding:0;height:auto;margin:0;gap:4px;}
+.cdv-team-guard-members{font-size:9px;color:#c9dedb;}
+
+/* Actual energy cost from the authority's registered spell; no new state. */
+.cdv-grimoire .cdv-option>span:nth-child(2){flex:1;min-width:0}
+.cdv-grimoire .cdv-spell-cost{flex:none;color:#bce5ed;font:600 11px/1 system-ui,sans-serif;border:1px solid #bce5ed55;border-radius:9px;padding:4px 6px}
+.cdv-duel .cdv-spell[aria-disabled='true']{opacity:.42;cursor:default}

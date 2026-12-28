@@ -66,41 +66,80 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
  host.append(root,grimoire,inventory,result);
  const q=s=>root.querySelector(s),g=s=>grimoire.querySelector(s),i=s=>inventory.querySelector(s);
  const cleanup=[];
+ const costText=s=>Number.isFinite(s?.cost)?String(s.cost)+' de magia':'';
+ const needsFreeHands=s=>['elemental','fire','necro','fist'].includes(s?.kind);
+ function unavailableSpell(id){
+  const s=data.get(id),a=model?.allies?.find(a=>a.id==='player');
+  const gear=model?.equipped;
+  if(s?.staff&&gear!=='staff')return 'Equipe o cajado para '+s.name+'.';
+  if(needsFreeHands(s)&&gear!=null)return 'Deixe as mãos livres para '+s.name+'.';
+  if(Number.isFinite(a?.energy)&&Number.isFinite(s?.cost)&&a.energy+1e-4<s.cost)return 'Magia insuficiente · '+s.cost+' necessários.';
+  if(id==='horus-avatar'&&a?.circleHits>0&&a?.circleSeconds>0)return 'Avatar disponível quando o círculo se desfizer.';
+  return (s?.name??'Magia')+' indisponível agora.';
+ }
+
  function listen(el,type,fn,opts){el.addEventListener(type,fn,opts);cleanup.push(()=>el.removeEventListener(type,fn,opts));}
- function command(name,value){if(!active||modal||!model?.enabled)return false;if(name==='cast'&&(!data.has(value)||!ids.includes(value)||model.spellDisabled?.includes(value)))return false;return onCommand(name,value)===true;}
+ function command(name,value){if(!active||modal||!model?.enabled)return false;if(name==='cast'){if(!data.has(value)||!ids.includes(value))return false;if(model.spellDisabled?.includes(value)){feedback(unavailableSpell(value));return false;}}return onCommand(name,value)===true;}
  function bar(actor,type,label){const maxKey=type==='health'?'maxHealth':type==='avatarHealth'?'maxAvatarHealth':'maxEnergy';const v=visibleStat(actor[type],actor[maxKey]);if(!v)return null;const b=node(doc,'div','cdv-bar '+type);b.innerHTML='<span class="cdv-bar-icon">'+icon(type==='health'?'heart':type==='avatarHealth'?'ndah':'drop')+'</span>';const track=node(doc,'div','cdv-track');track.setAttribute('role','progressbar');track.setAttribute('aria-label',label+' de '+actor.name);track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax',v.max);track.setAttribute('aria-valuenow',v.value);const fill=node(doc,'span');fill.style.width=v.pct+'%';track.append(fill);b.append(track);return b;}
- function team(container,actors){const all=Array.isArray(actors)?actors.slice(0,2):[];
- const summons=Array.isArray(model.summons)?model.summons.filter(s=>s?.id&&typeof s.name==='string'&&visibleStat(s.health,s.maxHealth)):[];
-  // Authority can publish every frame; quantize visible bars and update DOM
-  // only when presentation changes, not on each position/clock snapshot.
-  const signature=JSON.stringify([all.map(a=>[a?.id,a?.name,Math.round(a?.health),a?.maxHealth,Math.round(a?.energy),a?.maxEnergy,a?.avatarActive,Math.round(a?.avatarHealth),a?.maxAvatarHealth,a?.id===model.targetId,a?.circleHits,a?.circleMax,Math.ceil(a?.circleSeconds)]),summons.filter(s=>all.some(a=>a?.id===s.owner)).map(s=>[s.id,s.name,Math.round(s.health),s.maxHealth])]);
+ // Stable target-card nodes: retargeting must not lose pointer/focus when HP or mana changes.
+ function syncBar(parent,actor,type,label){
+  const maxKey=type==='health'?'maxHealth':type==='avatarHealth'?'maxAvatarHealth':'maxEnergy';
+  const v=visibleStat(actor[type],actor[maxKey]);let b=parent.querySelector(':scope > .cdv-bar.'+type);
+  if(!v){b?.remove();return;}
+  if(!b){b=bar(actor,type,label);parent.append(b);}
+  const track=b.querySelector('.cdv-track');track.setAttribute('aria-label',label+' de '+actor.name);track.setAttribute('aria-valuemax',String(v.max));track.setAttribute('aria-valuenow',String(v.value));track.firstElementChild.style.width=v.pct+'%';
+ }
+ function team(container,actors){
+  const all=(Array.isArray(actors)?actors.slice(0,2):[]).filter(a=>a&&typeof a.id==='string'&&typeof a.name==='string');
+  const summons=Array.isArray(model.summons)?model.summons.filter(s=>s?.id&&typeof s.name==='string'&&visibleStat(s.health,s.maxHealth)):[];
+  const ring=model.circles?.find(c=>c.team===(container.classList.contains('rivals')?'rival':'ally'));
+  const signature=JSON.stringify([all.map(a=>[a.id,a.name,Math.round(a.health),a.maxHealth,Math.round(a.energy),a.maxEnergy,a.avatarActive,Math.round(a.avatarHealth),a.maxAvatarHealth,a.id===model.targetId,a.circleHits,a.circleMax,Math.ceil(a.circleSeconds)]),summons.filter(s=>all.some(a=>a.id===s.owner)).map(s=>[s.id,s.name,Math.round(s.health),s.maxHealth]),ring?[ring.hits,ring.maxHits,Math.ceil(ring.seconds),ring.protectedIds]:null]);
   if(signatures.get(container)===signature)return;signatures.set(container,signature);
-  container.replaceChildren();for(const actor of all){
-  if(!actor||typeof actor.id!=='string'||typeof actor.name!=='string')continue;
-  const section=node(doc,'section','cdv-stat'+(actor.id===model.targetId?' targeted':''));section.dataset.actorId=actor.id;if(container.classList.contains('rivals')&&actor.health>0){section.dataset.target=actor.id;section.setAttribute('role','button');section.tabIndex=0;section.setAttribute('aria-pressed',String(actor.id===model.targetId));section.setAttribute('aria-label','Mirar em '+actor.name);}
-  section.append(node(doc,'strong','cdv-name',actor.name));const health=bar(actor,'health','Vida'),energy=bar(actor,'energy','Magia'),resistance=actor.avatarActive===true?bar(actor,'avatarHealth','Resistência do avatar'):null;if(health)section.append(health);if(energy)section.append(energy);if(resistance)section.append(resistance);
-  if(actor.circleHits>0&&actor.circleSeconds>0&&Number.isFinite(actor.circleMax)&&actor.circleMax>0){
-   const guard=node(doc,'div','cdv-circle-charge');guard.setAttribute('aria-label','Círculo: '+actor.circleHits+' de '+actor.circleMax+' resistências · '+Math.ceil(actor.circleSeconds)+' segundos');guard.title=guard.getAttribute('aria-label');
-   for(let n=0;n<Math.min(8,actor.circleMax);n++)guard.append(node(doc,'span',n<actor.circleHits?'on':''));section.append(guard);
+  const current=new Map([...container.querySelectorAll(':scope > .cdv-stat')].map(n=>[n.dataset.actorId,n]));
+  for(const [id,el] of current)if(!all.some(a=>a.id===id)){el.remove();current.delete(id);}
+  for(const [index,actor] of all.entries()){
+   let section=current.get(actor.id);if(!section){section=node(doc,'section','cdv-stat');section.dataset.actorId=actor.id;section.append(node(doc,'strong','cdv-name',actor.name));container.append(section);}
+   if(container.children[index]!==section)container.insertBefore(section,container.children[index]??null);
+   section.classList.toggle('targeted',actor.id===model.targetId);
+   if(container.classList.contains('rivals')&&actor.health>0){section.dataset.target=actor.id;section.setAttribute('role','button');section.tabIndex=0;section.setAttribute('aria-pressed',String(actor.id===model.targetId));section.setAttribute('aria-label','Mirar em '+actor.name);}
+   else{delete section.dataset.target;section.removeAttribute('role');section.removeAttribute('tabindex');section.removeAttribute('aria-pressed');section.removeAttribute('aria-label');}
+   const label=section.querySelector('.cdv-name');if(label.textContent!==actor.name)label.textContent=actor.name;
+   syncBar(section,actor,'health','Vida');syncBar(section,actor,'energy','Magia');syncBar(section,actor.avatarActive===true?actor:{...actor,avatarHealth:null},'avatarHealth','Resistência do avatar');
+   let guard=section.querySelector(':scope > .cdv-circle-charge');
+   if(!Array.isArray(model.circles)&&actor.circleHits>0&&actor.circleSeconds>0&&Number.isFinite(actor.circleMax)&&actor.circleMax>0){
+    if(!guard){guard=node(doc,'div','cdv-circle-charge');section.append(guard);}
+    const count=Math.min(8,actor.circleMax);
+    if(guard.children.length!==count){guard.replaceChildren();for(let n=0;n<count;n++)guard.append(node(doc,'span'));}
+    const guardLabel='Círculo: '+actor.circleHits+' de '+actor.circleMax+' resistências · '+Math.ceil(actor.circleSeconds)+' segundos';guard.setAttribute('aria-label',guardLabel);guard.title=guardLabel;
+    [...guard.children].forEach((el,n)=>el.classList.toggle('on',n<actor.circleHits));
+   }else guard?.remove();
+   const summonGroups=new Map();for(const s of summons.filter(s=>s.owner===actor.id&&s.health>0)){const v=summonGroups.get(s.name)??{name:s.name,count:0,health:0,maxHealth:0};v.count++;v.health+=s.health;v.maxHealth+=s.maxHealth;summonGroups.set(s.name,v);}
+   const summonRows=new Map([...section.querySelectorAll(':scope > .cdv-summon')].map(n=>[n.dataset.summon,n]));
+   for(const [key,el] of summonRows)if(!summonGroups.has(key)){el.remove();summonRows.delete(key);}
+   for(const v of summonGroups.values()){
+    let line=summonRows.get(v.name);if(!line){line=node(doc,'div','cdv-summon');line.dataset.summon=v.name;line.append(node(doc,'span','cdv-summon-name'));section.append(line);}
+    const text=v.name+(v.count>1?' ×'+v.count:'');if(line.firstElementChild.textContent!==text)line.firstElementChild.textContent=text;syncBar(line,v,'health',v.count>1?'Vida conjunta':'Vida');
+   }
   }
-  const owned=summons.filter(s=>s.owner===actor.id&&s.health>0),summonGroups=new Map();
-  for(const s of owned){const v=summonGroups.get(s.name)??{name:s.name,count:0,health:0,maxHealth:0};v.count++;v.health+=s.health;v.maxHealth+=s.maxHealth;summonGroups.set(s.name,v);}
-  for(const v of summonGroups.values()){const line=node(doc,'div','cdv-summon');line.append(node(doc,'span','cdv-summon-name',v.name+(v.count>1?' ×'+v.count:'')));line.append(bar(v,'health',v.count>1?'Vida conjunta':'Vida'));section.append(line);}
-  container.append(section);
- }}
+ // Present a single real defense gauge for the team's common circle, not one
+ // gauge per mage. Keep individual ally/rival life and mana bars unchanged.
+ container.querySelector(':scope > .cdv-team-guard')?.remove();
+ if(ring?.active&&ring.hits>0){const shared=node(doc,'div','cdv-team-guard'),dual=model.mode==='2v2',n=ring.protectedIds?.length??0,label=dual?'Círculo da dupla':'Círculo';shared.dataset.team=ring.team;shared.append(node(doc,'span','cdv-team-guard-label',label+' · '+ring.hits+'/'+ring.maxHits));const guard=node(doc,'div','cdv-circle-charge');guard.setAttribute('aria-label',label+' compartilhado: '+ring.hits+' de '+ring.maxHits+' resistências · '+Math.ceil(ring.seconds)+' segundos'+(dual?' · '+n+'/2 dentro':''));guard.title=guard.getAttribute('aria-label');for(let i=0;i<ring.maxHits;i++)guard.append(node(doc,'span',i<ring.hits?'on':''));shared.append(guard);if(dual&&n<2)shared.append(node(doc,'small','cdv-team-guard-members',n+'/2 dentro'));container.append(shared);}
+ }
  function renderWheel(){
   const wheel=q('.cdv-wheel'),prepared=ids.filter(id=>data.has(id)).length,hasFourth=Boolean(data.get(ids[3]));
   if(!hasFourth)expanded=false;
   root.dataset.expanded=String(expanded);root.dataset.availableSpells=String(catalog.length);
   q('.cdv-book').setAttribute('aria-label','Grimório · '+prepared+' preparadas · '+catalog.length+' disponíveis');
-  const signature=JSON.stringify([ids,expanded,model?.enabled,model?.spellDisabled??[]]);if(signature===wheelSignature)return;wheelSignature=signature;
+  const signature=JSON.stringify([ids,expanded,model?.enabled,model?.equipped,model?.spellDisabled??[]]);if(signature===wheelSignature)return;wheelSignature=signature;
   wheel.replaceChildren();
   ids.forEach((id,index)=>{
    const s=data.get(id);if(!s)return;
    const b=node(doc,'button','cdv-spell cdv-round '+(s.theme??''));b.type='button';b.dataset.slot=String(index);b.hidden=index===3&&!expanded;
-   b.setAttribute('aria-label',s.name+' · '+s.desc);b.setAttribute('aria-keyshortcuts',String(index+1));
+   b.setAttribute('aria-label',[s.name,s.desc,costText(s)].filter(Boolean).join(' · '));b.setAttribute('aria-keyshortcuts',String(index+1));
    b.innerHTML=icon(s.id)+'<kbd>'+(index+1)+'</kbd>';
-   b.title=s.name+(s.staff?' · requer cajado':'');b.disabled=!model?.enabled||Boolean(model?.spellDisabled?.includes(id));wheel.append(b);
+   b.title=[s.name,costText(s),s.staff?'requer cajado':needsFreeHands(s)?'mãos livres':''].filter(Boolean).join(' · ');b.disabled=!model?.enabled;
+   b.setAttribute('aria-disabled',String(!model?.enabled||Boolean(model?.spellDisabled?.includes(id))));wheel.append(b);
   });
   if(hasFourth){
    const more=node(doc,'button','cdv-spell-more cdv-round');more.type='button';more.setAttribute('aria-expanded',String(expanded));more.setAttribute('aria-label',expanded?'Ocultar quarta magia':'Mostrar quarta magia preparada');more.title=expanded?'Ocultar magia 4':'Mostrar magia 4';more.disabled=!model?.enabled;more.innerHTML=icon(expanded?'less':'more')+'<span>'+ (expanded?'Fechar':'1 magia')+'</span>';wheel.append(more);
@@ -111,7 +150,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
   const slots=g('.cdv-loadout');slots.replaceChildren();draft.forEach((id,index)=>{const s=data.get(id),b=node(doc,'button','cdv-slot');b.type='button';b.dataset.editSlot=String(index);b.setAttribute('aria-pressed',String(selected===index));b.innerHTML=(s?icon(s.id):'·');b.append(node(doc,'small','',String(index+1)),node(doc,'strong','',s?.name??'Vazio'));slots.append(b);});
   let content=g('.cdv-catalog');content.replaceChildren();
   const specials=catalog.filter(s=>profile?.specialtySpells?.includes(s.id)||profile?.custom&&((profile.classId==='elemental'&&profile.elementId==='fire'&&s.id==='a-max')||(profile.classId==='divine-words'&&s.id==='hi-nehm'))),common=catalog.filter(s=>!specials.includes(s));
-  for(const [label,spells] of [['Magias comuns',common],['Especialidades',specials]]){if(!spells.length)continue;content.append(node(doc,'h3','',label+' · '+spells.length));const group=node(doc,'div','cdv-options');for(const s of spells){const b=node(doc,'button','cdv-option');b.type='button';b.dataset.pick=s.id;b.innerHTML=icon(s.id);const text=node(doc,'span');text.append(node(doc,'strong','',s.name),node(doc,'small','',s.desc+(s.staff?' · cajado':(['elemental','fire','necro','fist'].includes(s.kind)?' · mãos livres':''))));b.append(text);if(draft[selected]===s.id)b.setAttribute('aria-pressed','true');group.append(b);}content.append(group);}
+  for(const [label,spells] of [['Magias comuns',common],['Especialidades',specials]]){if(!spells.length)continue;content.append(node(doc,'h3','',label+' · '+spells.length));const group=node(doc,'div','cdv-options');for(const s of spells){const b=node(doc,'button','cdv-option');b.type='button';b.dataset.pick=s.id;b.innerHTML=icon(s.id);const text=node(doc,'span');text.append(node(doc,'strong','',s.name),node(doc,'small','',s.desc+(s.staff?' · cajado':needsFreeHands(s)?' · mãos livres':'')));b.append(text);if(costText(s)){const cost=node(doc,'span','cdv-spell-cost',String(s.cost));cost.setAttribute('aria-label',costText(s));cost.title=costText(s);b.append(cost);}if(draft[selected]===s.id)b.setAttribute('aria-pressed','true');group.append(b);}content.append(group);}
  }
  function openDialog(dialog){
   if(!active||modal||!model?.enabled)return false;modal=dialog;onModal(true);

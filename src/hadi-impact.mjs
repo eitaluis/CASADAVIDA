@@ -1,4 +1,4 @@
-export const HA_DI=Object.freeze({cost:30,minRange:.75,maxRange:5.60,minFacing:.83,release:.47,impact:.82,recover:1.5,push:1.48,offset:.40,hitRadius:.95});
+export const HA_DI=Object.freeze({cost:30,minRange:.75,maxRange:20,minFacing:.83,release:.47,impact:.82,recover:1.5,push:1.48,offset:.40,hitRadius:.95});
 const gap=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
 export function makeHaDiMark(source,target){
  const d=gap(source,target);

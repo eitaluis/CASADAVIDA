@@ -32,3 +32,7 @@ Detalhes e hashes de arquivos em ASSET-CREDITS.json. Consulte também os avisos 
 - Relâmpago (duas palmas): derivação própria dos clipes nativos CC0 `Cast_Enter`, `Cast` e `Cast_Exit` já incluídos no mago, espelhamento anatômico do gesto de lançar. Reação elétrica: movimento aditivo curto derivado do `Hit` nativo CC0; shader próprio de inversão suave limitada à malha do mago atingido. Sem novos assets externos nem alterações ao dano ou à janela de ação.
 
 - Reação corporal leve aprovada C (bloqueio e lançamento de projéteis): Quaternius, [Hit knockback](https://kinemiq.app/animations/hit-knockback/), CC0; apenas deltas de tronco/cabeça retargetados do banco já incluído, sem mudar movimento real ou tempo de ação. Fonte e licença em licenses/WARD-CAST-RECOIL-CC0.md.
+
+- ParticleFX Studio, [Shooting Fireball](https://particlefx.studio/effects/shooting-fireball) and [Fire Hit](https://particlefx.studio/effects/fire-hit). Official exported animations used only in the game under the [exported-effect terms](https://particlefx.studio/terms#your-effects); commercial game use permitted, no credit required. The game contains reduced-size lossless WebP atlas derivatives, not source presets or authoring data.
+
+- **Mesh2Motion**, Push (CC0 1.0): postura B de resistência ao vento; retarget dos 66 ossos, ciclo contínuo 3 s, apoio corrigido e camada superior na corrida, sem alterar rig ou modelo. Fonte/derivação: licenses/WIND-RESISTANCE-PUSH-CC0.md.

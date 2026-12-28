@@ -7,20 +7,14 @@ export const FIRST_NOME=Object.freeze({
   center:Object.freeze([-26.05,16.875,0.10]),width:60,length:70,
   playBounds:Object.freeze([-48.05,-4.05,-26,26]),
   rings:Object.freeze({
-    carter:Object.freeze({center:Object.freeze({x:-26.05,y:16.875,z:6.35}),radius:DUEL_RING_RADIUS}),
-    npc:Object.freeze({center:Object.freeze({x:-26.05,y:16.875,z:-6.15}),radius:DUEL_RING_RADIUS})
+    carter:Object.freeze({center:Object.freeze({x:-26.05,y:16.875,z:9.10}),radius:DUEL_RING_RADIUS}),
+    npc:Object.freeze({center:Object.freeze({x:-26.05,y:16.875,z:-8.90}),radius:DUEL_RING_RADIUS})
   })
 });
-export function duelStages(mode){
- const [p,r]=Object.values(FIRST_NOME.rings);
- if(mode!=='2v2')return [p,r];
- // Four independent circles: 12.4 × 12.5 metres center-to-center,
- // separated by at least 1.0m beyond the 11.2m diameter.
- return [{...p,center:{...p.center,x:p.center.x-6.2}},
-         {...r,center:{...r.center,x:r.center.x-6.2}},
-         {...p,center:{...p.center,x:p.center.x+6.2}},
-         {...r,center:{...r.center,x:r.center.x+6.2}}];
-}
+// Two real circles, one per side in either duel mode. Each mage's spawn is
+// independent of the shared protection center. Team partners stand 2.7m apart.
+export function duelTeamCircles(){const [p,r]=Object.values(FIRST_NOME.rings);return [{...p,team:'ally'},{...r,team:'rival'}];}
+export function duelStages(mode){const [p,r]=duelTeamCircles();if(mode!=='2v2')return [p,r];const spawn=(ring,side)=>({...ring,circleCenter:ring.center,center:{...ring.center,x:ring.center.x+side*1.35}});return [spawn(p,-1),spawn(r,-1),spawn(p,1),spawn(r,1)];}
 export function firstNomeContains(p,r=0){const [l,h,b,t]=FIRST_NOME.playBounds;return Number.isFinite(p?.x)&&Number.isFinite(p?.z)&&p.x-r>l&&p.x+r<h&&p.z-r>b&&p.z+r<t;}
 export function buildFirstNomeArena(T,{root,colliders=[],groundSurfaces=[],walkablePlatforms=[],stoneMap=null,floorMap=null,optimize=true}={}){
   const G=new T.Group();G.name='Primeiro Nomo — pátio de duelo';root.add(G);

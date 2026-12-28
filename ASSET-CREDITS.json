@@ -517,6 +517,44 @@
       "license": "CC0-1.0",
       "credit": "Quaternius Universal Animation Library; existing authorized game-bank clip hit_knockback; C-only upper-body additive retarget, no donor mesh.",
       "sha256": "11764d0b4516be244e43e40dc58b162a0b3c0d4efc10dcdd7ee983decfa19e8d"
+    },
+    {
+      "id": "cdv-amax-shooting-fireball",
+      "path": "assets/vfx/divine/cdv-amax-shooting-fireball.webp",
+      "source": "https://particlefx.studio/effects/shooting-fireball",
+      "author": "ParticleFX Studio",
+      "license": "Free to use in commercial games, no credit needed.",
+      "licenseUrl": "https://particlefx.studio/terms#your-effects",
+      "modifications": "Official exported composite animation: all 30 frames retained in order, original 30 fps, aspect-preserving size reduction to 256×155 with 2px transparent guard; lossless WebP atlas used only as part of game, not source preset or standalone effect pack.",
+      "runtimeImported": true,
+      "role": "A’MAX directional projectile runtime animation",
+      "bytes": 659706,
+      "sha256": "7a26e2595b5695da3c031730a44b4d21a7e87efbd6d3db6c880d132b67483e55"
+    },
+    {
+      "id": "cdv-amax-fire-hit",
+      "path": "assets/vfx/divine/cdv-amax-fire-hit.webp",
+      "source": "https://particlefx.studio/effects/fire-hit",
+      "author": "ParticleFX Studio",
+      "license": "Free to use in commercial games, no credit needed.",
+      "licenseUrl": "https://particlefx.studio/terms#your-effects",
+      "modifications": "Official exported composite animation: all 27 frames retained in order, original 30 fps, aspect-preserving size reduction to 224×229 with 2px transparent guard; lossless WebP atlas used only as part of game, not source preset or standalone effect pack.",
+      "runtimeImported": true,
+      "role": "A’MAX authoritative hit and shield-contact runtime animation",
+      "bytes": 400182,
+      "sha256": "6f0306205cde2f82c0ba4bb6d30bfaf6ca4a265dbf859c7320e424548f85a94d"
+    },
+    {
+      "id": "cdv-wind-resistance-push-b",
+      "path": "assets/animations/cdv-wind-resistance-push.json",
+      "source": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/human/animations/push.glb",
+      "license": "CC0 1.0 (Mesh2Motion art/animation assets)",
+      "credit": "licenses/WIND-RESISTANCE-PUSH-CC0.md",
+      "sha256": "564b9f2db1b4d2ec496ac5cdaa20185a132801c2b01977c57e78594668403870",
+      "bytes": 590260,
+      "sourceSHA256": "8dd37dfe212f06a94cffbe29dd319f7030741b7892551a584ff687af8cb4e0c7",
+      "runtimeImported": true,
+      "role": "Approved B Push retarget onto native 66 mage joints, 3s grounded loop; upper-body subset shared during movement. No other donor candidate included."
     }
   ]
 }
