@@ -1,0 +1,284 @@
+@font-face{font-family:CasaDisplay;src:url('./fonts/CasaDisplay.woff') format('woff');font-weight:400 700;font-style:normal;font-display:swap;}
+:root{--ink:#142728;--gold:#e6c38e;--bright:#fff0d0;--muted:#c5d3cb}
+*{box-sizing:border-box}
+html{min-height:100%;background:#172a29}
+body{margin:0;min-height:100dvh;color:#f9f1df;font:14px system-ui,-apple-system,sans-serif;overflow-x:hidden}
+.world,.veil{position:fixed;inset:0;pointer-events:none;z-index:-2}
+.world{background:url('./stills/court.webp') center 52%/cover;opacity:.9}
+.veil{z-index:-1;background:radial-gradient(ellipse at 57% 35%,#20444258,transparent 60%),linear-gradient(0deg,#0f2226f5 0%,#152e30e3 29%,#18373795 70%,#132828bd 100%)}
+main{max-width:1250px;margin:auto;padding:clamp(16px,3vw,34px) clamp(16px,4vw,48px);min-height:100dvh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid #e5c78b38}
+.brand{color:var(--bright);display:flex;align-items:center;gap:12px;text-decoration:none}
+.brand svg{width:49px;color:#e5c78b;filter:drop-shadow(0 0 10px #e3bd7755)}.brand div{font:500 18px/1.05 CasaDisplay, Georgia, serif;letter-spacing:.16em}.brand b{font-weight:500}.brand small{font:8px/1 system-ui;letter-spacing:.2em;display:block;margin-top:5px;color:#d5c6a9}
+.preview-tag{color:#edd8b1;font-size:9px;font-weight:700;letter-spacing:.16em;padding:7px 13px;border:1px solid #e2c28a60;border-radius:4px}
+.steps{display:flex;align-items:center;justify-content:center;gap:13px;margin:14px 0 7px}
+.steps button{background:none;border:0;color:#a7b9b4;padding:4px 5px;font-weight:600;min-height:38px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:7px}.steps button span{font:500 17px CasaDisplay, Georgia, serif;border:1px solid #a2b7ac80;border-radius:50%;padding:4px;width:29px;height:29px;color:#b1c1b7}.steps button[aria-current=step]{color:#fff2d3}.steps button[aria-current=step] span{border-color:#e9cb99;color:#ffdf9b;box-shadow:0 0 19px #f4d59347}.steps button:disabled{opacity:.48;cursor:default}.steps i{width:38px;height:1px;background:#cdb78776}
+.stage{display:flex;flex-direction:column;animation:appear .28s ease-out;flex-grow:1;justify-content:center}.stage[hidden],[hidden]{display:none!important}
+@keyframes appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.stageintro{text-align:center;margin:8px auto 20px}.eyebrow{font-size:10px;color:#edd19d;letter-spacing:.23em;text-transform:uppercase;font-weight:650}h1{font:500 clamp(30px,4.6vw,57px)/1.02 CasaDisplay, Georgia, serif;margin:7px 0 8px;color:#fff4dc;text-shadow:0 3px 18px #101a1d88}p{color:#dce2d7;margin:0;line-height:1.55}
+button,select{font:inherit;cursor:pointer;color:inherit}button:focus-visible,select:focus-visible{outline:3px solid #e5eab2;outline-offset:3px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:860px;width:100%;margin:0 auto}
+.mode{position:relative;overflow:hidden;border:1px solid #d9bf8b8f;border-radius:6px;background:radial-gradient(ellipse at 50% 18%,#477b6e33,#13292bdc 66%);color:#e9d0a3;display:flex;align-items:center;flex-direction:column;padding:18px 15px 20px;min-height:260px;gap:5px;transition:background .18s,border .18s}
+.mode:before,.mode:after,.class:before,.class:after{content:'';position:absolute;width:18px;height:18px;border:1px solid #c0aa796b;pointer-events:none}.mode:before,.class:before{top:6px;left:6px;border-right:0;border-bottom:0}.mode:after,.class:after{right:6px;bottom:6px;border-left:0;border-top:0}
+.mode.selected{border:2px solid #ffe1aa;background:radial-gradient(ellipse at 50% 28%,#759f843e,#142e30ec 72%);box-shadow:0 0 22px #ecc47f30,inset 0 0 36px #dcbb6923}
+.mode-symbol{width:180px;height:112px;color:#d6b578;display:grid;place-items:center}.mode-symbol svg{width:100%;height:100%}
+.mode-code{font:500 43px/1 CasaDisplay, Georgia, serif;color:#fff0c8;letter-spacing:.07em}.mode b{font:600 17px CasaDisplay, Georgia, serif;letter-spacing:.04em;color:#fff0d0}.mode small{color:#becfc8;font-size:13px;line-height:1.4}.mode-check{position:absolute;top:13px;right:14px;width:23px;height:23px;border:1px solid #d8ad75;border-radius:50%;display:grid;place-items:center;opacity:0;color:#18312b;background:#e4c795;font-weight:900}.selected .mode-check{opacity:1}
+footer{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:990px;width:100%;margin:18px auto}
+.subtle,.disclaimer{color:#c2d0c9;font-size:11px;line-height:1.35}.disclaimer{text-align:center;margin:3px auto 0;color:#c5ccbe}
+.primary,.back{min-height:47px;border-radius:4px;padding:11px 20px;letter-spacing:.03em;font-weight:700;touch-action:manipulation}.primary{background:linear-gradient(120deg,#f6d9a4,#d7b479);border:1px solid #ffdfa5;box-shadow:0 3px 13px #efc57e29;color:#182c2a}.primary span{margin-left:13px;font-size:20px;line-height:10px}.back{background:#172b2cd4;border:1px solid #b5a27b;color:#eed9b3}
+.classes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 auto;max-width:1050px;width:100%}
+.class{position:relative;border:1px solid #d4b6819c;border-radius:5px;overflow:hidden;min-height:220px;text-align:left;padding:130px 13px 14px;background-size:cover;background-position:center;background-image:linear-gradient(0deg,#142729f9 9%,#142729b6 28%,#1427291a 82%),var(--art);display:flex;flex-direction:column;justify-content:flex-end;gap:5px}
+.class .mark{position:absolute;top:12px;left:12px;font:600 24px CasaDisplay, Georgia, serif;text-shadow:0 2px 8px black;color:#edd6a5}
+.class strong{font:600 18px CasaDisplay, Georgia, serif;color:#fff0d0}.class small{color:#c1d0c6;font-size:11px;line-height:1.4}.class.selected{border:2px solid #ffe2a7;box-shadow:0 0 18px #f8c87850,inset 0 -3px #f2c77f}.class.selected::after{border:0;content:'✓';background:#efd29b;right:10px;top:10px;bottom:auto;border-radius:50%;width:23px;height:23px;display:grid;place-items:center;color:#20362d;font-weight:900}
+#players:not(:empty){display:flex;justify-content:center;padding-bottom:12px}
+#players select{background:#162e2de8;border:1px solid #baa477;color:#f9e5c1;padding:8px 12px;border-radius:5px;min-height:42px}
+#affinities{margin:15px auto 0;text-align:center}.elements{display:flex;justify-content:center;gap:8px;margin-top:8px}.element{min-height:44px;padding:8px 15px;background:#142d2ce3;color:#d9dfcf;border:1px solid #97a98d;border-radius:5px;display:flex;align-items:center;gap:8px;font-weight:600}.element span{font:600 21px CasaDisplay, Georgia, serif;color:var(--element)}.element.selected{border:2px solid var(--element);box-shadow:0 0 15px color-mix(in srgb,var(--element),transparent 70%);color:#fff5da}
+.versus{display:grid;grid-template-columns:1fr 105px 1fr;align-items:center;gap:18px;max-width:1080px;margin:0 auto;width:100%}
+.team{display:grid;gap:10px}.team.duo{grid-template-columns:1fr 1fr}.team-label{grid-column:1/-1;color:#ecd09d;font-weight:700;font-size:10px;letter-spacing:.18em;text-align:center;text-transform:uppercase}.fighter{border:1px solid #d8bd869e;min-height:260px;background-image:linear-gradient(0deg,#11282af5 1%,#142d2ba9 26%,transparent 80%),var(--art);background-size:cover;background-position:center;position:relative;overflow:hidden;border-radius:6px;display:flex;justify-content:flex-end;flex-direction:column;padding:14px;text-align:left}.fighter.you{border:2px solid #e9d097;box-shadow:0 0 20px #e9c77c44}.fighter strong{font:600 23px/1.09 CasaDisplay, Georgia, serif;color:#fff0cd;text-shadow:0 2px 5px #152326}.fighter small{font-size:12px;line-height:1.25;color:#ddd5c0;margin-top:4px}.fighter span{color:#d9b978;font-weight:700;font-size:9px;text-transform:uppercase;letter-spacing:.11em;margin-bottom:5px}
+.team.duo .fighter{min-height:231px;padding:10px}.team.duo .fighter strong{font-size:18px}
+.vs-mark{position:relative;display:grid;place-items:center;aspect-ratio:1;color:#f7dda1;text-shadow:0 0 25px #efd18e99;font:italic 500 46px CasaDisplay, Georgia, serif}.vs-mark:before,.vs-mark:after{content:'';position:absolute;inset:0;border:1px solid #d9b8788a;border-radius:50%}.vs-mark:after{inset:8px;border-style:dotted;transform:rotate(30deg)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:700px){main{padding:12px 14px 20px;min-height:100svh}header{padding-bottom:7px}.brand svg{width:36px}.brand div{font-size:14px}.preview-tag{padding:5px 7px;font-size:8px}.steps{gap:6px;margin:8px 0 3px}.steps button{font-size:11px}.steps i{width:16px}.stageintro{margin:11px auto 15px}h1{font-size:34px}p{font-size:12px}.modes{gap:12px}.mode{padding:12px 8px;min-height:216px}.mode-symbol{width:126px;height:82px}.mode-code{font-size:35px}.mode b{font-size:15px}.mode small{font-size:11px}.subtle{max-width:48%}.primary,.back{padding:10px 12px;font-size:12px}.classes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.class{min-height:145px;padding:78px 9px 8px}.class strong{font-size:16px}.class small{font-size:10px}.class .mark{font-size:18px}.elements{gap:5px}.element{padding:7px 8px;font-size:11px}.element span{font-size:17px}.versus{grid-template-columns:1fr 37px 1fr;gap:7px}.vs-mark{font-size:24px}.vs-mark:after{inset:4px}.team.duo{grid-template-columns:1fr}.fighter{min-height:210px;padding:8px}.fighter strong{font-size:16px}.fighter small{font-size:10px}.team.duo .fighter{min-height:132px;padding:8px}.team.duo .fighter strong{font-size:15px}.actions{gap:4px}.actions .back{font-size:11px}.team-label{font-size:9px}footer{margin:13px auto}.disclaimer{font-size:10px}}
+@media(max-height:480px) and (min-width:701px){main{padding:9px 28px 10px}header{padding-bottom:4px}.brand svg{width:29px}.brand div{font-size:12px}.brand small{font-size:6px;margin-top:2px}.steps{margin:2px 0 0;gap:8px}.steps button{min-height:28px;font-size:11px}.steps button span{width:21px;height:21px;padding:1px;font-size:13px}.steps i{width:23px}.stageintro{margin:4px auto 7px}.eyebrow{font-size:9px}h1{font-size:29px;margin:4px 0}p{font-size:12px}.modes{gap:15px;max-width:650px}.mode{min-height:164px;padding:9px;gap:3px}.mode-symbol{width:110px;height:67px}.mode-code{font-size:30px}.mode b{font-size:14px}.mode small{font-size:11px}.classes{gap:7px}.class{min-height:131px;padding:68px 8px 7px}.class strong{font-size:15px}.class small{font-size:9px}.class .mark{font-size:17px;top:7px;left:7px}.class.selected::after{width:18px;height:18px;right:5px;top:5px}#affinities{margin:5px auto 0}.elements{margin-top:2px}.element{min-height:32px;padding:4px 11px;font-size:11px}.element span{font-size:16px}.versus{grid-template-columns:1fr 70px 1fr;gap:8px;max-width:720px}.fighter{min-height:150px;padding:10px}.fighter strong{font-size:19px}.fighter small{font-size:10px}.team.duo .fighter{min-height:134px;padding:7px}.team.duo .fighter strong{font-size:15px}.vs-mark{font-size:35px}.team{gap:4px}.team-label{font-size:9px}footer{margin:6px auto;gap:6px}.primary,.back{min-height:40px;padding:7px 14px;font-size:12px}.disclaimer,.subtle{font-size:10px}.preview-tag{font-size:8px;padding:4px 7px}}
+/* Avoid entrance animation causing a blank composited stage in mobile WebKit. */
+.stage{animation:none}
+@media(max-height:480px) and (min-width:701px){
+  main{padding:7px 26px 5px}.stageintro{margin:1px auto 4px}.steps{margin:0}
+  header{padding-bottom:3px}.class{min-height:117px;padding:58px 8px 7px}.class small{line-height:1.25}
+  .primary,.back{min-height:44px;padding:6px 14px}footer{margin:4px auto}.disclaimer{margin:0}
+  #affinities{margin:3px auto 0}.element{min-height:36px}.elements{margin-top:1px}.fighter{min-height:144px}.team.duo .fighter{min-height:128px}
+}
+/* All four original new class portraits are one authored atlas. Each SVG
+   viewport isolates its quadrant, preserving aspect ratio without duplicating files. */
+.class,.fighter{background-image:none;background-color:#173331}
+.card-art{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:0;mask-image:linear-gradient(0deg,transparent 0%,#000 54%);-webkit-mask-image:linear-gradient(0deg,transparent 0%,#000 54%)}
+.class strong,.class small,.fighter strong,.fighter small,.fighter span,.class .mark,.class:before,.class:after{position:relative;z-index:1}.class .mark,.class:before,.class:after{position:absolute}
+.fighter .card-art,.class .card-art{mask-image:linear-gradient(0deg,transparent 0%,#000 78%);-webkit-mask-image:linear-gradient(0deg,transparent 0%,#000 78%)}
+.fighter span{position:absolute;top:8px;left:8px;margin:0;padding:4px 6px;border-radius:3px;background:#0f2629e8;border:1px solid #d4b98580;color:#ffe3a7;letter-spacing:.08em;font-size:8px}
+.fighter strong,.class strong,.class small,.fighter small{text-shadow:0 1px 5px #0a2020,0 2px 8px #0a2020}
+
+/* Approved clean "Luz" identity. The courtyard is the hero. The menu is
+   real HTML/CSS and original vector forms, not a screenshot used as buttons. */
+:root{--gold:#f1d39f;--bright:#fff3d8;--muted:#e0e5db}
+.world{opacity:1;background-position:center 40%}
+.veil{background:linear-gradient(0deg,rgba(20,47,48,.89) 0%,rgba(28,60,59,.69) 23%,rgba(26,49,49,.13) 64%,rgba(12,44,47,.02) 87%);z-index:-1}
+main{max-width:1200px;justify-content:flex-start}
+header{border:0;justify-content:center;position:relative;padding:0;margin:0 auto;min-height:54px;width:100%}
+.brand{justify-content:center;gap:9px;color:#fff2d1;text-shadow:0 2px 12px #1644497a}.brand svg{width:35px;filter:none;color:#f7d394}.brand div{font:500 16px/1.05 CasaDisplay, Georgia, serif;letter-spacing:.24em;text-align:center}.brand div br,.brand div small{display:none}.brand b{font-weight:500}.preview-tag{position:absolute;right:0;top:9px;background:#183f3f78;border:0;color:#f9e7c2;font-size:8px}
+.steps{margin:10px auto 0;gap:9px}.steps button{font:500 12px CasaDisplay, Georgia, serif;color:#d9ece6;background:#254b4c80;padding:3px 8px;border-radius:15px;min-height:32px}.steps button span{border:0;width:auto;height:auto;font:500 15px CasaDisplay, Georgia, serif;padding:2px}.steps button[aria-current=step]{background:#233f3e94;color:#ffebc3;box-shadow:inset 0 -1px #f3d8a3}.steps button[aria-current=step] span{color:#ffdb97;box-shadow:none}.steps i{height:1px;width:15px;background:#fff0c980}
+.stage{justify-content:flex-end;flex-grow:1}
+.stageintro{margin:8px auto 16px;text-shadow:0 2px 8px #1a3436}.eyebrow{font:500 9px CasaDisplay, Georgia, serif;color:#f1d9ac;letter-spacing:.14em}
+h1{font:500 clamp(29px,4vw,52px)/1.04 CasaDisplay, Georgia, serif;letter-spacing:.013em;color:#fff0c8;text-shadow:0 2px 14px #16434a8c;margin:6px 0 5px}
+p{color:#eeeadd;font-size:13px;line-height:1.4}
+#step1 .stageintro p,#step1 .stageintro .eyebrow{display:none}
+.modes{max-width:690px;gap:22px}
+.mode{min-height:190px;gap:4px;padding:12px 16px 15px;background:#244f50b5;border:1px solid #dbded147;border-radius:8px;color:#f7d9a4;box-shadow:none}
+.mode.selected{border:1.5px solid #f1cc85;background:#2c5554bf;box-shadow:none}
+.mode:before,.mode:after,.class:before,.class:after{display:none}
+.mode-symbol{width:144px;height:74px;color:#f7daaa}.mode-symbol svg{opacity:.91}
+.mode-code{font:500 32px/1 CasaDisplay, Georgia, serif;letter-spacing:.04em;color:#ffe3ae}.mode b{font:500 18px CasaDisplay, Georgia, serif;color:#f9edda}.mode small{color:#ebeee2;font-size:12px}
+.mode-check{width:18px;height:18px;font-size:11px;background:none;color:var(--gold);border:0;top:10px;right:12px}
+.primary{min-height:45px;border:1px solid #f6d5a6;background:#f4deb6;color:#263a37;font:600 17px CasaDisplay, Georgia, serif;letter-spacing:.025em;border-radius:22px;box-shadow:none;padding:10px 22px}
+.primary span{font-size:22px}.back{background:#1e4445b8;border:1px solid #c2c9b777;border-radius:22px;color:#f7ebd3;min-height:44px;font:500 13px CasaDisplay, Georgia, serif}
+footer{margin:18px auto 5px}.subtle,.disclaimer{color:#ebeee2;text-shadow:0 2px 5px #14292b;font-size:10px}
+.disclaimer{margin:3px auto 0}
+.classes{gap:10px;max-width:960px}.class,.fighter{border:1px solid #e6dccd65;border-radius:7px;background:#27504eac;box-shadow:none}
+.class.selected,.fighter.you{border:1.5px solid #f5d39a;box-shadow:none}
+.class .mark{font-size:18px;text-shadow:none}.class strong,.fighter strong{font:500 20px CasaDisplay, Georgia, serif;color:#fff0d0}.class small,.fighter small{color:#dce6db}
+.class.selected::after{display:grid;content:'✓';border:0;position:absolute;right:10px;top:10px;width:19px;height:19px;background:#f3dfb5;color:#284440;border-radius:50%;font-size:12px}
+.card-art{mask-image:linear-gradient(0deg,transparent 0%,#000 75%);-webkit-mask-image:linear-gradient(0deg,transparent 0%,#000 75%)}
+.element{background:#244b4bc5;border:1px solid #c8d4c688;border-radius:16px;min-height:44px;color:#f3ecdb}.element.selected{border:1.5px solid var(--element);box-shadow:none}
+.fighter{min-height:250px}.fighter span{background:#2043429e;border:1px solid #e7dac56a;font-size:9px;padding:3px 6px}.team-label{font:500 11px CasaDisplay, Georgia, serif;letter-spacing:.13em;color:#f9e4bc}
+.team.duo .fighter{min-height:222px}
+.vs-mark{font:italic 500 37px CasaDisplay, Georgia, serif;color:#f5dfb0;text-shadow:0 2px 8px #22383c}.vs-mark:before{border:0}.vs-mark:after{border:0;inset:25% 0;height:1px;background:#f3d39c;opacity:.4;transform:rotate(-50deg)}
+@media(max-width:700px){header{min-height:42px}.brand svg{width:29px}.brand div{font-size:12px;letter-spacing:.15em}.preview-tag{top:33px;right:0;font-size:7px;padding:3px}main{padding:10px 12px 20px}.steps{margin:8px 0 0}.steps button{font-size:10px;padding:3px 5px}.steps i{width:10px}.stageintro{margin:8px auto 12px}h1{font-size:30px}.modes{gap:8px}.mode{min-height:172px;padding:11px 7px}.mode-symbol{width:105px;height:67px}.mode-code{font-size:28px}.mode b{font-size:15px}.mode small{font-size:10px}.primary{font-size:15px;padding:9px 13px}.back{font-size:11px;padding:8px 12px}.class{min-height:155px}.class strong{font-size:15px}.class small{font-size:9px}.fighter{min-height:198px}.fighter strong{font-size:16px}.fighter small{font-size:10px}.team.duo .fighter{min-height:124px}.team-label{font-size:9px}.vs-mark{font-size:23px}.actions .back{font-size:10px}}
+@media(max-height:480px) and (min-width:701px){main{padding:6px 25px 7px}header{min-height:29px}.brand svg{width:22px}.brand div{font-size:11px}.preview-tag{font-size:7px;top:4px}.steps{margin:2px auto 0;gap:4px}.steps button{min-height:26px;padding:2px 5px;font-size:10px}.steps button span{font-size:12px}.steps i{width:12px}h1{font-size:27px}.stageintro{margin:2px auto 6px}.stageintro p{font-size:11px}.eyebrow{font-size:8px}.modes{max-width:465px;gap:12px}.mode{min-height:108px;padding:7px 11px;gap:3px}.mode-symbol{width:90px;height:43px}.mode-code{font-size:25px}.mode b{font-size:13px}.mode small{font-size:9px}.mode-check{top:6px;right:8px}.classes{max-width:680px;gap:8px}.class{min-height:110px;padding-top:57px}.class strong{font-size:14px}.class small{font-size:9px}.class .mark{font-size:15px}.elements{gap:6px}.element{min-height:36px;padding:4px 10px;font-size:11px}.fighter{min-height:142px}.team.duo .fighter{min-height:126px}.fighter strong,.team.duo .fighter strong{font-size:14px}.fighter small{font-size:10px}.vs-mark{font-size:29px}.primary{min-height:44px;font-size:13px;padding:7px 19px}.back{min-height:44px;font-size:11px}.disclaimer,.subtle{font-size:9px}footer{margin:6px auto 0}}
+@media(min-width:701px) and (min-height:550px){#step1 .stageintro{margin-top:auto}#step1 .modes{max-width:660px}#step2 .classes{max-width:920px}#step3 .versus{max-width:1020px}}
+.stageintro h1{text-shadow:0 1px 7px #183c3e,0 2px 16px #183c3e6e}
+
+/* V6 – gilded identity, within approved restrained Egyptian composition.
+   Solar ornament in original vectors; no ornamental texture or new asset. */
+:root{--gold:#e9b75b;--bright:#fff1ce;--muted:#e9e1cf;--darkgold:#946630}
+.veil{background:linear-gradient(0deg,#152725f5 0%,#1e3732df 18%,#3c423881 42%,#73533511 67%,#152b3133 100%)}
+main{max-width:1220px}
+header{min-height:72px}
+.brand{flex-direction:column;gap:3px;color:#fff0c4;filter:drop-shadow(0 1px 3px #473f3380)}
+.brand svg{width:112px;height:41px;color:#f1c775;filter:drop-shadow(0 0 8px #f6ce7650)}
+.brand div{font:600 19px/1.1 CasaDisplay,Georgia,serif;letter-spacing:.24em}
+.preview-tag{background:#203b35c4;border:1px solid #deb96975;color:#f7d99f;border-radius:1px}
+.steps{gap:8px;margin:7px auto 0}
+.steps button{border-radius:0;background:#20363188;min-height:36px;padding:4px 11px;color:#ead9b8;position:relative}
+.steps button span{font:600 15px CasaDisplay,Georgia,serif;color:#e9bb6a}
+.steps button[aria-current=step]{background:#263d30a0;box-shadow:inset 0 -2px #f2bf65;color:#ffe7ab}
+.steps button[aria-current=step]::after{content:'';position:absolute;bottom:-3px;left:calc(50% - 3px);width:6px;height:6px;background:#f3c578;transform:rotate(45deg)}
+.steps i{width:22px;background:linear-gradient(90deg,transparent,#edc97f,transparent)}
+.stageintro{margin:8px auto 16px}.stageintro .eyebrow{display:block;color:#e5b968;font-size:10px;letter-spacing:.18em}
+.stageintro h1{font-weight:600;color:#ffe1a3;letter-spacing:.005em;text-shadow:0 2px 1px #805e3890,0 2px 13px #1a2c26,0 0 22px #513a1e58;display:flex;align-items:center;justify-content:center;gap:20px}
+.stageintro h1::before,.stageintro h1::after{content:'';height:1px;width:clamp(22px,6vw,87px);background:linear-gradient(90deg,transparent,#e6b86c);flex:none}
+.stageintro h1::after{transform:rotate(180deg)}
+.stageintro p{color:#faf0d7;text-shadow:0 1px 5px #20312a}
+#step1 .stageintro .eyebrow{display:block}
+.modes{max-width:700px;gap:24px}
+.mode{border:1px solid #b88b4d96;background:linear-gradient(180deg,#2d4239d1,#202f29ed);border-radius:2px;min-height:190px;overflow:hidden;box-shadow:inset 0 -3px #8f6c3f60;transition:border-color .15s,background .15s,box-shadow .15s}
+.mode.selected{border-color:#ffd17c;background:radial-gradient(ellipse at 50% 15%,#9b763d50,transparent 58%),linear-gradient(180deg,#374b39d8,#22372dee);box-shadow:inset 0 -3px #e6b35f,0 0 17px #e8b76331}
+.mode:before,.mode:after,.class:before,.class:after,.fighter:before,.fighter:after{display:block;content:'';position:absolute;width:14px;height:14px;border:1px solid #c99a55;pointer-events:none;opacity:.88}
+.mode:before,.class:before,.fighter:before{top:5px;left:5px;border-right:0;border-bottom:0}.mode:after,.class:after,.fighter:after{right:5px;bottom:5px;border-left:0;border-top:0}
+.mode.selected:before,.mode.selected:after,.class.selected:before,.fighter.you:before,.fighter.you:after{border-color:#ffdc91}
+.mode-symbol{width:170px;height:78px;color:#edbf71}.mode-symbol svg{opacity:1;filter:drop-shadow(0 2px 1px #513d2899)}
+.mode-code{font:600 38px/1 CasaDisplay,Georgia,serif;color:#ffda89;letter-spacing:.035em;text-shadow:0 1px 3px #874d20}
+.mode b{font:600 19px CasaDisplay,Georgia,serif;color:#ffefd0}.mode small{color:#dedcc9}
+.mode-check{border-radius:0;background:#e6b665;color:#203729;transform:rotate(45deg);font-size:0;width:10px;height:10px;top:13px;right:15px;box-shadow:0 0 8px #e8bb68}
+.primary,.cdv-primary{border-radius:2px;background:linear-gradient(180deg,#ffdf91,#cc9849);border:1px solid #ffe5a5;box-shadow:inset 0 0 0 2px #ad78394a,0 3px 12px #151e1d55;color:#30291e;font-weight:700}
+.primary{font:600 18px CasaDisplay,Georgia,serif}
+.primary:hover{background:linear-gradient(180deg,#ffe6a3,#ebb45b)}
+.back{border-radius:2px;background:#243a31bc;border:1px solid #c798588f;color:#fff0ca;box-shadow:inset 0 0 0 2px #d0ae6b16}
+.class,.fighter{border-radius:2px;background:#253e34;box-shadow:inset 0 -3px #b78c4960;border:1px solid #bb945a}
+.class.selected,.fighter.you{border:1.5px solid #f5c775;box-shadow:inset 0 -3px #f4c26a,0 0 14px #dcaa4d56}
+.class.selected::after{width:11px;height:11px;font-size:0;transform:rotate(45deg);border-radius:0;background:#f0bb5b;top:14px;right:14px;box-shadow:0 0 9px #e8bd63}
+.class .mark{width:34px;height:34px;display:grid;place-items:center;color:#f3ce84;left:12px;top:12px;background:#213b31de;border:1px solid #d9ad5e;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.class .mark svg{width:21px;height:21px}
+.class strong,.fighter strong{font-weight:600;color:#ffdc92;text-shadow:0 2px 5px #111e19}
+.class small,.fighter small{color:#f8ebcd}
+.element{border-radius:2px;background:#263c31df;border:1px solid #b38b5480;color:#f5ead4;position:relative}.element span{display:flex;width:22px;height:22px}.element span svg{width:100%;height:100%}.element.selected{background:#435841;border-color:#f3c678;box-shadow:inset 0 -2px #f1bc60}
+.team-label{font:600 12px CasaDisplay,Georgia,serif;letter-spacing:.17em;color:#ffda91;border-bottom:1px solid #b6874f9c;padding-bottom:6px}
+.fighter span{border-radius:0;background:#233c30e0;border-color:#d6a85e;color:#ffdaad}
+.vs-mark{font:italic 600 57px CasaDisplay,Georgia,serif;color:#f9d78b;text-shadow:0 0 18px #bd874d,0 1px 2px #483525}
+.vs-mark:before{border:1px solid #d2a45a7a;border-radius:0;inset:15%;transform:rotate(45deg)}
+.vs-mark:after{height:1px;background:#dbb16b;inset:50% -8%;opacity:.7;transform:rotate(-48deg)}
+@media(max-width:700px){header{min-height:58px}.brand svg{width:81px;height:29px}.brand div{font-size:14px}.preview-tag{top:0;font-size:7px}.steps{gap:4px}.steps button{min-height:32px;padding:4px 6px}.steps i{width:12px}.stageintro h1{gap:10px;font-size:29px}.stageintro h1::before,.stageintro h1::after{width:20px}.modes{gap:10px}.mode{min-height:172px;padding:12px 7px}.mode-symbol{width:103px;height:57px}.mode-code{font-size:30px}.mode b{font-size:15px}.mode small{font-size:10px}.primary{font-size:15px}.class .mark{width:25px;height:25px;top:8px;left:8px}.class .mark svg{width:16px;height:16px}.team-label{font-size:9px}.vs-mark{font-size:28px}.class strong{font-size:15px}.fighter strong{font-size:16px}.element span{width:18px;height:18px}}
+@media(max-height:480px) and (min-width:701px){header{min-height:44px}.brand svg{width:70px;height:24px}.brand div{font-size:11px}.steps{margin:2px auto 0}.steps button{min-height:24px;padding:2px 7px}.steps button span{font-size:11px}.steps i{width:12px}.stageintro{margin:2px auto 6px}.stageintro .eyebrow{font-size:8px}#step1 .stageintro .eyebrow{display:none}.stageintro h1{font-size:27px;gap:14px}.stageintro h1::before,.stageintro h1::after{width:36px}.mode{min-height:113px;padding:7px 11px;gap:3px}.mode-symbol{width:99px;height:43px}.mode-code{font-size:25px}.mode b{font-size:13px}.mode small{font-size:9px}.mode:before,.mode:after,.class:before,.class:after,.fighter:before,.fighter:after{width:10px;height:10px}.class .mark{width:24px;height:24px;top:7px;left:7px}.class .mark svg{width:16px;height:16px}.class strong{font-size:14px}.element span{width:16px;height:16px}.team-label{font-size:9px;padding-bottom:3px}.vs-mark{font-size:35px}.primary{font-size:13px}.class.selected::after{display:block;width:9px;height:9px;top:9px;right:9px}.mode-check{width:8px;height:8px;top:9px;right:9px}}
+
+/* V7 — cinematic seals, not rectangular dashboard tiles. Same approved
+   gold identity, staged HTML UI, photograph of actual project arena.
+   The earlier generated visuals remain in reference archives only. */
+:root{--gold:#f7ce83;--bright:#ffedc4;--lapis:#122e37;--navy:#10242c}
+html{background:#10252b}
+.world{background:url('./stills/court.webp') center 46%/cover;opacity:1}
+.veil{background:radial-gradient(ellipse at 50% 35%,#102b352e 0%,transparent 45%),linear-gradient(0deg,#0b1c23f9 0%,#10262ce6 25%,#1b333879 61%,#0d263540 100%)}
+main{max-width:1440px;padding:clamp(14px,2.5vw,34px) clamp(24px,4vw,58px);position:relative;justify-content:flex-start}
+header{order:1;min-height:71px;position:relative}
+.brand{gap:4px}
+.brand svg{width:140px;height:50px;color:#f6ca78;filter:drop-shadow(0 2px 4px #29332370)}
+.brand div{font:600 19px/1 CasaDisplay,Georgia,serif;letter-spacing:.28em;color:#fff0c4;text-shadow:0 1px 3px #12222a}
+.preview-tag{top:3px;right:0;background:#152931b8;border:0;border-bottom:1px solid #b7934e;color:#e3c38c;letter-spacing:.15em;font-size:8px}
+.stage{order:2;flex-grow:1;justify-content:center;min-height:0}
+.stageintro{margin:12px auto 20px;max-width:100%;text-shadow:none}
+.stageintro h1{font:600 clamp(32px,4.4vw,66px)/1.03 CasaDisplay,Georgia,serif;letter-spacing:.018em;text-transform:uppercase;display:block;max-width:100%;color:#f7d08b;text-shadow:0 1px 1px #b27c3b,0 3px 4px #10232c,0 0 18px #161f26;margin:0 0 9px;text-wrap:balance}
+.stageintro h1::before,.stageintro h1::after{display:none}
+.solar-rule{display:block;margin:0 auto;width:clamp(160px,32vw,460px);height:10px;position:relative}
+.solar-rule::before{content:'';position:absolute;height:1px;left:0;right:0;top:4px;background:linear-gradient(90deg,transparent,#c29655,#f8d68d,#c29655,transparent)}
+.solar-rule::after{content:'';position:absolute;width:8px;height:8px;left:calc(50% - 4px);top:0;background:#f2c47a;transform:rotate(45deg);box-shadow:0 0 13px #ecc77888;border:1px solid #ffdf99}
+.steps{order:3;margin:0 auto 8px;gap:11px;align-items:center;justify-content:center}
+.steps button{background:none!important;padding:4px 8px;min-height:35px;color:#c9b98e;font:500 11px system-ui, sans-serif;box-shadow:none!important;display:flex;align-items:center;gap:6px}
+.steps button span{font:600 19px CasaDisplay,Georgia,serif;color:#e8c080}
+.steps button[aria-current=step]{color:#ffdf9c;border-bottom:1px solid #e9bd72}
+.steps button[aria-current=step]::after{width:5px;height:5px;bottom:-3px;left:calc(50% - 2px)}
+.steps i{width:5px;height:5px;transform:rotate(45deg);background:#bda067}
+#disclaimer{order:4;color:#d4c4a6;font-size:9px;letter-spacing:.035em}
+.modes,#step1 .modes{max-width:820px;gap:72px}
+.mode{border:0;background:none;box-shadow:none;min-height:0;padding:0 10px 9px;overflow:visible;position:relative;isolation:isolate}
+.mode:before,.mode:after{display:none}
+.mode-symbol{width:clamp(155px,17vw,230px);height:auto;aspect-ratio:1;position:relative;margin-bottom:7px;border:1.5px solid #c29957;border-radius:50%;color:#f3c97c;background:radial-gradient(circle at 50% 40%,#c58e3b42 0%,#173841c2 59%,#18303bea 91%);box-shadow:inset 0 0 0 8px #c3a16821,0 0 22px #142c3a55}
+.mode-symbol::before{content:'';position:absolute;inset:7px;border:1px solid #d7b06a7e;border-radius:50%;pointer-events:none}
+.mode-symbol::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 0deg,transparent 0deg 24deg,#d5b06c72 25deg 25.8deg,transparent 26deg 30deg);mask-image:radial-gradient(circle,transparent 66%,#000 66.5%,#000 70%,transparent 70.5%);-webkit-mask-image:radial-gradient(circle,transparent 66%,#000 66.5%,#000 70%,transparent 70.5%)}
+.mode-symbol svg{width:92%;height:72%;filter:drop-shadow(0 2px 4px #66461a80)}
+.mode-code{font:600 clamp(35px,4vw,52px)/1.0 CasaDisplay,Georgia,serif;color:#ffdc95;letter-spacing:.035em}
+.mode b{font:600 19px CasaDisplay,Georgia,serif;letter-spacing:.05em;color:#fff0d2;text-shadow:0 2px 4px #16212b}
+.mode small{font-size:11px;color:#e0d7c0;letter-spacing:.02em}
+.mode.selected{border:0;background:none;box-shadow:none}
+.mode.selected .mode-symbol{border:2px solid #ffdd8e;background:radial-gradient(circle at 50% 58%,#be954f60 0%,#264b51e3 63%,#1c313de6 91%);box-shadow:inset 0 0 0 8px #d9b66b3c,0 0 22px #e5aa4b66,0 0 52px #e3b45d1f}
+.mode-check{top:auto;bottom:0;right:calc(50% - 4px);background:#f9cd73;box-shadow:0 0 10px #edc56e;height:8px;width:8px}
+.mode:hover .mode-symbol{border-color:#ffe0a0}
+footer{max-width:1140px;margin:12px auto 4px;min-height:50px}
+.primary{border:1px solid #ffdda0;clip-path:polygon(13px 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,13px 100%,0 50%);padding:10px 32px;min-width:185px;border-radius:0;background:linear-gradient(160deg,#f8d891 0%,#edbc65 42%,#bf8b44 100%);font:700 17px CasaDisplay,Georgia,serif;letter-spacing:.09em;text-transform:uppercase;box-shadow:inset 0 0 0 4px #b27e3b42}
+.primary span{font-size:22px}
+.back{clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%);padding:9px 20px;letter-spacing:.03em;border-radius:0;font:600 14px CasaDisplay,Georgia,serif;background:#1c3741bf}
+.classes,#step2 .classes{max-width:1100px;gap:16px}
+.class{min-height:clamp(230px,32vh,320px);padding:0 15px 19px;border:1px solid #a88a56;border-top:4px solid #c39a58;border-bottom:3px solid #9f7740;border-radius:2px;background:#17343de8;isolation:isolate;text-align:center;overflow:hidden}
+.class .card-art,.fighter .card-art{object-fit:cover;object-position:50% 44%;opacity:1;mask-image:linear-gradient(0deg,transparent 0%,#000 70%);-webkit-mask-image:linear-gradient(0deg,transparent 0%,#000 70%)}
+.class::before,.class::after{display:none}
+.class::before{content:'';display:block;position:absolute;z-index:1;inset:6px 6px auto;border:0;background:linear-gradient(90deg,transparent,#d9b773b3,transparent);height:1px;width:auto}
+.class .mark{width:62px;height:62px;left:calc(50% - 31px);top:13px;color:#ffe09c;border:1.5px solid #e0b46c;background:radial-gradient(circle,#20414be5,#152d38e8);border-radius:50%;clip-path:none;box-shadow:0 0 16px #f0bd6752}
+.class .mark svg{width:36px;height:36px;filter:drop-shadow(0 1px 2px #101e27)}
+.class strong{font:600 22px/1.1 CasaDisplay,Georgia,serif;color:#ffe09c;text-shadow:0 1px 5px #101e25}
+.class small{font-size:11px;color:#f9eed2;line-height:1.25;text-shadow:0 1px 4px #14262e}
+.class.selected{border:1px solid #f5cb82;border-top:4px solid #ffd887;border-bottom:3px solid #f8ca72;box-shadow:0 0 18px #d7a24b4d}
+.class.selected::after{display:block;right:13px;top:13px;width:10px;height:10px;border:0;transform:rotate(45deg);background:#ffe09c}
+#affinities{margin:12px auto 0}
+#affinities>.eyebrow{font-size:10px;color:#e5ba72;letter-spacing:.17em}
+.elements{gap:12px}
+.element{border-radius:2px;min-height:44px;background:#102c36dc;border:1px solid #a78b56;box-shadow:none;padding:8px 14px;color:#f7e6c2}
+.element.selected{border-color:#f6c978;box-shadow:inset 0 -2px #f2bd62;background:#36504b}
+.versus,#step3 .versus{max-width:1220px;gap:16px;grid-template-columns:minmax(0,1fr) 112px minmax(0,1fr);align-items:end}
+.team{gap:12px}.team.duo{gap:8px}
+.team-label{border-bottom:0;font:600 12px CasaDisplay,Georgia,serif;letter-spacing:.22em;color:#f4cc83;position:relative;padding:0 0 9px}
+.team-label::after{position:absolute;content:'';height:1px;bottom:0;left:12%;right:12%;background:linear-gradient(90deg,transparent,#dfb76c,transparent)}
+.fighter,.team.duo .fighter{min-height:clamp(260px,38vh,360px);border:0;border-bottom:2px solid #b08e53;border-top:1px solid #a98a568c;border-radius:0;background:linear-gradient(180deg,#24414a1f,#18323fe8);padding:13px 12px;isolation:isolate;position:relative;overflow:hidden;box-shadow:none}
+.fighter:before,.fighter:after{display:none}
+.fighter.you{border:0;border-bottom:3px solid #f5ce84;border-top:1px solid #f5ce84;box-shadow:0 0 13px #d6ad6050}
+.fighter .card-art{object-fit:cover;object-position:50% 41%;mask-image:linear-gradient(0deg,transparent 1%,#000 54%);-webkit-mask-image:linear-gradient(0deg,transparent 1%,#000 54%);opacity:.9}
+.fighter strong{font:600 clamp(17px,2.1vw,27px)/1.05 CasaDisplay,Georgia,serif;color:#ffe3a8;text-shadow:0 1px 6px #172c36;position:relative}
+.team.duo .fighter strong{font-size:clamp(15px,1.6vw,20px)}
+.fighter small{color:#f0e7ca;font-size:11px}
+.fighter span{background:#132f3cc4;border:0;border-left:2px solid #d9af69;color:#f1d397;letter-spacing:.12em;font-size:9px;padding:5px 7px}
+.fighter-crest{z-index:2;position:absolute;right:11px;top:9px;width:28px;height:28px;color:#f3cc7e;filter:drop-shadow(0 0 4px #14323b)}
+.fighter-crest svg{width:100%;height:100%}
+.vs-mark{align-self:center;position:relative;display:grid;place-items:center;height:120px;aspect-ratio:auto;font:italic 600 69px/1 CasaDisplay,Georgia,serif;color:#ffdda1;text-shadow:0 2px 3px #694620,0 0 24px #dfaa577d}
+.vs-mark strong{font-weight:600;position:relative;z-index:1}
+.vs-mark::before{inset:17%;border:1px solid #e0b46a8f;transform:rotate(45deg);background:#173543b7}
+.vs-mark::after{inset:50% -24%;transform:none;height:1px;background:linear-gradient(90deg,transparent,#efc879,transparent);opacity:.8}
+.vs-mark i{position:absolute;inset:27%;border:1px solid #ba9a6170;transform:rotate(45deg);z-index:0}
+#vsLabel{margin:4px auto 0;font:500 13px CasaDisplay,Georgia,serif;color:#f2d29c;letter-spacing:.07em}
+@media(max-width:700px){
+ main{padding:12px 13px 15px}header{min-height:58px}.brand svg{width:92px;height:33px}.brand div{font-size:14px}.stageintro{margin:9px auto 16px}.stageintro h1{font-size:30px;line-height:1.07}.modes,#step1 .modes{gap:15px}.mode{padding:0 0 8px}.mode-symbol{width:132px;margin-bottom:4px}.mode-code{font-size:34px}.mode b{font-size:14px}.mode small{font-size:10px}.primary{min-width:0;font-size:13px;padding:8px 20px;min-height:44px;letter-spacing:.045em}.back{font-size:12px;padding:8px 13px}.steps{gap:8px;margin:0 auto 3px}.steps button{font-size:9px;min-height:34px;padding:4px 5px}.steps button span{font-size:15px}.classes,#step2 .classes{gap:8px}.class{min-height:155px;padding:0 7px 8px}.class .mark{width:38px;height:38px;left:calc(50% - 19px);top:9px}.class .mark svg{width:23px;height:23px}.class strong{font-size:15px}.class small{font-size:10px}.elements{gap:6px}.element{padding:7px 8px;min-height:40px}.team-label{font-size:8px}.fighter,.team.duo .fighter{min-height:184px;padding:8px}.team.duo .fighter{min-height:132px}.fighter strong,.team.duo .fighter strong{font-size:15px}.fighter small{font-size:10px}.fighter span{font-size:8px;padding:4px 5px}.fighter-crest{width:18px;height:18px;right:6px;top:7px}.versus,#step3 .versus{grid-template-columns:minmax(0,1fr) 37px minmax(0,1fr);gap:7px}.vs-mark{height:48px;font-size:25px}.team.duo{gap:6px}#vsLabel{font-size:11px}.actions{gap:5px}footer{margin:10px auto 3px;min-height:44px}.preview-tag{top:0;font-size:7px}
+}
+@media(max-height:480px) and (min-width:701px){
+ main{padding:7px 25px 5px}header{min-height:43px}.brand svg{width:75px;height:25px}.brand div{font-size:11px}.stageintro{margin:5px auto 8px}.stageintro h1{font-size:29px;margin-bottom:4px}.solar-rule{height:7px}.solar-rule::before{top:3px}.solar-rule::after{width:5px;height:5px;left:calc(50% - 2px);top:0}
+ .modes,#step1 .modes{max-width:640px;gap:67px}.mode{padding:0 8px 6px}.mode-symbol{width:117px;margin-bottom:3px}.mode-code{font-size:28px}.mode b{font-size:15px}.mode small{font-size:9px}.mode-symbol::before{inset:4px}.mode.selected .mode-symbol{box-shadow:inset 0 0 0 5px #d9b66b3c,0 0 15px #e5aa4b66}.mode-check{width:5px;height:5px;right:calc(50% - 2px)}
+ .classes,#step2 .classes{max-width:700px;gap:9px}.class{min-height:135px;padding:0 8px 8px}.class .mark{width:31px;height:31px;left:calc(50% - 15.5px);top:7px}.class .mark svg{width:19px;height:19px}.class strong{font-size:14px}.class small{font-size:9px;line-height:1.2}.class.selected::after{width:7px;height:7px;right:8px;top:8px}#affinities{margin:3px auto 0}.elements{gap:6px;margin-top:2px}.element{min-height:33px;font-size:11px;padding:4px 10px}.element span{width:16px;height:16px}
+ .versus,#step3 .versus{max-width:730px;gap:8px;grid-template-columns:minmax(0,1fr) 74px minmax(0,1fr)}.team{gap:5px}.team.duo{gap:5px}.team-label{font-size:8px;padding:0 0 5px}.fighter,.team.duo .fighter{min-height:147px;padding:7px}.fighter strong,.team.duo .fighter strong{font-size:14px}.fighter small{font-size:9px}.fighter span{font-size:7px;padding:3px 4px;top:6px;left:5px}.fighter-crest{width:18px;height:18px;right:6px;top:5px}.vs-mark{height:74px;font-size:43px}#vsLabel{font-size:10px}
+ footer{margin:6px auto 0;min-height:44px}.primary{min-height:44px;padding:6px 22px;font-size:12px;min-width:0}.back{min-height:44px;padding:6px 13px;font-size:11px}.steps{gap:7px;margin:0 auto 0}.steps button{min-height:23px;padding:2px 5px;font-size:9px}.steps button span{font-size:12px}#disclaimer{font-size:8px;line-height:1.1}.preview-tag{font-size:7px}
+}
+@media(min-width:701px) and (min-height:550px){#step1 .stageintro{margin-top:7vh}#step1 .stage{justify-content:center}}
+.class .card-art{opacity:.72;filter:brightness(1.3) saturate(.82);object-position:50% 36%;transform:scale(1.03)}
+.fighter .card-art{opacity:.83;filter:brightness(1.25) saturate(.85);object-position:50% 35%}
+.class .mark{top:11px;left:10px;width:47px;height:47px;border-radius:50%}.class .mark svg{width:28px;height:28px}
+@media(max-height:480px){.class .mark{top:6px;left:6px;width:27px;height:27px}.class .mark svg{width:17px;height:17px}}
+/* The class mark is the actual choice, not a mannequin preview. Use
+   a symbolic seal as main focal point, with the real temple in the
+   background and low-key actual portrait imagery only for VS. */
+.class .card-art{display:none}
+.class{background:radial-gradient(ellipse at 50% 27%,#6d72557a,#1d3d49e8 68%,#14313cef);justify-content:flex-end;padding-top:0;min-height:clamp(220px,32vh,285px)}
+.class .mark{left:calc(50% - 51px);top:22px;width:102px;height:102px;display:grid;place-items:center;border:1.5px solid #e1b879;background:radial-gradient(circle,#3155618f,#173641d6);box-shadow:inset 0 0 0 6px #eac77923,0 0 18px #eac47d28}
+.class .mark::before{content:'';position:absolute;inset:7px;border:1px solid #dabb7e75;border-radius:50%;pointer-events:none}
+.class .mark::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 0deg,transparent 0deg 28deg,#d5b06c72 29deg 30deg);mask-image:radial-gradient(circle,transparent 67%,#000 67.4%,#000 70%,transparent 70.5%);-webkit-mask-image:radial-gradient(circle,transparent 67%,#000 67.4%,#000 70%,transparent 70.5%)}
+.class .mark svg{width:59px;height:59px;filter:drop-shadow(0 0 6px #eab96f75)}
+.class.selected .mark{border-color:#ffdc91;box-shadow:inset 0 0 0 6px #e2b56b34,0 0 23px #e7b96c50}
+.class[data-klass="elemental"] .mark{color:#bae6ec}.class[data-klass="divine-words"] .mark{color:#fce291}.class[data-klass="necromancy"] .mark{color:#e5c8ef}
+.class strong{font-size:23px}.class small{max-width:185px;margin:auto auto 0;color:#e3d8bb;text-align:center}
+.fighter .card-art{object-position:50% 7%;opacity:.86;filter:brightness(1.05) saturate(.87)}
+.fighter small{line-height:1.3}
+.veil{background:radial-gradient(ellipse at 50% 28%,#102b3510 0%,transparent 47%),linear-gradient(0deg,#0b1c23f6 0%,#10262cdd 25%,#1b33384a 61%,#0d263526 100%)}
+@media(min-width:701px) and (min-height:550px){#step1 .stageintro{margin-top:clamp(6px,1.4vh,16px)}.mode-symbol{width:clamp(164px,16vw,210px)}}
+@media(max-width:700px){.class{min-height:155px}.class .mark{width:60px;height:60px;left:calc(50% - 30px);top:10px}.class .mark svg{width:35px;height:35px}.class strong{font-size:15px}.class small{margin:0 auto;font-size:10px}}
+@media(max-height:480px) and (min-width:701px){.class{min-height:132px}.class .mark{width:56px;height:56px;top:7px;left:calc(50% - 28px)}.class .mark svg{width:32px;height:32px}.class strong{font-size:15px}.class small{font-size:9px;margin:0 auto}}
+.class small{margin:0 auto}
+.class strong{margin-top:auto;position:relative;padding-top:8px}
+.class strong::before{content:'';position:absolute;top:0;height:1px;left:15%;right:15%;background:linear-gradient(90deg,transparent,#e1bd7b,transparent)}
+@media(max-height:480px) and (min-width:701px){.class strong{padding-top:2px}.class strong::before{display:none}}
+.class strong{margin-top:auto;min-height:1.2em}.class small{min-height:2.5em;display:block;line-height:1.25}
+@media(max-height:480px) and (min-width:701px){.class small{min-height:2.4em}}
+
+/* V8: class illustrations restored ONLY on the VS screen, not the
+   creator, gameplay, or background. Original class artwork approved
+   in the prior concept. It depicts an archetype, not the chosen avatar.
+   In narrow cards framing favors hands, weapons and distinctive effects. */
+.fighter .card-art{opacity:1;filter:none;object-position:50% 40%;mask-image:linear-gradient(0deg,transparent 1%,#000 55%);-webkit-mask-image:linear-gradient(0deg,transparent 1%,#000 55%)}
+.fighter[data-klass="combat"] .card-art{object-position:44% 65%}
+.fighter[data-klass="elemental"] .card-art{object-position:69% 31%}
+.fighter[data-klass="divine-words"] .card-art{object-position:65% 31%}
+.fighter[data-klass="necromancy"] .card-art{object-position:65% 54%}
+.team.duo .fighter[data-klass="combat"] .card-art{object-position:49% 65%}
+.team.duo .fighter[data-klass="elemental"] .card-art{object-position:75% 36%}
+.team.duo .fighter[data-klass="divine-words"] .card-art{object-position:69% 38%}
+.team.duo .fighter[data-klass="necromancy"] .card-art{object-position:74% 64%}

@@ -1,0 +1,91 @@
+{
+  "source": "CASABROOKLIN public history, selected original records for the V8 study",
+  "assets": [
+    {
+      "id": "amos-native-resident-20261227",
+      "source": "Original character generated via Ara 3D Gen / MakeHuman; original overcoat, hat and hair recipe; CC0 round glasses from Innerscene. No graphic-novel image imported.",
+      "author": "Ara 3D Gen / MakeHuman; original game garment adaptation; Innerscene (CC0 spectacles)",
+      "license": "CC0-1.0 source meshes and Ara 3D Gen output usage terms; original model adaptation",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sources": [
+        "https://ara3dgen.com/terms/",
+        "https://static.makehumancommunity.org/assets/assetpacks.html",
+        "https://www.innerscene.com/tools/library/3d-parts/round-metal-glasses-0036b297"
+      ],
+      "localPath": "assets/models/amos/amos-resident-compact.glb",
+      "sourceConfig": "assets/models/amos/source-config.json",
+      "credit": "assets/models/amos/CREDITS.txt",
+      "bytes": 3338112,
+      "sha256": "611db613695d8c91f46c66fe44639a182bfa720ca352c617a73ddbbf3166d741",
+      "rigJoints": 69,
+      "runtimeImported": true,
+      "role": "Named resident only; original coat cut retained with approved black/gold field palette."
+    },
+    {
+      "id": "alyssa-native-resident-20261227",
+      "source": "Original character generated via Ara 3D Gen / MakeHuman with original fitted garment and hair recipe. No graphic-novel image imported.",
+      "author": "Ara 3D Gen / MakeHuman; original game garment adaptation",
+      "license": "CC0-1.0 source meshes and Ara 3D Gen output usage terms; original model adaptation",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sources": [
+        "https://ara3dgen.com/terms/",
+        "https://static.makehumancommunity.org/assets/assetpacks.html"
+      ],
+      "localPath": "assets/models/alyssa/alyssa-resident-compact.glb",
+      "sourceConfig": "assets/models/alyssa/source-config.json",
+      "credit": "assets/models/alyssa/CREDITS.txt",
+      "bytes": 4271332,
+      "sha256": "8195cffac4bc002eab0674762e2227e0d4b784a69fe934ebc8d292961220a245",
+      "rigJoints": 69,
+      "runtimeImported": true,
+      "role": "Named resident only; approved fitted black/gold uniform panels generated at runtime."
+    },
+    {
+      "id": "brooklyn-npc-layla-ara",
+      "source": "https://ara3dgen.com/app/#preset=The%20Schoolgirl",
+      "author": "Ara 0.28.0 / MakeHuman CC0 character data",
+      "localPath": "assets/models/house-npcs/layla.glb",
+      "format": "GLB 2",
+      "license": "CC0-1.0",
+      "runtimeImported": true,
+      "version": "The Schoolgirl adapted, 7800 tris, 555064 B",
+      "role": "Layla scoped existing room routine"
+    },
+    {
+      "id": "brooklyn-npc-nour-ara",
+      "source": "https://ara3dgen.com/docs/characters/",
+      "author": "Ara / MakeHuman CC0 character data",
+      "localPath": "assets/models/house-npcs/nour.glb",
+      "format": "GLB 2",
+      "license": "CC0-1.0 for Ara character output",
+      "runtimeImported": true,
+      "version": "The Cool Kid, Ara 0.18.1; 7,799 triangles, 529,336 bytes",
+      "role": "Offline-baked and optimized pilot adolescent; reuses the existing reading pose and room slot."
+    },
+    {
+      "id": "innerscene-cc0-carter-crossbody-bag",
+      "source": "https://www.innerscene.com/tools/library/3d-parts/crossbody-bag-42a4ebf2",
+      "directDownload": "https://files.innerscene.com/library/crossbody-bag-42a4ebf2/14c278501b0655fa74c6/crossbody-bag.glb",
+      "repositoryPath": "assets/models/carter/innerscene-crossbody-bag.glb",
+      "author": "Innerscene (original model)",
+      "version": "GLB 3,687,552 bytes; mobile derivative: innerscene-crossbody-bag-mobile.glb (same meshes, 1024 px textures)",
+      "license": "CC0-1.0",
+      "format": "GLB",
+      "runtimeImported": true,
+      "role": "Compact cognac leather crossbody satchel. The GLB body, flap, stitching and hardware are preserved; only the original dangling shoulder-strap node is hidden. The fitted continuous strap follows Carter's skin-deformed clothing and ends at the two approved GLB rings."
+    },
+    {
+      "id": "great-hall-pbr-surfaces",
+      "path": "assets/textures/{wood-walnut,tile-limestone-beige,marble-white,plaster-smooth-beige}",
+      "role": "local 1K colour/normal/roughness maps to improve walnut, limestone floor, dark marble microrelief and interior plaster",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "ambientcg-tiles139",
+      "source": "https://ambientcg.com/a/Tiles139",
+      "license": "CC0-1.0",
+      "role": "runtime PBR limestone floor color/normal/roughness maps in assets/textures/tile-limestone-beige",
+      "runtimeImported": true
+    }
+  ]
+}

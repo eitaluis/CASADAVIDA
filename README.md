@@ -1,2 +1,2 @@
-# CASADAVIDA
-Casa da Vida — arena de duelos mágicos em desenvolvimento (Three.js).
+# CASA DA VIDA — prévia em desenvolvimento
+Publicação inicial estática da versão visual V8. Sem servidor, sem cadastro, sem compra, sem telemetria. GitHub Pages: raiz index.html redireciona para private-arena-preview/selection.html. Escolha formato, classe, VS e visite arena 3D; atores e barras são representativos, **combate ainda não integrado**. Não é a versão de produção de Casa Brooklyn. Não contém saves nem credenciais. O seletor lê perfis locais do navegador se presentes no armazenamento do mesmo origin, sem transmitir. Os demais eventos de prévia não acionam uma autoridade de combate.
