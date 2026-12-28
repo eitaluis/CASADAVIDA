@@ -22,7 +22,7 @@ import {createStaffGiantKite} from './staff-giant-kite.js';
 import {createWaxGuardian} from './wax-guardian.mjs';
 import {createWaltSkeletons} from './walt-skeletons.mjs';
 import {createHorusHandGlow} from './horus-fist-skin-glow.mjs';
-import {createHorusAvatarMesh} from './horus-avatar.mjs?v=cdv-avatar-c-reveal-a-1';
+import {createHorusAvatarMesh} from './horus-avatar.mjs?v=cdv-thorus-native-1';
 
 const ZONE='first-nome',CAP=140,EXPIRE=14,WARD_HALF=53*Math.PI/180,SCALE=.65;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));

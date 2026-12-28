@@ -1,0 +1,7 @@
+Thorus — Seyquil (Leyde)
+Official source: https://sketchfab.com/3d-models/thorus-fbcbdd7ac10e4763991caf28c2074065
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Official source downloaded: Thorus-Leyde-1k.glb, 4,129,672 bytes, SHA256 378578ab4485e499e0763709d5f2e5fa9d2d5b2c93bfbb9b4ff3db0925d1eed8
+NoAI: respected. Imported and adapted locally via traditional deterministic Blender mesh/rig manipulation; not used for training data, model input or generative AI systems.
+Adaptation: original 8,016-triangle full warrior body with both native heads, clothing, textures, fingers, talons and 96-joint skeleton; retained original geometry. Uniform scale and translation, normalized joint names, non-native game pose retarget; separate original axe omitted in favor of the gameplay-equipped khopesh, source action excluded because the game controls the runtime pose. Transparent golden energy presentation. Retain author, source, license and modification credit when sharing.

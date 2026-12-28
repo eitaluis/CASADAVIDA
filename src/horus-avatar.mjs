@@ -8,7 +8,7 @@ export function createHorusAvatarMesh({THREE,root,hero,onVisualCenter=()=>{},mob
  let bodyNodes=[],aura=null,activeNow=false,projectedWeapon=null,targetBones=new Map();
  pivot.name='Hórus · avatar monumental';pivot.visible=false;root.add(pivot);
  const revealFx=createAvatarMaterialization({THREE,pivot,mobile});
- const poses=new Map(),pairs=[],z=new THREE.Vector3(),rootQ=new THREE.Quaternion(),pivotQ=new THREE.Quaternion();
+ const poses=new Map(),pairs=[],headPairs=[],z=new THREE.Vector3(),rootQ=new THREE.Quaternion(),pivotQ=new THREE.Quaternion();
  const map={Hips:'pelvis',Spine:'spine_01',Spine1:'spine_02',Spine2:'spine_03',Neck:'neck_01',Head:'head',HeadTop_End:'head_leaf'};
  const children={Hips:'Spine',Spine:'Spine1',Spine1:'Spine2',Spine2:'Neck',Neck:'Head',Head:'HeadTop_End'};
  for(const [side,s] of [['Left','l'],['Right','r']]){for(const [a,b,c] of [['Shoulder','clavicle','Arm'],['Arm','upperarm','ForeArm'],['ForeArm','lowerarm','Hand'],['Hand','hand','HandMiddle1'],['UpLeg','thigh','Leg'],['Leg','calf','Foot'],['Foot','foot','ToeBase'],['ToeBase','ball','Toe_End'],['Toe_End','ball_leaf',null]]){map[side+a]=b+'_'+s;if(c)children[side+a]=side+c;}for(const [a,b] of [['Thumb','thumb'],['Index','index'],['Middle','middle'],['Ring','ring'],['Pinky','pinky']])for(let i=1;i<=4;i++){map[side+'Hand'+a+i]=b+'_'+String(i).padStart(2,'0')+(i===4?'_leaf':'')+'_'+s;if(i<4)children[side+'Hand'+a+i]=side+'Hand'+a+(i+1);}}
@@ -24,7 +24,7 @@ export function createHorusAvatarMesh({THREE,root,hero,onVisualCenter=()=>{},mob
    s.fragmentShader='varying float modelHeight; varying vec3 modelVertex; uniform float revealY; uniform float energyTime;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
     float front=1.-smoothstep(revealY-.12,revealY+.15,modelHeight);
     if(front<.006) discard;
-    float seam=${head?'smoothstep(.017,.12,modelVertex.y)':'1.-.81*smoothstep(1.665,1.794,modelVertex.y)'};
+    float seam=1.;
     float rim=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),1.45)*seam*(1.-.34*exp(-pow((modelVertex.y-1.10)/.115,2.)));
     float eye=${head?'exp(-pow((modelVertex.y-.229)/.049,2.)-pow((abs(modelVertex.x)-.111)/.080,2.)-pow((modelVertex.z-.103)/.125,2.))':'0.'};
     float sweep=exp(-pow((modelHeight-revealY)/.16,2.));
@@ -34,8 +34,9 @@ export function createHorusAvatarMesh({THREE,root,hero,onVisualCenter=()=>{},mob
     vec3 amber=vec3(.95,.29,.007);
     vec3 hot=vec3(3.6,1.65,.27);
     vec3 whiteGold=vec3(2.8,2.1,.85);
-    outgoingLight=(amber*(.85+wave*.46)+hot*(rim*1.8+eye*.90+sweep*.85)*flicker+whiteGold*(flow*.23+wave*.15))*${weapon?'2.4':'1.'};
-    diffuseColor.a=(${weapon?'.32':'.13'}+rim*.70+eye*.28+wave*.065+flow*.045)*mix(.11,1.,seam)*front;
+    float detail=clamp(dot(diffuseColor.rgb,vec3(.299,.587,.114))*2.8,.38,1.);
+    outgoingLight=(amber*(.70+detail*.16+wave*.46)+hot*(rim*1.8+eye*.90+sweep*.85)*flicker+whiteGold*(flow*.23+wave*.15))*${weapon?'2.4':'1.'};
+    diffuseColor.a=(${weapon?'.32':'.10'}+rim*.70+eye*.28+wave*.065+flow*.045+detail*.06)*mix(.11,1.,seam)*front;
     #include <opaque_fragment>
    `);
    revealFx.decorate(s);
@@ -79,30 +80,43 @@ export function createHorusAvatarMesh({THREE,root,hero,onVisualCenter=()=>{},mob
     return loader.parseAsync(await response.arrayBuffer(),new URL('./',url).href);
   };
   const spriteURL=new URL('../assets/models/horus/vfx/kenney-spark-07.png',import.meta.url).href;
-  loading=Promise.all([read('horus-characterzone-c-thorus-claws.glb'),read('horus-mint-falcao-head.glb'),new THREE.TextureLoader().loadAsync(spriteURL)]).then(([b,h,sparkMap])=>{
+  loading=Promise.all([read('horus-thorus-native.glb'),new THREE.TextureLoader().loadAsync(spriteURL)]).then(([b,sparkMap])=>{
    sparkMap.generateMipmaps=false;sparkMap.minFilter=THREE.LinearFilter;sparkMap.magFilter=THREE.LinearFilter;
-   const B=b.scene,H=h.scene;
-   pivot.add(B,H);pivot.updateWorldMatrix(true,true);
-   const head=B.getObjectByName('Head');
-   if(!head)throw Error('Rig sem osso da cabeça.');
-   const rest=pivot.worldToLocal(head.getWorldPosition(new THREE.Vector3()));
-   H.position.set(rest.x,1.645,rest.z-.007);H.rotation.x=-.23;H.updateWorldMatrix(true,true);head.attach(H);
+   const B=b.scene;
+   pivot.add(B);pivot.updateWorldMatrix(true,true);
+   if(!B.getObjectByName('Head'))throw Error('Rig sem osso da cabeça.');
    B.updateWorldMatrix(true,true);pivot.getWorldQuaternion(pivotQ);
-   const target=targetBones;B.traverse(n=>{if(n.isBone)target.set(n.name,n);});feet=['LeftToe_End','RightToe_End','LeftToeBase','RightToeBase'].map(n=>target.get(n)).filter(Boolean);bodyNodes=['Hips','Spine1','Spine2'].map(n=>target.get(n)).filter(Boolean);
+   const target=targetBones;B.traverse(n=>{if(n.isBone)target.set(n.name,n);});
+   // Both native heads are part of the authored model. Retarget their
+   // independent neck/head rests as small local deltas from the same mage
+   // gesture, preserving the original asymmetric head positions and axes.
+   root.getWorldQuaternion(rootQ);const invRoot=rootQ.clone().invert(),invPivot=pivotQ.clone().invert();
+   for(const [name,srcName] of [['Neck','neck_01'],['Head','head'],['Neck_thot','neck_01'],['Head_thot','head']]){
+     const bone=target.get(name),src=poses.get(srcName);if(!bone||!src)continue;
+     const a=invRoot.clone().multiply(src.parent.getWorldQuaternion(new THREE.Quaternion()));
+     const b=invPivot.clone().multiply(bone.parent.getWorldQuaternion(new THREE.Quaternion()));
+     headPairs.push({bone,src,rest:bone.quaternion.clone(),srcRest:src.quaternion.clone().invert(),basis:b.invert().multiply(a)});
+   }
+   feet=['LeftToe_End','RightToe_End','LeftToeBase','RightToeBase'].map(n=>target.get(n)).filter(Boolean);bodyNodes=['Hips','Spine1','Spine2'].map(n=>target.get(n)).filter(Boolean);
    // Rest-pose direction mapping between independently authored skeletons.
    // Scale/roll is preserved on the Ara mesh, but desired limb directions
    // are driven by live Tripo joint positions. This avoids A-pose/T-pose mismatch.
    B.traverse(n=>{
-    if(n.isBone&&map[n.name]&&poses.has(map[n.name])){
-      const childName=children[n.name],child=target.get(childName),src=poses.get(map[n.name]),srcChild=poses.get(map[childName]);
+    if(n.isBone&&map[n.name]&&poses.has(map[n.name])&&n.name!=='Neck'&&n.name!=='Head'){
+      const childName=children[n.name],child=target.get(childName)??(n.name.endsWith('ToeBase')?target.get([...target.keys()].find(k=>k.startsWith(n.name.replace('ToeBase','feetthumb1_')))):null),src=poses.get(map[n.name]),srcChild=poses.get(map[childName]);
       if(child&&srcChild){
        const a=pivot.worldToLocal(n.getWorldPosition(new THREE.Vector3())),b=pivot.worldToLocal(child.getWorldPosition(new THREE.Vector3()));
        const dir=b.sub(a);if(dir.lengthSq()>1e-7)pairs.push({bone:n,child,src,srcChild,restDir:dir.normalize(),restQuat:pivotQ.clone().invert().multiply(n.getWorldQuaternion(new THREE.Quaternion()))});
       }
     }
-      if(n.isMesh){n.material=n.userData.horusHead?materials[1]:materials[0];n.frustumCulled=false;n.renderOrder=5;
-      // New CharacterZone athlete mesh is used in its original fitted
-      // shape (integrated skirt + native anatomical skeleton, no inflated morph).
+      if(n.isMesh){
+      const native=n.material;const mat=materials[0];
+      // Retain native garment/armor UV relief as detail within the golden
+      // projection; the original colors never tint the spirit.
+      mat.map=native.map;mat.normalMap=native.normalMap;mat.normalScale.set(.3,.3);mat.needsUpdate=true;n.material=mat;native.dispose();
+      n.frustumCulled=false;n.renderOrder=5;
+      // Full native Thorus is retained, complete with original heads,
+      // armor, skirt, hands, feet and joints.
       if(n.isSkinnedMesh){
         n.geometry.computeBoundingBox();
         // Contact uses the actual claw surface vertices, not the old
@@ -117,15 +131,15 @@ export function createHorusAvatarMesh({THREE,root,hero,onVisualCenter=()=>{},mob
         if(ids.length)footSurface.push({mesh:n,ids});
       }
     }});
-   H.traverse(n=>{if(n.isMesh){n.material=materials[1];n.frustumCulled=false;n.renderOrder=6;}});
+
    if(pairs.length<20)throw Error('Mapeamento de avatar insuficiente: '+pairs.length);
    // Only body and head are sampled; the conditional projected khopesh is created after binding.
-   const revealMeshes=[];B.traverse(n=>{if(n.isMesh)revealMeshes.push(n);});H.traverse(n=>{if(n.isMesh&&!revealMeshes.includes(n))revealMeshes.push(n);});
+   const revealMeshes=[];B.traverse(n=>{if(n.isMesh)revealMeshes.push(n);});
    revealFx.bind(revealMeshes,sparkMap);buildAura(sparkMap);
-   projectedWeapon=createAvatarProjectedKhopesh(THREE,{pivot,resolveBone:n=>target.get(n),material:materials[2],gripProfile:'avian-claw'});
+   projectedWeapon=createAvatarProjectedKhopesh(THREE,{pivot,resolveBone:n=>target.get(n),material:materials[2],gripProfile:'humanoid'});
    return projectedWeapon.ensureReady().then(()=>{ready=true;return true;});
   }).catch(e=>{
-   request.abort();pairs.length=0;pivot.clear();error=e.message;console.warn('Hórus:',error);
+   request.abort();pairs.length=0;headPairs.length=0;pivot.clear();error=e.message;console.warn('Hórus:',error);
    return false;
   }).finally(()=>{clearTimeout(timer);loading=null;});
   return loading;
@@ -136,7 +150,7 @@ export function createHorusAvatarMesh({THREE,root,hero,onVisualCenter=()=>{},mob
  }
  return {ensureReady,get ready(){return ready},get center(){return activeNow?center.clone():null;},get visualOffset(){return visualOffset.clone();},get weaponTip(){return projectedWeapon?.getTip()??null},get weaponHilt(){return projectedWeapon?.getHilt()??null},get weaponReady(){return !!projectedWeapon?.ready},
  worldSocket(name,offset=null){const bone=targetBones.get(name);return bone?(offset?bone.localToWorld(offset.clone()):bone.getWorldPosition(new THREE.Vector3())):null;},
- get diagnostic(){return {ready,error,height,width,matched:pairs.length,sourceBones:poses.size,footY,footContactVertices:footSurface.reduce((n,f)=>n+f.ids.length,0),active:activeNow,visualOffset:visualOffset.toArray(),center:activeNow?center.toArray():null,auraMotes:aura?.count??0,materialization:revealFx.status(),visualVisible:pivot.visible,weaponReady:!!projectedWeapon?.ready,weaponVisible:!!projectedWeapon?.visible,weaponTip:projectedWeapon?.getTip()?.toArray()??null,weaponHilt:projectedWeapon?.getHilt()?.toArray()??null}},update({active,size,reveal,dt=1/60,weapon='none',immediate=false}){
+ get diagnostic(){return {ready,error,height,width,matched:pairs.length,headMatched:headPairs.length,sourceBones:poses.size,footY,footContactVertices:footSurface.reduce((n,f)=>n+f.ids.length,0),active:activeNow,visualOffset:visualOffset.toArray(),center:activeNow?center.toArray():null,auraMotes:aura?.count??0,materialization:revealFx.status(),visualVisible:pivot.visible,weaponReady:!!projectedWeapon?.ready,weaponVisible:!!projectedWeapon?.visible,weaponTip:projectedWeapon?.getTip()?.toArray()??null,weaponHilt:projectedWeapon?.getHilt()?.toArray()??null}},update({active,size,reveal,dt=1/60,weapon='none',immediate=false}){
    if(!ready)return;
    clock.value+=Math.max(0,Math.min(.1,dt));
    height=Math.max(MIN_ACTIVE_HEIGHT,Number(size)||MIN_ACTIVE_HEIGHT);width=height*.48;
@@ -159,6 +173,13 @@ export function createHorusAvatarMesh({THREE,root,hero,onVisualCenter=()=>{},mob
     p.bone.quaternion.copy(parentLocal.invert().multiply(desired));
     p.bone.updateWorldMatrix(true,false);
    }
+   for(const h of headPairs){
+      const delta=h.src.quaternion.clone().multiply(h.srcRest);
+      const angle=2*Math.acos(THREE.MathUtils.clamp(Math.abs(delta.w),0,1));
+      if(angle>.36)delta.slerp(new THREE.Quaternion(),1-.36/angle);
+      h.bone.quaternion.copy(h.basis.clone().multiply(delta).multiply(h.basis.clone().invert()).multiply(h.rest));
+      h.bone.updateWorldMatrix(true,false);
+   }
    root.getWorldPosition(z);
    if(footSurface.length){
       // SkinnedMesh.updateMatrixWorld refreshes bindMatrixInverse after scale
@@ -177,7 +198,7 @@ export function createHorusAvatarMesh({THREE,root,hero,onVisualCenter=()=>{},mob
     center.set(0,0,0).addScaledVector(bodyNodes[0].getWorldPosition(new THREE.Vector3()),.08).addScaledVector(bodyNodes[1].getWorldPosition(new THREE.Vector3()),.45).addScaledVector(bodyNodes[2].getWorldPosition(new THREE.Vector3()),.47);
     // The energetic thorax has a slightly forward and higher interior
     // centroid than the joint chain; center there rather than on the spine.
-    center.add(new THREE.Vector3(0,.16,0).applyQuaternion(rootQ));
+    center.add(new THREE.Vector3(0,.13,.07).applyQuaternion(rootQ));
     const hips=poses.get('pelvis'),spine=poses.get('spine_03');
     if(hips&&spine){
       const heroCenter=hips.getWorldPosition(new THREE.Vector3()).lerp(spine.getWorldPosition(new THREE.Vector3()),.58);
@@ -190,7 +211,7 @@ export function createHorusAvatarMesh({THREE,root,hero,onVisualCenter=()=>{},mob
       onVisualCenter({active:true,center:center.clone(),offset:visualOffset.clone()});
     }
    }
- },dispose(){resetVisual();revealFx.dispose();projectedWeapon?.dispose();root.remove(pivot);pivot.traverse(n=>{if(n.isMesh||n.isPoints){n.geometry?.dispose();if(materials.includes(n.material))return;n.material?.dispose();}});materials.forEach(m=>m.dispose());aura?.sparkMap?.dispose();}};
+ },dispose(){resetVisual();revealFx.dispose();projectedWeapon?.dispose();root.remove(pivot);pivot.traverse(n=>{if(n.isMesh||n.isPoints){n.geometry?.dispose();if(materials.includes(n.material))return;n.material?.dispose();}});materials[0].map?.dispose();materials[0].normalMap?.dispose();materials.forEach(m=>m.dispose());aura?.sparkMap?.dispose();}};
 }
 const hallLevels=[16.875,20.625,24.375];
 export function horusCeiling(zone,x,y,z,platforms=[]){
