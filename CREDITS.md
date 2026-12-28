@@ -30,3 +30,5 @@ Detalhes e hashes de arquivos em ASSET-CREDITS.json. Consulte também os avisos 
 
 - Proporções do mago humano: malha Tripo original já creditada, ajuste geométrico determinístico local em mãos e pés de ambos os LODs; rig, skin, clips CC0, materiais e texturas originais preservados. Sem nova fonte externa.
 - Relâmpago (duas palmas): derivação própria dos clipes nativos CC0 `Cast_Enter`, `Cast` e `Cast_Exit` já incluídos no mago, espelhamento anatômico do gesto de lançar. Reação elétrica: movimento aditivo curto derivado do `Hit` nativo CC0; shader próprio de inversão suave limitada à malha do mago atingido. Sem novos assets externos nem alterações ao dano ou à janela de ação.
+
+- Reação corporal leve aprovada C (bloqueio e lançamento de projéteis): Quaternius, [Hit knockback](https://kinemiq.app/animations/hit-knockback/), CC0; apenas deltas de tronco/cabeça retargetados do banco já incluído, sem mudar movimento real ou tempo de ação. Fonte e licença em licenses/WARD-CAST-RECOIL-CC0.md.

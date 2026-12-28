@@ -58,16 +58,16 @@ void main(){
  gl_FragColor=vec4(c,clamp(a*shape*fade,0.,.88));
  #include <colorspace_fragment>
 }`;
-function geometry(T){
+function geometry(T,circleRadius=null){
  const geo=new T.PlaneGeometry(WIDTH,HEIGHT,30,30),p=geo.attributes.position;
- for(let i=0;i<p.count;i++){const x=p.getX(i)/(WIDTH*.5),y=p.getY(i)/(HEIGHT*.5);p.setZ(i,RADIUS+.075-.22*x*x-.084*y*y);}
+ for(let i=0;i<p.count;i++){const x=p.getX(i)/(WIDTH*.5),y=p.getY(i)/(HEIGHT*.5);p.setZ(i,circleRadius?Math.sqrt(Math.max(.001,circleRadius*circleRadius-p.getX(i)*p.getX(i)))-circleRadius+.018:RADIUS+.075-.22*x*x-.084*y*y);}
  p.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();return geo;
 }
-export function createLocalizedContactWard({THREE:T,parent,halfAngle}){
+export function createLocalizedContactWard({THREE:T,parent,halfAngle,worldSpace=false,circleRadius=null,maxHits=MAX_HITS}){
  const resource=loadTexture(T);
- const root=new T.Group();root.name='N’DAH · onda de vidro localizada';root.visible=false;parent.add(root);
- const geo=geometry(T),pool=[];
- for(let i=0;i<MAX_HITS;i++){
+ const root=new T.Group();root.name=worldSpace?'Círculos · onda de vidro localizada':'N’DAH · onda de vidro localizada';root.visible=false;parent.add(root);
+ const geo=geometry(T,worldSpace?circleRadius:null),pool=[];
+ for(let i=0;i<Math.max(1,Math.min(8,maxHits));i++){
   const u={atlas:{value:resource.tex},tint:{value:new T.Color(spec.tint)},contact:{value:new T.Vector2()},age:{value:spec.life},life:{value:spec.life},frame:{value:0},grid:{value:new T.Vector2(spec.cols,spec.rows)},atlasReady:{value:0}};
   const mat=new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,uniforms:u,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false});
   const mesh=new T.Mesh(geo,mat);mesh.name='N’DAH contact '+i;mesh.visible=false;mesh.renderOrder=8+i;root.add(mesh);pool.push({mesh,u,time:-Infinity});
@@ -85,11 +85,15 @@ export function createLocalizedContactWard({THREE:T,parent,halfAngle}){
     try{if(renderer.compileAsync)await renderer.compileAsync(stage,camera);else renderer.compile?.(stage,camera);resource.gpuWarm=true;return true;}finally{stage.remove(mesh);}
    })().catch(()=>false);return resource.warm;
   },impact(angle,height=0,clock=t){
-   t=Math.max(t,clock);const p=pool.reduce((a,b)=>a.time<b.time?a:b);p.time=t;serial++;p.u.contact.value.set(...frontWardContactUV(angle,height,halfAngle,1));paint();
-  },step({yaw,position,dt=0,clock}={}){if(Number.isFinite(clock))t=clock;else t+=Math.max(0,Math.min(dt,.12));if(position){root.position.copy(position);root.position.y+=1.12;}if(Number.isFinite(yaw))root.rotation.y=yaw;paint();},
+   if(worldSpace)return false;t=Math.max(t,clock);const p=pool.reduce((a,b)=>a.time<b.time?a:b);p.time=t;serial++;p.u.contact.value.set(...frontWardContactUV(angle,height,halfAngle,1));paint();
+  },impactWorld({point,normal,clock=t}={}){
+   if(!worldSpace||!point||!normal||!Number.isFinite(clock))return false;
+   t=Math.max(t,clock);const p=pool.reduce((a,b)=>a.time<b.time?a:b);p.time=t;serial++;p.u.contact.value.set(0,0);
+   p.mesh.position.copy(point);p.mesh.rotation.y=Math.atan2(normal.x,normal.z);paint();return true;
+  },step({yaw,position,dt=0,clock}={}){if(Number.isFinite(clock))t=clock;else t+=Math.max(0,Math.min(dt,.12));if(!worldSpace){if(position){root.position.copy(position);root.position.y+=1.12;}if(Number.isFinite(yaw))root.rotation.y=yaw;}paint();},
   // No persistent visualization on cast. Only real blocked contacts call impact().
   hide(){for(const p of pool)p.time=-Infinity;root.visible=false;paint();},
   dispose(){root.removeFromParent();geo.dispose();for(const p of pool)p.mesh.material.dispose();releaseTexture(T);},
-  inspect(){return {style:'glass',atlasLoaded:resource.loaded,gpuWarm:resource.gpuWarm,contacts:serial,visible:root.visible,patches:pool.filter(p=>p.mesh.visible).map(p=>({age:t-p.time,contact:p.u.contact.value.toArray(),frame:p.u.frame.value}))}}
+  inspect(){return {style:'glass',worldSpace,atlasLoaded:resource.loaded,gpuWarm:resource.gpuWarm,contacts:serial,visible:root.visible,patches:pool.filter(p=>p.mesh.visible).map(p=>({age:t-p.time,contact:p.u.contact.value.toArray(),frame:p.u.frame.value,position:p.mesh.getWorldPosition(new T.Vector3()).toArray(),yaw:p.mesh.rotation.y}))}}
  };
 }

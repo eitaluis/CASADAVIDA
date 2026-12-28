@@ -118,12 +118,12 @@ export function createUnityAmaxVfx({T,root,camera,touch=false,textures,loader,gl
   if(!origin||!end)return;const a=state(key);allhide(a);Object.assign(a,{phase:'flight',age:0,zone,start:origin.clone(),end:end.clone(),wardContact,duration:Math.max(.10,duration??.5)});
   a.group.visible=true;
  }
- function resolve(key,outcome,point,zone,surfaceNormal=null){
+ function resolve(key,outcome,point,zone,surfaceNormal=null,localizedWard=false){
   const a=state(key),kind=amaxImpactKind(outcome);
   const wasFlight=a.phase==='flight';a.hitPoint.copy(point??a.end??a.start??a.hitPoint);
   if(kind==='none'&&!wasFlight){clear(a);return;}
   if(kind==='ward'){if(surfaceNormal)a.normal.copy(surfaceNormal);else if(a.start)a.normal.copy(a.start).sub(a.hitPoint);a.normal.y=0;if(a.normal.lengthSq()<.001)a.normal.set(0,0,1);a.normal.normalize();}
-  a.phase=kind==='none'?'miss':kind;a.age=0;a.zone=zone;a.group.visible=true;
+  a.phase=kind==='none'?'miss':kind;a.localizedWard=!!localizedWard;a.age=0;a.zone=zone;a.group.visible=true;
  }
  function cancel(key,forget=false){
   const a=records.get(key);if(!a)return;clear(a);
@@ -158,7 +158,7 @@ export function createUnityAmaxVfx({T,root,camera,touch=false,textures,loader,gl
     if(fade<=0){clear(a);continue;}
     dir.subVectors(a.end,a.start).normalize();
     p.copy(a.start).lerp(a.end,u);
-    if(!missed){const ward=a.wardContact?.();if(ward){const along=q.copy(ward).sub(a.start).dot(dir)-.09;const distance=a.start.distanceTo(p);if(along>.06&&distance>along)p.copy(a.start).addScaledVector(dir,along);}}
+    if(!missed){const ward=a.wardContact?.();if(ward){const along=q.copy(ward).sub(a.start).dot(dir)-.09;const distance=a.start.distanceTo(a.end);if(along>.06&&along<distance)p.copy(a.start).addScaledVector(dir,along*u);}}
     if(missed)p.addScaledVector(dir,a.age*3.4);
     const frame=(a.age*30)%64,radius=.36;
     compactBody(a,p,radius,fade,a.age);
@@ -196,7 +196,7 @@ export function createUnityAmaxVfx({T,root,camera,touch=false,textures,loader,gl
     // Offset a few centimetres out of the shield so the fire never appears on its protected side.
     p.copy(contact).addScaledVector(n,.035);
     a.ward.position.copy(p);a.ward.scale.set(3.75,3.75,1);
-    a.ward.quaternion.setFromUnitVectors(forward,n);a.ward.material.uniforms.progress.value=u;a.ward.visible=true;
+    a.ward.quaternion.setFromUnitVectors(forward,n);a.ward.material.uniforms.progress.value=u;a.ward.visible=!a.localizedWard;
     if(u<.74){
       book(a.surfaceFire,'explosion',u/.74*25,p,.78+1.16*u,1-cap((u-.36)/.38));
       a.surfaceFire.quaternion.setFromUnitVectors(forward,n);

@@ -509,6 +509,14 @@
       "credit": "assets/models/casadavida-mage/LICENSE-CC0.MD",
       "bytes": 2921,
       "sha256": "7581c9cc512a406cbd22a5da4962786520c34d72152fea008f95bd879b67d677"
+    },
+    {
+      "id": "ward-recoil-c",
+      "path": "src/ward-recoil-samples.mjs",
+      "source": "https://kinemiq.app/animations/hit-knockback/",
+      "license": "CC0-1.0",
+      "credit": "Quaternius Universal Animation Library; existing authorized game-bank clip hit_knockback; C-only upper-body additive retarget, no donor mesh.",
+      "sha256": "11764d0b4516be244e43e40dc58b162a0b3c0d4efc10dcdd7ee983decfa19e8d"
     }
   ]
 }
