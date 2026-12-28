@@ -113,6 +113,21 @@
       "bytes": 725352
     },
     {
+      "id": "horus-mint-falcao-head",
+      "source": "https://mint.gg/pt/modelos-3d-gratis/falcao",
+      "author": "Mint Modeler",
+      "format": "GLB 2",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "runtimeImported": true,
+      "version": "Approved C: 3,256 triangles; no skin/texture/clip; 67,820 B",
+      "role": "Cabeça adaptada para o avatar projetado.",
+      "dimensions": "Malha recortada: 0.287 × 0.342 × 0.429 m (X/Y/Z) antes da montagem no avatar.",
+      "sha256": "97535a27f88dd650962651c286c98a4cf5a161886150b55056ef413cadf36068",
+      "path": "assets/models/horus/horus-mint-falcao-head.glb",
+      "bytes": 67820
+    },
+    {
       "id": "vinish-carter-rune-staff",
       "source": "https://vinish.dev/free-3d-models/wands-and-staffs",
       "author": "vinish.dev",
@@ -355,20 +370,25 @@
       "credit": "assets/models/horus/vfx/LICENSE-KENNEY-PARTICLE-PACK.txt"
     },
     {
-      "id": "horus-thorus-full-native",
-      "source": "https://sketchfab.com/3d-models/thorus-fbcbdd7ac10e4763991caf28c2074065",
-      "author": "Seyquil (Leyde)",
-      "license": "CC BY 4.0; NoAI",
+      "id": "horus-characterzone-thorus-claw-graft",
+      "source": "CharacterZone Male base muscular anatomy and Leyde Thorus (only original left claw hand and talon foot mirrored, source geometry adapted locally in deterministic Blender), Mesh2Motion CC0 fitted skeleton",
+      "author": "CharacterZone; Leyde; Mesh2Motion; local deterministic adaptation",
+      "license": "CC BY 4.0 (both meshes); CC0 rig; NoAI donor restrictions retained",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "credit": "licenses/thorus-leyde-full-CC-BY-4.0.txt",
-      "bytes": 2212420,
-      "sha256": "0e471305263195dfc52f35c77480a57c6c24203a85d0a84b7c79b4fa1749b44c",
-      "sourceSha256": "378578ab4485e499e0763709d5f2e5fa9d2d5b2c93bfbb9b4ff3db0925d1eed8",
-      "rigJoints": 96,
-      "triangles": 8016,
+      "sources": [
+        "https://sketchfab.com/3d-models/male-base-muscular-anatomy-0954aa04666d45aab9633009318f7b66",
+        "https://sketchfab.com/3d-models/thorus-fbcbdd7ac10e4763991caf28c2074065",
+        "https://mesh2motion.org/"
+      ],
+      "credit": "licenses/thorus-leyde-claws-CC-BY-4.0.txt",
+      "additionalCredit": "licenses/characterzone-avatar-CC-BY-4.0.txt",
+      "bytes": 1043708,
+      "sha256": "61ab351cfb54227808f7562a420fe2a3e01c3db3fe2fcb95598d4008841021d5",
+      "rigJoints": 66,
+      "triangles": 31506,
       "runtimeImported": true,
-      "role": "Full native warrior geometry, two original heads, original vestments, original textures and native rig. Normalized scale and bone names locally; original axe excluded in favor of separate conditional khopesh. Native body driven by existing game animations, transparent gold energy shader. No AI processing. Original albedo and normal retained; unused AO/emission/metallic maps omitted from runtime GLB.",
-      "path": "assets/models/horus/horus-thorus-native.glb"
+      "role": "Avatar C with integrated skirt and original Thorus claws; no donor torso/head/weapon/animation/textures. Single watertight weighted mesh.",
+      "path": "assets/models/horus/horus-characterzone-c-thorus-claws.glb"
     }
   ]
 }

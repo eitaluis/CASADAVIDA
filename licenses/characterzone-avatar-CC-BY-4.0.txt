@@ -1,0 +1,11 @@
+Male base muscular anatomy — CharacterZone
+Source: https://sketchfab.com/3d-models/male-base-muscular-anatomy-0954aa04666d45aab9633009318f7b66
+Author profile: https://sketchfab.com/CharacterZone
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Official Sketchfab metadata verified downloadable, 37,648 reported triangles; official authenticated GLB original 1K downloaded by owner-authorized workflow.
+Adaptations for Casa da Vida avatar: normalized source shape, original human head and eyes removed, integrated Egyptian energy kilt unioned into body, mesh remeshed/optimized, rigged to fitted CC0 Mesh2Motion humanoid skeleton, and rendered using original project golden energy shader. No external texture used for body. Keep credit and license notice in any redistribution.
+Mesh2Motion human skeleton / Backflip / Attack_Ground_Pound / Two_Handed_Overhead_Slam:
+https://mesh2motion.org — CC0 1.0 (art assets, rigs and animations).
+Motion retargeted to Tripo male body and second jump native segment retimed, ballistic pelvis lift stripped to utilize shared physics. 
+Vinish Khopesh asset and Kenney Spark sprite retain separate notices.

@@ -1,0 +1,7 @@
+Thorus — Leyde
+Official source: https://sketchfab.com/3d-models/thorus-fbcbdd7ac10e4763991caf28c2074065
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Official original file: Thorus-Leyde-1k.glb, 4,129,672 bytes SHA256 378578ab4485e499e0763709d5f2e5fa9d2d5b2c93bfbb9b4ff3db0925d1eed8
+NoAI: this source is not used as training data, AI model input, or in any generative AI system. Local deterministic Blender mesh operations only.
+Adaptation: original Thorus free left claw hand mirrored to both hands (three digits), original left avian talon foot mirrored to both feet; only geometry distal to C wrists/ankles, fitted to the existing CharacterZone C rig, unioned into a single watertight mesh with normalized skin weights. Original donor torso, heads, upper limbs, legs, outfit, weapon, animation and textures are not used. CharacterZone body retained and separately credited. No source file may be republished without this credit.
