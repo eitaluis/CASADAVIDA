@@ -1,17 +1,29 @@
 // Original courtyard: a Luxor-inspired courtyard, not a reconstruction
 // of the graphic novel. Uses native geometry/materials, no imported imagery.
 import {createStaticArenaVisibility} from "./arena-visibility.mjs?v=cdv-visibility-20261228-1";
+export const DUEL_RING_RADIUS=5.6;
+export const DUEL_RING_PROTECTION_RADIUS=DUEL_RING_RADIUS+.08;
 export const FIRST_NOME=Object.freeze({
   center:Object.freeze([-26.05,16.875,0.10]),width:60,length:70,
   playBounds:Object.freeze([-48.05,-4.05,-26,26]),
   rings:Object.freeze({
-    carter:Object.freeze({center:Object.freeze({x:-26.05,y:16.875,z:5.10}),radius:1.4}),
-    npc:Object.freeze({center:Object.freeze({x:-26.05,y:16.875,z:-4.90}),radius:1.4})
+    carter:Object.freeze({center:Object.freeze({x:-26.05,y:16.875,z:6.35}),radius:DUEL_RING_RADIUS}),
+    npc:Object.freeze({center:Object.freeze({x:-26.05,y:16.875,z:-6.15}),radius:DUEL_RING_RADIUS})
   })
 });
+export function duelStages(mode){
+ const [p,r]=Object.values(FIRST_NOME.rings);
+ if(mode!=='2v2')return [p,r];
+ // Four independent circles: 12.4 × 12.5 metres center-to-center,
+ // separated by at least 1.0m beyond the 11.2m diameter.
+ return [{...p,center:{...p.center,x:p.center.x-6.2}},
+         {...r,center:{...r.center,x:r.center.x-6.2}},
+         {...p,center:{...p.center,x:p.center.x+6.2}},
+         {...r,center:{...r.center,x:r.center.x+6.2}}];
+}
 export function firstNomeContains(p,r=0){const [l,h,b,t]=FIRST_NOME.playBounds;return Number.isFinite(p?.x)&&Number.isFinite(p?.z)&&p.x-r>l&&p.x+r<h&&p.z-r>b&&p.z+r<t;}
 export function buildFirstNomeArena(T,{root,colliders=[],groundSurfaces=[],walkablePlatforms=[],stoneMap=null,floorMap=null,optimize=true}={}){
-  const G=new T.Group();G.name='Primeiro Nomo — pátio de duelo (estudo privado)';root.add(G);
+  const G=new T.Group();G.name='Primeiro Nomo — pátio de duelo';root.add(G);
   const [cx,fy,cz]=FIRST_NOME.center;
   const material=(c,roughness=.92,metalness=0)=>new T.MeshStandardMaterial({color:c,roughness,metalness});
   const sand=material(0xe5caa7),edge=material(0xc9ad8c),bright=material(0xecd5b1),old=material(0xb69b7d);const dressedStone=material(0xe3cba9);if(stoneMap)dressedStone.map=stoneMap;

@@ -1,9 +1,9 @@
 
 import * as T from 'three';
-import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261228-4';
-import {buildFirstNomeArena,FIRST_NOME} from '../src/first-nome-arena.mjs?v=cdv-visibility-20261228-1';
-import {mountHudLive} from './hud-live.mjs?v=cdv-combat-1';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261228-4';
+import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261228-5';
+import {buildFirstNomeArena,FIRST_NOME,duelStages} from '../src/first-nome-arena.mjs?v=cdv-unified-20261228-5';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261228-5';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261228-5';
 export async function bootArena({match,loading}){
 const visualMatch=match;
 loading.begin('renderer');const scene=new T.Scene();scene.background=new T.Color(0x9ec7d4);scene.fog=new T.Fog(0xddd5bd,45,115);
@@ -20,9 +20,9 @@ const stoneMap=await loading.run('stone',()=>mutedTexture('../assets/textures/ha
 const floorMap=await loading.run('floor',()=>mutedTexture('../assets/textures/tile-limestone-beige/color.webp',.22,1));
 const optimize=true;
 loading.begin('arena');const colliders=[];const arena=buildFirstNomeArena(T,{root,stoneMap,floorMap,optimize,colliders});loading.mark('arena');
-const stages=Object.values(FIRST_NOME.rings);if(visualMatch.mode==='2v2'){stages.push({center:{...stages[0].center,x:stages[0].center.x+3.0,z:stages[0].center.z-2.6},radius:1.4},{center:{...stages[1].center,x:stages[1].center.x+4},radius:1.4});}
-const rings=[];for(const [i,r] of stages.entries()){const mat=new T.MeshBasicMaterial({color:i%2?0xe5b75c:0x7cdacd,transparent:true,opacity:.91});const ring=new T.Mesh(new T.RingGeometry(r.radius-.035,r.radius+.035,80),mat);ring.rotation.x=-Math.PI/2;ring.position.set(r.center.x,r.center.y+.035,r.center.z);scene.add(ring);rings.push(ring);}
-let mage;try{const ids=['player','rival1',...(visualMatch.mode==='2v2'?['ally','rival2']:[])];for(const id of ids)loading.begin('actor:'+id);mage=await createMageActors(T,{scene,stages,match:visualMatch,onProgress:e=>{if(e.phase==='mage-download'&&e.total)for(const id of ids)loading.progress('actor:'+id,e.loaded/e.total*.92);}});for(const id of ids)loading.mark('actor:'+id);}catch(error){throw error;}
+const stages=duelStages(visualMatch.mode);
+const rings=[];for(const [i,r] of stages.entries()){const mat=new T.MeshBasicMaterial({color:0xf8f7ed,transparent:true,opacity:.91});const ring=new T.Mesh(new T.RingGeometry(r.radius-.035,r.radius+.035,80),mat);ring.rotation.x=-Math.PI/2;ring.position.set(r.center.x,r.center.y+.035,r.center.z);scene.add(ring);rings.push(ring);}
+let mage;try{const ids=['player','rival1',...(visualMatch.mode==='2v2'?['ally','rival2']:[])];for(const id of ids)loading.begin('actor:'+id);mage=await createMageActors(T,{scene,stages,match:visualMatch,playBounds:FIRST_NOME.playBounds,colliders,onProgress:e=>{if(e.phase==='mage-download'&&e.total)for(const id of ids)loading.progress('actor:'+id,e.loaded/e.total*.92);}});for(const id of ids)loading.mark('actor:'+id);}catch(error){throw error;}
 const camera=new T.PerspectiveCamera(innerWidth<innerHeight?72:53,innerWidth/innerHeight,.12,150);
 const lightV=new T.Vector3(),lightTargetV=new T.Vector3();let hudStudy=null,runtime=null,shadowFrame=0;
 const movement=createMovementPreview(T,{mage,camera,playBounds:FIRST_NOME.playBounds,colliders,onJump:()=>hudStudy?.refresh()});
@@ -43,7 +43,7 @@ function frame({dt=0,snap=true,advanceActors=true}={}){
  const p=portrait?[-24.55,18.90,9.85]:isDuo?[-24.6,18.75,8.80]:[-24.70,18.65,8.40];
  const t=portrait?[-25.7,18.4,-12]:isDuo?[-24.7,innerHeight<=480?17.95:18.25,-17]:[-25.25,innerHeight<=480?17.65:18.25,-17];
  targetPosition.set(...p);targetLook.set(...t);targetLook.y-=.8;
- const d=mage.player.group.position.clone().sub(movement.start);d.y*=.30;targetPosition.add(d);targetLook.add(d);
+ const d=mage.player.group.position.clone().sub(new T.Vector3(-26.05,16.875,5.10));d.y*=.30;targetPosition.add(d);targetLook.add(d);
  const snapData=runtime?.snapshot();
  if(snapData){const snap=snapData,player=mage.player.group.position,focus=snap.cameraFocus;if(focus){const dir=new T.Vector3(focus.x-player.x,0,focus.z-player.z),dist=dir.length();if(dist>.1){dir.normalize();const right=new T.Vector3(-dir.z,0,dir.x),otherAvatar=focus.y-player.y>3,nearGiant=focus.y-player.y>2.2&&dist<4&&!otherAvatar,ownGiant=snap.avatarVisualHeight>6,avatarFrame=ownGiant||otherAvatar&&dist>5,avatarHeight=ownGiant?snap.avatarVisualHeight:9;targetPosition.copy(player).addScaledVector(dir,avatarFrame?-(avatarHeight*1.30):nearGiant?-5.7:-5.35).addScaledVector(right,avatarFrame?2.5:nearGiant?1.9:1.25);targetPosition.y=player.y+(avatarFrame?avatarHeight*.51:nearGiant?2.9:2.0);targetLook.copy(player).addScaledVector(dir,nearGiant?1.5:Math.min(7,dist*.63));targetLook.y=player.y+(avatarFrame?avatarHeight*.49:nearGiant?2.5:1.15+Math.max(0,focus.y-player.y-1.0)*.40);}}}
  if(snap){followPosition.copy(targetPosition);followTarget.copy(targetLook);}else{const k=1-Math.exp(-6*dt);followPosition.lerp(targetPosition,k);followTarget.lerp(targetLook,k);}

@@ -1,4 +1,4 @@
-// Private movement study. No combat, magic damage, equipment or authority.
+// Arena shared actor locomotion and animation.
 // Every role uses the same original Tripo-derived male mage asset; LOD meshes,
 // textures and materials are shared, while skeletons and mixers are distinct.
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -7,17 +7,19 @@ import {motionMarker} from './mage-motion-markers.mjs';
 import {buildDrainClip} from './mage-drain-clip.mjs';
 import {buildAvatarGroundClips} from './mage-avatar-ground-clips.mjs';
 import {buildDoubleJumpClips} from './mage-doublejump-clip.mjs';
+import {buildCarterSprint,CARTER_RUN_SPEED,CARTER_CYCLE_PACE} from './carter-sprint.mjs';
 const assetURL=new URL('../assets/models/casadavida-mage/cdv-mage-v2-lod.glb',import.meta.url).href;
 const exp=(rate,dt)=>1-Math.exp(-rate*dt);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const normAngle=(a)=>Math.atan2(Math.sin(a),Math.cos(a));
 
-export async function createMageActors(T,{scene,stages,match,asset=assetURL,onProgress=()=>{}}){
+export async function createMageActors(T,{scene,stages,match,asset=assetURL,onProgress=()=>{},playBounds=null,colliders=[]}){
   const gltf=await new GLTFLoader().loadAsync(asset,e=>onProgress({phase:'mage-download',loaded:e.loaded,total:e.total||null}));
   const clips=new Map(gltf.animations.map(c=>[c.name,c]));
   clips.set('DrainCast',buildDrainClip(T));
+  clips.set('CarterSprint',buildCarterSprint(T,gltf.scene));
   for(const clip of [...buildAvatarGroundClips(T),...buildDoubleJumpClips(T)])clips.set(clip.name,clip);
-  for(const id of ['Idle','Walk','Run','Jump'])if(!clips.has(id))throw Error('Missing movement clip '+id);
+  for(const id of ['Idle','CarterSprint','Jump'])if(!clips.has(id))throw Error('Missing movement clip '+id);
   const roles=[{id:'player',meta:match.player,team:'ally'},{id:'rival1',meta:match.rivals[0],team:'rival'},{id:'ally',meta:match.ally,team:'ally'},{id:'rival2',meta:match.rivals[1],team:'rival'}];
   const actors=stages.map((r,i)=>{
     const role=roles[i],group=new T.Group();group.name='Mage · '+role.id;
@@ -37,7 +39,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     }
     const idleClip=role.meta.classId==='combat'&&actions.has('BattleIdle')?'BattleIdle':actions.has('SpellReady')?'SpellReady':'Idle';
     const idle=actions.get(idleClip);idle.reset().play();mixer.update(.45+i*.31);
-    const a={...role,group,model,high,low,mixer,actions,idleClip,current:idleClip,active:idle,lod:0,sleepTime:0,visible:true,ground:r.center.y,lock:0,allowMovement:false,onActionComplete:null,autoIdle:true,constraint:{movement:false,jump:false,center:null,radius:null},jumpState:{remaining:2,grounded:true,height:0,velocity:0,flipTime:0,onChange:null}};
+    const a={...role,group,model,high,low,mixer,actions,idleClip,current:idleClip,active:idle,lod:0,sleepTime:0,visible:true,ground:r.center.y,movedThisStep:false,runPace:0,lock:0,allowMovement:false,onActionComplete:null,autoIdle:true,constraint:{movement:false,jump:false,center:null,radius:null},jumpState:{remaining:2,grounded:true,height:0,velocity:0,flipTime:0,onChange:null}};
     group.userData.cdvActorId=role.id;group.userData.classId=role.meta.classId;group.userData.maleBase=true;
     return a;
   });
@@ -69,10 +71,28 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   }
   function socket(actor,boneName='hand_r'){const b=actor?.model.getObjectByName(boneName);return b?.isBone?b:null;}
   function worldSocket(actor,boneName='hand_r',offset=null){const b=socket(actor,boneName);if(!b)return null;actor.group.updateMatrixWorld(true);return offset?b.localToWorld(offset.clone()):b.getWorldPosition(new T.Vector3());}
-  function face(actor,target,dt=1){const p=target?.group?.position??target?.position??target;if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;const a=actor.group.position,dx=p.x-a.x,dz=p.z-a.z;if(Math.hypot(dx,dz)<.001)return true;const yaw=Math.atan2(dx,dz);actor.group.rotation.y+=normAngle(yaw-actor.group.rotation.y)*exp(13,Math.max(0,dt));return true;}
+  function face(actor,target,dt=1){const p=target?.group?.position??target?.position??target;if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;const a=actor.group.position,dx=p.x-a.x,dz=p.z-a.z;if(Math.hypot(dx,dz)<.001)return true;const yaw=Math.atan2(dx,dz);actor.group.rotation.y+=normAngle(yaw-actor.group.rotation.y)*exp(18,Math.max(0,dt));return true;}
   function setActorConstraint(actor,{movement=false,jump=false,center=null,radius=null}={}){if(!actor)return false;actor.constraint={movement:!!movement,jump:!!jump,center:center&&Number.isFinite(center.x)&&Number.isFinite(center.z)?{x:center.x,z:center.z}:null,radius:Number.isFinite(radius)&&radius>0?radius:null};return true;}
   function constrains(actor,x,z){const c=actor.constraint;return Boolean(c?.movement||c?.center&&c?.radius&&Math.hypot(x-c.center.x,z-c.center.z)>c.radius);}
-  function approach(actor,target,{dt=0,speed=2.45,stopDistance=1.7,blocked=false}={}){const t=target?.group?.position??target?.position??target;if(!actor||!t||!Number.isFinite(t.x)||!Number.isFinite(t.z))return {moved:false,distance:Infinity};const p=actor.group.position,dx=t.x-p.x,dz=t.z-p.z,d=Math.hypot(dx,dz);face(actor,t,dt);if(d<=stopDistance||blocked||actor.constraint?.movement||actor.lock>0&&!actor.allowMovement){if(actor.lock<=0&&actor.jumpState.grounded)play(actor,actor.idleClip);return {moved:false,distance:d};}const step=Math.min(Math.max(0,d-stopDistance),Math.max(0,speed*dt));const nx=p.x+dx/d*step,nz=p.z+dz/d*step;if(constrains(actor,nx,nz))return {moved:false,distance:d};p.x=nx;p.z=nz;if(actor.lock<=0&&actor.jumpState.grounded)play(actor,speed>3?'Run':'Walk');return {moved:step>0,distance:d-step};}
+  function actorBlocked(actor,x,z){const r=.34,p=actor.group.position;
+    if(constrains(actor,x,z))return true;
+    if(playBounds){const [lx,hx,lz,hz]=playBounds;if(x-r<lx||x+r>hx||z-r<lz||z+r>hz)return true;}
+    for(const b of colliders){if(p.y+.8<b.minY||p.y>b.maxY)continue;if(x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ)return true;}
+    return actors.some(a=>a!==actor&&Math.hypot(x-a.group.position.x,z-a.group.position.z)<.67);
+  }
+  function approach(actor,target,{dt=0,stopDistance=1.7,blocked=false}={}){
+    const t=target?.group?.position??target?.position??target;if(!actor||!t||!Number.isFinite(t.x)||!Number.isFinite(t.z))return {moved:false,distance:Infinity};
+    const p=actor.group.position,dx=t.x-p.x,dz=t.z-p.z,d=Math.hypot(dx,dz);face(actor,t,dt);
+    if(d<=stopDistance||blocked||actor.constraint?.movement||actor.lock>0&&!actor.allowMovement){actor.runPace=0;if(actor.lock<=0&&actor.jumpState.grounded)play(actor,actor.idleClip);return {moved:false,distance:d};}
+    actor.runPace+=(CARTER_RUN_SPEED-actor.runPace)*exp(13,dt);
+    const step=Math.min(Math.max(0,d-stopDistance),actor.runPace*dt);
+    const oldX=p.x,oldZ=p.z,nx=p.x+dx/d*step,nz=p.z+dz/d*step;
+    if(!actorBlocked(actor,nx,p.z))p.x=nx;if(!actorBlocked(actor,p.x,nz))p.z=nz;
+    const actual=Math.hypot(p.x-oldX,p.z-oldZ),speed=dt>0?actual/dt:0;
+    actor.movedThisStep=actual>.0001;
+    if(actor.lock<=0&&actor.jumpState.grounded)play(actor,actual>.0001?'CarterSprint':actor.idleClip,{fade:.15,scale:Math.max(.10,speed/CARTER_CYCLE_PACE)});
+    return {moved:actual>.0001,distance:Math.hypot(t.x-p.x,t.z-p.z)};
+  }
   // Player and every NPC share the same two-jump physics and authored flip.
   // Native Backflip is complete 360° in .92s and vertical lift is not baked twice.
   function jumpActor(actor,{onChange=null}={}){
@@ -101,7 +121,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     camera.updateMatrixWorld();mat.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(mat);
     for(const a of actors){
       if(dt>0)a.staffThrowPose?.restore?.();
-      if(a.id!=='player')stepJumpActor(a,dt);
+      if(a.id!=='player'){stepJumpActor(a,dt);if(dt>0){if(!a.movedThisStep){a.runPace*=Math.exp(-18*dt);if(a.current==='CarterSprint'&&a.lock<=0&&a.jumpState.grounded)play(a,a.idleClip,{fade:.16});}a.movedThisStep=false;}}
       if(a.lock>0&&dt>0){a.lock=Math.max(0,a.lock-dt);if(a.lock===0){const cb=a.onActionComplete;a.onActionComplete=null;cb?.(a);if(a.lock===0&&a.autoIdle&&a.jumpState.grounded)play(a,a.idleClip);}}
       const distance=camera.position.distanceTo(a.group.position);
       const desired=a.lod===0?(distance>24?1:0):(distance<20?0:1);
@@ -132,21 +152,21 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
 
 export function createMovementPreview(T,{mage,camera,playBounds,colliders=[],onJump=()=>{}}){
   const player=mage.player,start=player.group.position.clone();
-  const keys=new Set();let joystick={x:0,y:0},runLatched=false,modal=false;
+  const keys=new Set();let joystick={x:0,y:0},modal=false;
   const maxJumps=2;
   let state=player.jumpState;
   const velocity=new T.Vector3(),desired=new T.Vector3(),forward=new T.Vector3(),right=new T.Vector3();
-  const controls=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight']);
+  const controls=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
   function clear(){keys.clear();joystick={x:0,y:0};}
   function isText(e){return e.target?.closest?.('input,textarea,select,[contenteditable]');}
   const down=e=>{if(!controls.has(e.code)||modal||isText(e))return;keys.add(e.code);e.preventDefault();};
   const up=e=>{if(controls.has(e.code)){keys.delete(e.code);e.preventDefault();}};
   window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);
   function move(v){if(modal)return false;joystick={x:clamp(Number(v?.x)||0,-1,1),y:clamp(Number(v?.y)||0,-1,1)};return true;}
-  function run(){if(modal)return false;runLatched=!runLatched;return true;}
+  function run(){return !modal;}
   function jump(){if(modal)return false;return mage.jumpActor(player,{onChange:onJump});}
   function setModal(v){modal=!!v;if(modal){clear();velocity.set(0,0,0);}}
-  function running(){return runLatched||keys.has('ShiftLeft')||keys.has('ShiftRight');}
+  function running(){return true;}
   function blocked(x,z){
     const [loX,hiX,loZ,hiZ]=playBounds,r=.34;
     if(mage.constrains(player,x,z))return true;
@@ -162,22 +182,22 @@ export function createMovementPreview(T,{mage,camera,playBounds,colliders=[],onJ
       x=joystick.x+(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
       y=joystick.y+(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
     }
-    const n=Math.hypot(x,y);if(n>1){x/=n;y/=n;}
+    const n=Math.hypot(x,y);if(n>.10){x/=n;y/=n;}else{x=0;y=0;}
     // Screen-relative movement, in the camera's horizontal plane.
     camera.getWorldDirection(forward);forward.y=0;if(forward.lengthSq()<.0001)forward.set(0,0,-1);else forward.normalize();
-    right.set(-forward.z,0,forward.x);const speed=running()?4.85:2.45;
+    right.set(-forward.z,0,forward.x);const speed=CARTER_RUN_SPEED;
     desired.copy(forward).multiplyScalar(y*speed).addScaledVector(right,x*speed);
-    velocity.lerp(desired,exp(n>.02?9:13,dt));
+    velocity.lerp(desired,exp(n>.02?13:18,dt));
     const p=player.group.position,px=p.x+velocity.x*dt,pz=p.z+velocity.z*dt;
     if(!blocked(px,p.z))p.x=px;else velocity.x=0;
     if(!blocked(p.x,pz))p.z=pz;else velocity.z=0;
     const s=velocity.length();
-    if(s>.14){const yaw=Math.atan2(velocity.x,velocity.z);p.y=player.ground+state.height;player.group.rotation.y+=normAngle(yaw-player.group.rotation.y)*exp(13,dt);}
+    if(s>.14){const yaw=Math.atan2(velocity.x,velocity.z);p.y=player.ground+state.height;player.group.rotation.y+=normAngle(yaw-player.group.rotation.y)*exp(18,dt);}
     mage.stepJumpActor(player,dt);
     p.y=player.ground+Math.max(0,state.height);
     if(state.grounded&&player.lock<=0){
       if(s<.12)mage.play(player,player.idleClip,{fade:.21});
-      else {const fast=running()&&s>2.75;mage.play(player,fast?'Run':'Walk',{fade:.20,scale:fast?clamp(s/4.85,.7,1.15):clamp(s/2.45,.58,1.2)});}
+      else mage.play(player,'CarterSprint',{fade:.15,scale:clamp(s/CARTER_CYCLE_PACE,.10,1.58)});
     }
   }
   return {move,run,jump,setModal,setBlocked:(constraint)=>mage.setActorConstraint(player,constraint),update,clear,start,maxJumps,remaining:()=>state.remaining,inspect:()=>({position:player.group.position.toArray(),velocity:velocity.toArray(),height:state.height,grounded:state.grounded,jumps:state.remaining,maxJumps,flipTime:state.flipTime,running:running(),clip:player.current}),destroy(){clear();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);}};

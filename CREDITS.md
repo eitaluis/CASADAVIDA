@@ -16,3 +16,5 @@ Projeto independente, gratuito e não oficial. Geometria da arena, interface, il
 - CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ . CC0: https://creativecommons.org/publicdomain/zero/1.0/ .
 
 Detalhes e hashes de arquivos em ASSET-CREDITS.json. Consulte também os avisos legais originais nas pastas de assets.
+
+- Corrida dos magos: Quaternius, Universal Animation Library / KinemIQ, CC0, exatamente o ciclo sprint_loop previamente usado por Carter. Retarget de 22 juntas ao rig do mago. Ver licenses/CARTER-SPRINT-CC0.md.

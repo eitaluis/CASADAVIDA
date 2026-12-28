@@ -1,3 +1,4 @@
+import {DUEL_RING_PROTECTION_RADIUS} from './first-nome-arena.mjs?v=cdv-unified-20261228-5';
 import {createArenaShabtis,SHABTI_RULES,canAwakenShabti} from './arena-shabtis.mjs';
 import {createNecromancyAuthority,NECROMANCY} from './necromancy-authority.mjs';
 import {createNecromancyVfx} from './necromancy-vfx.mjs';
@@ -87,7 +88,7 @@ export function createCasaDaVidaCombat(T,{scene,camera,mage,movement,match,playB
   if(!alive(tar)||tar.team===from.team||!lineClear(origin,p))return {damage:0,kind:'miss',point:p};
   if(req.spell==='animate-shabti'&&[...records.values()].some(a=>a.team===tar.team&&a.sanctuary?.until>clock&&flat(pos(tar),a.sanctuary.center)<=2.55)){emit('blocked',{actor:from.id,target:tar.id,spell:'tyet',point:p});return {damage:0,blocked:true,kind:'blocked',point:p};}
   // Active circle is a separately expiring four-hit protection, not health.
-  if(tar.circleHits>0&&clock<tar.circleUntil&&flat(pos(tar),tar.ringCenter)<1.48){tar.circleHits--;emit('blocked',{actor:from.id,target:tar.id,spell:req.spell,point:p});return {damage:0,blocked:true,kind:'blocked',point:p};}
+  if(tar.circleHits>0&&clock<tar.circleUntil&&flat(pos(tar),tar.ringCenter)<=DUEL_RING_PROTECTION_RADIUS){tar.circleHits--;emit('blocked',{actor:from.id,target:tar.id,spell:req.spell,point:p});return {damage:0,blocked:true,kind:'blocked',point:p};}
   if(tar.wardUntil>clock&&forward(tar).dot(origin.clone().sub(pos(tar)).setY(0).normalize())>=Math.cos(WARD_HALF)){
    tar.wardHit=clock;const surf=frontWardSurface(pos(tar),tar.actor.group.rotation.y,origin,WARD_HALF);const q=surf?new T.Vector3(surf.point.x,surf.point.y,surf.point.z):p;tar.wardAngle=surf?.angle;emit('blocked',{actor:from.id,target:tar.id,spell:req.spell,point:q});return {damage:0,blocked:true,kind:'blocked',point:q,normal:forward(tar)};
   }
@@ -230,8 +231,8 @@ export function createCasaDaVidaCombat(T,{scene,camera,mage,movement,match,playB
   if(mobileFree&&jump){if(a.dodgeSecondAt!=null&&clock>=a.dodgeSecondAt){a.dodgeSecondAt=null;if(!jump.grounded&&jump.remaining>0&&mage.jumpActor?.(a.actor)){emit('dodge',{actor:a.id,spell:'double-jump',point:pos(a)});return;}}
    if(jump.grounded&&clock>=a.nextDodge){const incoming=flights.find(f=>f.target===a.id&&f.duration-f.age>.14&&(f.spell!=='ha-wi'||(f.id+a.index)%3===0)),slam=enemyRecords(a).some(b=>b.cast?.mode==='avatar-ground'&&b.cast.target===a.id&&b.cast.age>.12&&b.cast.age<.45);if((incoming||slam)&&mage.jumpActor?.(a.actor)){a.nextDodge=clock+7.2+(a.index%3)*.5;a.dodgeSecondAt=clock+.32;emit('dodge',{actor:a.id,spell:'jump',point:pos(a)});return;}}}
 const t=closest(a);if(!t)return;mage.face?.(a.actor,t.position,dt);if(!canAct(a,{move:true})||a.cast)return;const gap=flat(pos(a),t.position);
-  if(gap>8.5){mage.approach?.(a.actor,t.position,{dt,speed:2.8,stopDistance:6.8});return;}
-  if(clock<a.nextAi){if(gap>4.5&&a.gear!=='staff')mage.approach?.(a.actor,t.position,{dt,speed:1.30,stopDistance:4.2});return;}
+  if(gap>8.5){mage.approach?.(a.actor,t.position,{dt,stopDistance:6.8});return;}
+  if(clock<a.nextAi){if(gap>4.5&&a.gear!=='staff')mage.approach?.(a.actor,t.position,{dt,stopDistance:4.2});return;}
   a.nextAi=clock+3.05+(a.index%3)*.44;
   // NPCs share the same loadout restrictions: set up an appropriate held item
   // before an ability opportunity, never bypass its mana or cast rule.
@@ -247,13 +248,13 @@ const t=closest(a);if(!t)return;mage.face?.(a.actor,t.position,dt);if(!canAct(a,
   if(a.profile.classId==='elemental'&&a.gear==null&&gap>3&&clock-a.lastGearChange>6&&!registeredFor(a).some(s=>s.kind==='elemental'&&canCast(a,s.id))){equip(a,'staff');a.lastGearChange=clock;return;}
   if(a.gear==='staff'&&a.companion?.status.loadState==='loaded'&&Math.floor(clock+a.index)%7===0&&objectUse(a))return;
   if(a.gear==='staff'&&gap<=12.5){if(a.profile.classId==='elemental'&&a.profile.elementId!=='fire'&&clock-a.lastGearChange>6){equip(a,null);a.lastGearChange=clock;return;}attack(a);return;}
-  if(gap<1.65)attack(a);else mage.approach?.(a.actor,t.position,{dt,speed:2.3,stopDistance:1.25});
+  if(gap<1.65)attack(a);else mage.approach?.(a.actor,t.position,{dt,stopDistance:1.25});
  }
  const registeredFor=a=>[...castCatalog(a.profile,catalogCaps),...Object.values(necromancySpecs).filter(s=>catalogCaps.has(s.id)&&classLegal(a.profile,s))];
  function stat(a){return {id:a.id,name:a.profile.name??a.actor.meta?.name??a.id,health:a.health,maxHealth:CAP,energy:a.energy,maxEnergy:100,circleHits:a.circleHits,circleMax:4,circleSeconds:Math.max(0,a.circleUntil-clock),avatarActive:a.avatarHP>0,avatarHealth:a.avatarHP,maxAvatarHealth:AVATAR.hp};}
  function snapshot(){const a=player(),target=closest(a,lock?targetId:null),v=target?.chest.clone().project(camera);return {active:phase!=='loading',enabled:phase==='active',mode:match.mode,allies:[...records.values()].filter(x=>x.team==='ally').map(stat),rivals:[...records.values()].filter(x=>x.team==='rival').map(stat),equipped:heldGear(a),jumpRemaining:movement.remaining?.()??2,lock,targetId:target?.id??null,targetPoint:target?.chest??null,avatarVisualHeight:a.avatarHP>0?(a.avatar?.diagnostic?.height??9):0,ownAvatarCenter:a.avatarHP>0?a.avatar?.center:null,cameraFocus:(a.repairFocus?.until>clock?a.repairFocus.point:touchCandidate(a)?.chest??(lock?target?.chest:null)??null),targetScreen:v?{x:(v.x+1)/2,y:(1-v.y)/2}:null,spellDisabled:loadout.filter(id=>id&&!canCast(a,id)),objectAction:itemAction(a),interactAction:(()=>{const t=touchCandidate(a);if(!t)return null;const ready=touchReady(a,t);return {kind:'shabti-touch',caption:ready?'Tocar Shabti':'Aproxime-se da estátua',aria:ready?'Despertar Shabti':'Aproxime-se da estátua',ready};})(),summons:[...records.values()].flatMap(x=>{const c=x.companion?.combatTarget(ZONE),w=x.wax?.combatTarget(ZONE),b=x.skeleton?.alliedTargets?.()??[];return [...(c?[{id:x.id+':staff:'+c.id,name:x.profile.classId==='divine-words'?'Milhafre':'Leopardo',health:c.health,maxHealth:c.maxHealth}]:[]),...(w?[{id:x.id+':wax:'+w.id,name:'Guardião',health:w.health,maxHealth:w.maxHealth}]:[]),...b.map(o=>({id:x.id+':bone:'+o.id,name:'Esqueleto',health:o.health,maxHealth:o.maxHealth})),...(necromancy?.cloneTargets?.(x.id)??[]).map(o=>({id:x.id+':shadow:'+o.id,name:'Sombra',health:o.health,maxHealth:o.maxHealth}))].map(t=>({...t,team:x.team,owner:x.id}));}),outcome,seconds:Math.ceil(DURATION-clock),feedback:recent.at(-1)};}
  function update(dt){dt=clamp(Number(dt)||0,0,.12);if(!started||phase!=='active')return;clock+=dt;
-  for(const a of records.values()){if(clock>a.circleUntil||flat(pos(a),a.ringCenter)>1.48)a.circleHits=0;if(a.avatarHP&&clock>a.avatarUntil)a.avatarHP=0;
+  for(const a of records.values()){if(clock>a.circleUntil||flat(pos(a),a.ringCenter)>DUEL_RING_PROTECTION_RADIUS)a.circleHits=0;if(a.avatarHP&&clock>a.avatarUntil)a.avatarHP=0;
    if(alive(a)&&clock>=a.regenAfter)a.energy=Math.min(100,a.energy+6*dt);
    const blocked=!alive(a)||a.stunUntil>clock||a.frozenUntil>clock||a.boundUntil>clock,prison=a.prison?.until>clock?a.prison:null;
    const constraint={movement:blocked||!!a.cast,jump:blocked||!!a.cast,center:prison?.center??null,radius:prison?.radius??null};mage.setActorConstraint?.(a.actor,constraint);if(a.id==='player')movement.setBlocked?.(constraint);

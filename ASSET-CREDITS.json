@@ -389,6 +389,18 @@
       "runtimeImported": true,
       "role": "Approved C torso, integrated skirt, Mint head assembled separately; local limb shape and flexion-weight refinement of existing C/Thorus claw composite, uniform distal hand/foot scaling; same watertight mesh and rig. No new source, NoAI respected.",
       "path": "assets/models/horus/horus-characterzone-c-anatomy.glb"
+    },
+    {
+      "id": "carter-sprint-quaternius",
+      "path": "src/carter-sprint-data.mjs",
+      "license": "CC0-1.0",
+      "source": "https://kinemiq.app/animations/run-sprint/",
+      "author": "Quaternius",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "licenses/CARTER-SPRINT-CC0.md",
+      "sha256": "15c94989238b7ffad8a7a1c68a4fe60d3099e940114c9024c2ac081f7bd35d96",
+      "bytes": 15167,
+      "modifications": "Exact Carter sprint sample, 22 joint world-space rotations converted to target local tracks, no source mesh"
     }
   ]
 }
