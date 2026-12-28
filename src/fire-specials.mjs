@@ -44,7 +44,7 @@ export function createFireSpecials({T,readCaster,readTargets,readFloor,readRoomB
  }
  function cast(id){
   const s=FIRE_SPECIALS[id],c=ctx();if(!s||!valid(c,s)||pending||live.size>=2||clock<(ready.get(id)??0)||[...live.values()].some(r=>r.spec.id===id)||!canSpend?.(s.cost,c,s))return {ok:false,message:'Especialidade indisponível.'};
-  const list=currentTargets(c).filter(t=>eligible(c,s,t)&&(s.id!=='fire-prison'||!['construct','summon','shabti'].includes(t.kind)||(t.kind==='construct'&&allowConstructs(c)))),t=list.find(x=>x.id===c.targetId)??list.sort((a,b)=>flat(c.position,a.position)-flat(c.position,b.position))[0];if(!t)return {ok:false,message:'Nenhum alvo dentro do alcance.'};
+  const list=currentTargets(c).filter(t=>eligible(c,s,t)&&(s.id!=='fire-prison'||!['construct','summon','shabti'].includes(t.kind)||(t.kind==='construct'&&allowConstructs(c)))),t=list.find(x=>x.id===c.targetId)??(c.strictTarget?null:list.sort((a,b)=>flat(c.position,a.position)-flat(c.position,b.position))[0]);if(!t)return {ok:false,message:'Nenhum alvo dentro do alcance.'};
   const r={id:'fire-'+(++serial),spec:s,target:t.id,zone:c.zone,origin:c.position.clone(),point:t.position.clone(),started:clock};pending=r;event('charge',r);
   if(!beginMotion?.(s,d=>release(r,d))){pending=null;event('cancel',r,{reason:'motion-unavailable'});return {ok:false,message:'Conjuração indisponível.'};}
   return {ok:true,message:s.name+' · conjurando.'};

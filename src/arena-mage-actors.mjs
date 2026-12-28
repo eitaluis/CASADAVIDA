@@ -3,19 +3,19 @@
 // textures and materials are shared, while skeletons and mixers are distinct.
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
-import {motionMarker} from './mage-motion-markers.mjs?v=cdv-unified-20261228-11';
+import {motionMarker} from './mage-motion-markers.mjs?v=cdv-unified-20261228-12';
 import {retimeActionClip} from './mage-action-timing.mjs';
-import {buildWaxPlaceClip} from './wax-place-clip.mjs?v=cdv-unified-20261228-11';
+import {buildWaxPlaceClip} from './wax-place-clip.mjs?v=cdv-unified-20261228-12';
 import {buildLightningShockClip,createLightningShockReaction} from './lightning-shock-reaction.mjs';
 import {buildMirroredLightningCastClip} from './mage-lightning-clip.mjs';
 import {buildDrainClip} from './mage-drain-clip.mjs';
 import {buildAvatarGroundClips} from './mage-avatar-ground-clips.mjs';
-import {buildDoubleJumpClips,DOUBLE_JUMP_FLIP_DURATION} from './mage-doublejump-clip.mjs?v=cdv-unified-20261228-11';
+import {buildDoubleJumpClips,DOUBLE_JUMP_FLIP_DURATION} from './mage-doublejump-clip.mjs?v=cdv-unified-20261228-12';
 import {createDoubleJumpMotionTrail} from './double-jump-motion-trail.mjs';
 import {createJumpGroundDust} from './jump-ground-dust.mjs';
 import {buildCarterSprint,CARTER_RUN_SPEED,CARTER_CYCLE_PACE} from './carter-sprint.mjs';
-import {analogMovement,fluidYaw,secondFlightPlan,secondFlightAt,flipNativePhase} from './movement-fluidity.mjs?v=cdv-unified-20261228-11';
-const assetURL=new URL('../assets/models/casadavida-mage/cdv-mage-v2-lod.glb?v=cdv-unified-20261228-11',import.meta.url).href;
+import {analogMovement,fluidYaw,secondFlightPlan,secondFlightAt,flipNativePhase} from './movement-fluidity.mjs?v=cdv-unified-20261228-12';
+const assetURL=new URL('../assets/models/casadavida-mage/cdv-mage-v2-lod.glb?v=cdv-unified-20261228-12',import.meta.url).href;
 const exp=(rate,dt)=>1-Math.exp(-rate*dt);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const normAngle=(a)=>Math.atan2(Math.sin(a),Math.cos(a));

@@ -486,11 +486,11 @@
       "terms": "https://www.tripo3d.ai/terms",
       "license": "Tripo Free Outputs §5.2.1; Mesh2Motion CC0 rig/clips; no new external source",
       "credit": "assets/models/casadavida-mage/LICENSE-CC0.MD",
-      "sha256": "927ccdc1de4a268998496ff8b162f2488b0ee21d1dae100939fd0bf6ce85db98",
-      "bytes": 5030328,
+      "sha256": "09b541678d6c3bfdbcaa3526ed6610e96c799f5842b9fdea08d0f13434764aa7",
+      "bytes": 6675804,
       "runtimeImported": true,
       "sourceSHA256": "ab956126a3dbf89fe66df5f9d6d909a4a83893ef0a34b853443b9ab4f9739fcc",
-      "role": "Human mage shared LOD0 22000 and LOD1 7000 triangle mesh refinement; local hands approximately 16–21.25% smaller than original, including the second requested hand-only refinement; feet remain 12.5% smaller in footprint; native joints, clips, bind matrices, UV, weights, materials, textures unchanged."
+      "role": "Human mage shared LOD0 22000 and LOD1 7000 triangle mesh refinement; local hands approximately 16–21.25% smaller than original, including the second requested hand-only refinement; feet remain 12.5% smaller in footprint; native joints, clips, bind matrices, UV, weights and materials unchanged. Selective deterministic base-color repair of gray skin, sleeve and boot texture defects, original 2048px lossless albedo, normal and roughness maps unchanged."
     },
     {
       "id": "mage-lightning-bilateral",

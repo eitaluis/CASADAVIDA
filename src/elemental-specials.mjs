@@ -33,7 +33,7 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
    return d>.28&&d<=s.range&&delta.normalize().dot(c.forward)>=.63&&clear(origin,chest(t),c,t);
   });
   // Honor arena lock when it is still a physically valid visible target.
-  return all.find(t=>t.id===c.targetId)??all.sort((a,b)=>flatDistance(a.position,c.position)-flatDistance(b.position,c.position))[0]??null;
+  return all.find(t=>t.id===c.targetId)??(c.strictTarget?null:all.sort((a,b)=>flatDistance(a.position,c.position)-flatDistance(b.position,c.position))[0]??null);
  }
  function trace(c,s,origin){
   const path=[origin.clone()];let d=0;

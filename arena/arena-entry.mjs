@@ -1,10 +1,11 @@
+import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261228-12';
 import {createCircleGlowLine} from '../src/circle-glow-line.mjs';
 
 import * as T from 'three';
-import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261228-11';
-import {buildFirstNomeArena,FIRST_NOME,duelStages} from '../src/first-nome-arena.mjs?v=cdv-unified-20261228-11';
-import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261228-11';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261228-11';
+import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261228-12';
+import {buildFirstNomeArena,FIRST_NOME,duelStages} from '../src/first-nome-arena.mjs?v=cdv-unified-20261228-12';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261228-12';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261228-12';
 export async function bootArena({match,loading}){
 const visualMatch=match;
 loading.begin('renderer');const scene=new T.Scene();scene.background=new T.Color(0x9ec7d4);scene.fog=new T.Fog(0xddd5bd,45,115);
@@ -33,6 +34,8 @@ let fxAge=1,fxStrength=0,fxZoom=0;const flash=document.createElement('div');flas
   // local feedback, and reduced-motion users receive no shake/flash.
   if(fxAge<.10&&strength<fxStrength*.75)return;fxAge=0;fxStrength=Math.max(strength,fxStrength*.30);fxZoom=zoom;flash.style.opacity=String(Math.max(Number(flash.style.opacity)||0,glow));};
  const followPosition=new T.Vector3(),followTarget=new T.Vector3(),targetPosition=new T.Vector3(),targetLook=new T.Vector3();
+ const cameraOrbit=createDuelCameraOrbit(T,{camera,canvas:render.domElement,getPose:()=>({player:mage.player.group.position,position:followPosition,look:followTarget}),getReady:()=>runtime?.cameraReady?.()===true,setLocked:v=>runtime?.setCameraLocked(v),selectAt:(x,y)=>{const box=render.domElement.getBoundingClientRect(),u=(x-box.left)/box.width*2-1,v=1-(y-box.top)/box.height*2,dir=camera.getWorldDirection(new T.Vector3());const picks=(runtime?.targetCandidates?.()??[]).flatMap(t=>{if(t.chest.clone().sub(camera.position).dot(dir)<=0)return [];const p=t.chest.clone().project(camera),d=Math.hypot((p.x-u)*box.width*.5,(p.y-v)*box.height*.5);return d<Math.min(65,Math.max(30,box.height*.10))?[{id:t.id,d}]:[];}).sort((a,b)=>a.d-b.d);if(picks.length)runtime.command('target',picks[0].id);}});
+
 function renderFrame({skipActorUpdate=false}={}){
  light.getWorldPosition(lightV);light.target.getWorldPosition(lightTargetV);const dir=lightTargetV.sub(lightV).normalize();
  arena.visibility?.update(camera,{lightDirection:dir});
@@ -47,12 +50,13 @@ function frame({dt=0,snap=true,advanceActors=true}={}){
  const d=mage.player.group.position.clone().sub(new T.Vector3(-26.05,16.875,5.10));d.y*=.30;targetPosition.add(d);targetLook.add(d);
  const snapData=runtime?.snapshot();
  if(snapData){const snap=snapData,player=mage.player.group.position,focus=snap.cameraFocus;if(focus){const dir=new T.Vector3(focus.x-player.x,0,focus.z-player.z),dist=dir.length();if(dist>.1){dir.normalize();const right=new T.Vector3(-dir.z,0,dir.x),otherAvatar=focus.y-player.y>3,nearGiant=focus.y-player.y>2.2&&dist<4&&!otherAvatar,ownGiant=snap.avatarVisualHeight>6,avatarFrame=ownGiant||otherAvatar&&dist>5,avatarHeight=ownGiant?snap.avatarVisualHeight:9;targetPosition.copy(player).addScaledVector(dir,avatarFrame?-(avatarHeight*1.30):nearGiant?-5.7:-5.35).addScaledVector(right,avatarFrame?2.5:nearGiant?1.9:1.25);targetPosition.y=player.y+(avatarFrame?avatarHeight*.51:nearGiant?2.9:2.0);targetLook.copy(player).addScaledVector(dir,nearGiant?1.5:Math.min(7,dist*.63));targetLook.y=player.y+(avatarFrame?avatarHeight*.49:nearGiant?2.5:1.15+Math.max(0,focus.y-player.y-1.0)*.40);}}}
- if(snap){followPosition.copy(targetPosition);followTarget.copy(targetLook);}else{const k=1-Math.exp(-6*dt);followPosition.lerp(targetPosition,k);followTarget.lerp(targetLook,k);}
+ const freeCamera=snapData?cameraOrbit.update({isLocked:snapData.lock,player:mage.player.group.position,target:snapData.targetPoint,dt,position:targetPosition,look:targetLook}):false;
+ if(snap&&!freeCamera){followPosition.copy(targetPosition);followTarget.copy(targetLook);}else{const k=1-Math.exp(-(freeCamera?10:6)*dt);smoothDuelOrbit(followPosition,targetPosition,mage.player.group.position,k);smoothDuelOrbit(followTarget,targetLook,mage.player.group.position,k);}
  camera.position.copy(followPosition);if(dt>0){fxAge+=dt;const a=Math.max(0,1-fxAge/.30);camera.position.x+=Math.sin(fxAge*61)*fxStrength*a;camera.position.y+=Math.cos(fxAge*47)*fxStrength*.35*a;camera.fov=(innerWidth<innerHeight?72:53)-fxZoom*a;camera.updateProjectionMatrix();flash.style.opacity=String(Math.max(0,Number(flash.style.opacity)-dt*.8));}camera.lookAt(followTarget);camera.updateMatrixWorld();
  if(dt>0&&advanceActors)mage.updateActors(dt,camera);
  if(snapData)for(const [i,a] of mage.actors.entries()){const st=[...snapData.allies,...snapData.rivals].find(s=>s.id===a.id);rings[i].present({hits:st?.circleHits??0,flash:st?.circleFlash??0});}
  renderFrame({skipActorUpdate:dt>0});
- if(snapData&&hudStudy){const v=snapData.targetPoint?.clone().project(camera);snapData.targetScreen=v?{x:(v.x+1)/2,y:(1-v.y)/2}:null;hudStudy.refresh(snapData);}
+ if(snapData&&hudStudy){const point=snapData.targetPoint,v=point&&point.clone().sub(camera.position).dot(camera.getWorldDirection(new T.Vector3()))>0?point.clone().project(camera):null;snapData.targetScreen=v?{x:(v.x+1)/2,y:(1-v.y)/2}:null;hudStudy.refresh(snapData);}
 }
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?72:53;camera.updateProjectionMatrix();render.setSize(innerWidth,innerHeight);frame();});
 loading.begin('authority');
