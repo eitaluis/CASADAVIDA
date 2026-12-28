@@ -370,7 +370,7 @@
       "credit": "assets/models/horus/vfx/LICENSE-KENNEY-PARTICLE-PACK.txt"
     },
     {
-      "id": "horus-characterzone-thorus-claw-graft",
+      "id": "horus-characterzone-thorus-anatomy-refinement",
       "source": "CharacterZone Male base muscular anatomy and Leyde Thorus (only original left claw hand and talon foot mirrored, source geometry adapted locally in deterministic Blender), Mesh2Motion CC0 fitted skeleton",
       "author": "CharacterZone; Leyde; Mesh2Motion; local deterministic adaptation",
       "license": "CC BY 4.0 (both meshes); CC0 rig; NoAI donor restrictions retained",
@@ -382,13 +382,13 @@
       ],
       "credit": "licenses/thorus-leyde-claws-CC-BY-4.0.txt",
       "additionalCredit": "licenses/characterzone-avatar-CC-BY-4.0.txt",
-      "bytes": 1043708,
-      "sha256": "61ab351cfb54227808f7562a420fe2a3e01c3db3fe2fcb95598d4008841021d5",
+      "bytes": 1043732,
+      "sha256": "8e33fb831cbd15ad9a39e2098e5c787a184b41e927ef965ec92e22784238f730",
       "rigJoints": 66,
       "triangles": 31506,
       "runtimeImported": true,
-      "role": "Avatar C with integrated skirt and original Thorus claws; no donor torso/head/weapon/animation/textures. Single watertight weighted mesh.",
-      "path": "assets/models/horus/horus-characterzone-c-thorus-claws.glb"
+      "role": "Approved C torso, integrated skirt, Mint head assembled separately; local limb shape and flexion-weight refinement of existing C/Thorus claw composite, uniform distal hand/foot scaling; same watertight mesh and rig. No new source, NoAI respected.",
+      "path": "assets/models/horus/horus-characterzone-c-anatomy.glb"
     }
   ]
 }
