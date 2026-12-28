@@ -1,0 +1,902 @@
+import { screenCopy } from "./screen-copy.js";
+import { volumePass } from "./volume.js";
+import { solidGeometry } from "./mesh.js";
+import { meshFragment, meshUniforms, meshVertex } from "../../core/glsl-mesh.js";
+import { MARK_FLOATS, RIBBON_FLOATS, blendDefine, clipUniforms, fieldVertex, marksFragment, marksVertex, pictureSize, pictureUv, quadVertex, ribbonFragment, ribbonVertex, screenToPlane, shapeFragment, shapeKey, textFragment, warpFragment, } from "../../core/glsl.js";
+import { FIELD_FLOATS } from "../../core/field.js";
+import { createWarmup } from "./warm.js";
+import { NO_PANEL, SHEET_FLOATS, sheetUniforms } from "../../core/sheet-uniforms.js";
+const TEXT_PX = 64;
+const TEXT_CACHE = 96;
+/** Pictures kept as textures at once; the one drawn longest ago goes first. */
+const PICTURE_CACHE = 64;
+class Pool {
+    list = [];
+    used = 0;
+    make;
+    constructor(make) {
+        this.make = make;
+    }
+    next() {
+        let s = this.list[this.used];
+        if (!s) {
+            s = this.make();
+            this.list.push(s);
+        }
+        this.used += 1;
+        return s;
+    }
+}
+export function createThreeRenderer(THREE, options = {}, objectPulls) {
+    const group = new THREE.Group();
+    group.name = 'OpenVFX';
+    group.userData.isVfx = true;
+    const depthTest = options.depthTest !== false;
+    const baseOrder = options.renderOrder ?? 0;
+    const lightScale = options.lightScale ?? 0.25;
+    const depthBias = depthTest ? Math.max(0, options.depthBias ?? 1) : 0;
+    /** The shaders write their own depth. Off with depthBias 0, which leaves three's own depth untouched. */
+    const deep = depthBias > 0;
+    const distance = options.softParticles?.distance ?? 0;
+    const soft = Number.isFinite(distance) && distance > 0 ? options.softParticles : undefined;
+    const gain = Number.isFinite(options.emissiveGain) ? Math.max(0, options.emissiveGain ?? 1) : 1;
+    let volumes;
+    const sceneColor = options.sceneColor;
+    const copy = !sceneColor && options.copyHeat ? screenCopy(THREE) : undefined;
+    // Borrow the game's textures. three owns their GL handles and restores them with the game's render targets.
+    const sceneDepth = { value: soft?.depth ?? null };
+    const sceneImage = { value: sceneColor ?? null };
+    const groundN = new THREE.Vector3(0, 1, 0);
+    let fixedSize = null;
+    const viewport = new THREE.Vector4();
+    const anchor = new THREE.Vector3();
+    const big = new THREE.Sphere(new THREE.Vector3(), 1e9);
+    const src = {
+        marksVs: marksVertex('three', deep), marksFs: marksFragment('three', deep),
+        ribbonVs: ribbonVertex('three', deep), ribbonFs: ribbonFragment('three', deep),
+        quadVs: quadVertex('three', deep), textFs: textFragment('three', deep),
+    };
+    const material = (vertexShader, fragmentShader, uniforms, test) => {
+        // Extend only three's depth correction. Keep ordinary draws on the same depth math and
+        // never move the actual vertices (or the pixels sampled from the scene).
+        if (objectPulls && deep && test && uniforms.uPull) {
+            uniforms.uObjectPull = { value: 0 };
+            fragmentShader = 'uniform highp float uObjectPull;\n' + fragmentShader.replace('float pull = vfxOwn.x;', 'float pull = max(vfxOwn.x, uObjectPull);');
+        }
+        const m = new THREE.ShaderMaterial({
+            name: 'OpenVFX', glslVersion: THREE.GLSL3, vertexShader, fragmentShader, uniforms,
+            // Premultiplied "over" with a light share, exactly as gl2: (ONE, ONE_MINUS_SRC_ALPHA) for colour and alpha.
+            transparent: true, blending: THREE.CustomBlending, premultipliedAlpha: true,
+            blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+            blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+            // A warp redraws linear scene colour, so it follows the scene's output pass, not the effect palette.
+            depthWrite: false, depthTest: test, toneMapped: !!uniforms.uScene || options.toneMapped === true,
+            // Without the shaders' own depth corrections, at least nudge every effect toward the camera as decals are, so a
+            // layer lying on the game's floor does not flicker against it.
+            polygonOffset: test && !deep, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+            // Quads and ribbon triangles come in either winding. forceSinglePass stops three drawing a transparent
+            // double-sided mesh as two passes (back faces, then front), which would reorder its triangles.
+            side: THREE.DoubleSide, forceSinglePass: true,
+        });
+        if (uniforms.uScene) {
+            uniforms.uContactViewport = { value: viewport };
+        }
+        else {
+            if (soft) {
+                m.defines.VFX_SOFT = '';
+                uniforms.uContactViewport = { value: viewport };
+                uniforms.uSceneDepth = sceneDepth;
+                uniforms.uSoft = { value: new THREE.Vector3() };
+            }
+            if (gain !== 1) {
+                m.defines.VFX_EMISSIVE = '';
+                uniforms.uEmissiveGain = { value: gain };
+            }
+        }
+        m.userData.isVfx = true;
+        return m;
+    };
+    /** Pixel size and screen aspect from the renderer drawing this mesh, unless update() was given a size. */
+    let vpRenderer = null;
+    let vpFrame = -1;
+    let vpTarget;
+    let vpRatio = 1;
+    const live = (r, look, q) => {
+        const rf = r.info?.render?.frame;
+        const rt = r.getRenderTarget?.();
+        if (!fixedSize || soft || sceneColor || copy) {
+            if (typeof rf !== 'number' || r !== vpRenderer || rf !== vpFrame || rt !== vpTarget) {
+                r.getCurrentViewport(viewport);
+                vpRatio = r.getPixelRatio();
+                vpRenderer = r;
+                vpFrame = typeof rf === 'number' ? rf : -1;
+                vpTarget = rt;
+            }
+        }
+        if (fixedSize)
+            return;
+        look.style.value.x = look.pixel * vpRatio;
+        look.style.value.w = viewport.w;
+        if (q)
+            q.value.y = viewport.z / Math.max(1, viewport.w);
+    };
+    const newLook = () => ({ style: { value: new THREE.Vector4(0, 1, 0, 0) }, ink: { value: new THREE.Vector4(0, 0, 0, 1) }, pixel: 0 });
+    /** Give a mesh its item's own art style when it has one (a play drawn in another style), else the frame's. */
+    const paint = (look, frame, art) => {
+        look.pixel = art ? art.pixel : frame.style[0];
+        look.style.value.set(look.pixel * (fixedSize?.pixelRatio ?? 1), art ? art.edge : frame.style[1], art ? art.outline : frame.style[2], fixedSize?.height ?? look.style.value.w);
+        const ink = art ? art.ink : frame.ink;
+        look.ink.value.set(ink[0], ink[1], ink[2], 1);
+    };
+    const newExtras = () => ({
+        blend: null,
+        clipA: { value: new THREE.Vector4() }, clipB: { value: new THREE.Vector4() }, clipUv: { value: new THREE.Vector4() },
+        clipM: { value: new Float32Array(9) }, mask: { value: null },
+    });
+    const clipSet = (x) => ({ uClipA: x.clipA, uClipB: x.clipB, uClipUv: x.clipUv, uClipM: x.clipM, uClipMask: x.mask });
+    // Pictures of the game's own (picture marks and clip masks): one texture per image object, made the first time the
+    // image can be drawn and kept, exactly as the gl2 renderer uploads it. An image still loading draws nothing until it
+    // has loaded. A canvas the game draws on again is not uploaded again: to show new content, hand over another image.
+    let updateGen = 0;
+    const evictUnused = (cache, limit) => {
+        for (const [key, entry] of cache) {
+            if (cache.size <= limit || entry.used === updateGen)
+                break;
+            entry.texture.dispose();
+            cache.delete(key);
+        }
+    };
+    const pictures = new Map();
+    const pictureTexture = (picture) => {
+        const image = picture.image;
+        if (typeof image !== 'object' || image === null)
+            return null;
+        const hit = pictures.get(image);
+        if (hit) {
+            hit.used = updateGen;
+            pictures.delete(image);
+            pictures.set(image, hit);
+            return hit;
+        }
+        const size = pictureSize(image);
+        if (!size)
+            return null;
+        // A picture three cannot upload (another origin without CORS) is reported by three once and then draws nothing.
+        const texture = new THREE.Texture(image);
+        // Premultiplied, its colours as they are (no colour space), top row first, no mipmaps: as gl2 uploads it.
+        texture.flipY = false;
+        texture.premultiplyAlpha = true;
+        texture.generateMipmaps = false;
+        texture.minFilter = THREE.LinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        texture.userData.isVfx = true;
+        texture.needsUpdate = true;
+        const made = { texture, size, used: updateGen };
+        pictures.set(image, made);
+        if (pictures.size > PICTURE_CACHE)
+            evictUnused(pictures, PICTURE_CACHE);
+        return made;
+    };
+    /** False while a picture the item needs (its marks' picture or its clip's mask) is still loading: it is not drawn. */
+    const ready = (item) => (!item.clip?.mask || pictureTexture(item.clip.mask) !== null)
+        && ((item.kind !== 'marks' && item.kind !== 'field') || !item.tex || pictureTexture(item.tex) !== null);
+    /** The camera's view-projection, made when the first item with a clip area needs it in each update. */
+    const viewProj = new THREE.Matrix4();
+    let viewProjFor = null;
+    const clipValues = new Float32Array(12);
+    const uvValues = new Float32Array(4);
+    /** Give a mesh's material a blend: its define and its factors. */
+    const blended = (m, x, blend) => {
+        const d = blendDefine(blend);
+        if (d === x.blend)
+            return;
+        if (x.blend !== null)
+            delete m.defines[x.blend];
+        if (d !== null)
+            m.defines[d] = '';
+        m.blendSrc = d === 'VFX_MULTIPLY' ? THREE.DstColorFactor : d === 'VFX_SCREEN' ? THREE.OneMinusDstColorFactor : THREE.OneFactor;
+        m.blendDst = d === 'VFX_MULTIPLY' ? THREE.ZeroFactor : d === 'VFX_SCREEN' ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor;
+        // Another define is another program; three keeps each one it builds, so items swapping slots cost no recompile.
+        m.needsUpdate = true;
+        x.blend = d;
+    };
+    /** Give a mesh its item's blend (define and factors) and clip area (uniforms and mask). */
+    const dress = (m, x, item, camera, pullOverride) => {
+        const warp = item.kind === 'shape' && item.def.warp;
+        blended(m, x, warp ? undefined : item.blend);
+        const pull = m.uniforms.uObjectPull;
+        if (pull)
+            pull.value = pullOverride ?? objectPulls?.get(item) ?? 0;
+        if (soft && m.uniforms.uSoft) {
+            const flat = item.kind !== 'ribbon' && (item.lying || (item.kind === 'shape' && item.screen));
+            // Soft contact normally samples the unshifted plane, which would erase the object play again.
+            m.uniforms.uSoft.value.z = flat || pull?.value > 0 ? 0 : distance;
+        }
+        const clip = item.clip;
+        const mask = clip?.mask ? pictureTexture(clip.mask) : null;
+        if (clip && viewProjFor !== camera) {
+            camera.updateWorldMatrix(true, false);
+            viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+            viewProjFor = camera;
+        }
+        clipUniforms(clip, mask ? mask.size : null, viewProj.elements, clipValues);
+        x.clipA.value.fromArray(clipValues, 0);
+        x.clipB.value.fromArray(clipValues, 4);
+        x.clipUv.value.fromArray(clipValues, 8);
+        x.mask.value = mask ? mask.texture : null;
+        if (clip && item.kind === 'shape' && item.screen)
+            screenToPlane(viewProj.elements, item.pos[2], x.clipM.value);
+    };
+    const mesh = (geometry, mat, look, q) => {
+        geometry.boundingSphere = big;
+        geometry.userData.isVfx = true;
+        const m = new THREE.Mesh(geometry, mat);
+        m.name = 'OpenVFX';
+        m.frustumCulled = false;
+        m.matrixAutoUpdate = false;
+        m.visible = false;
+        m.userData.isVfx = true;
+        // Effects never block a game's picking.
+        m.raycast = () => { };
+        m.onBeforeRender = (r, _scene, camera, _geometry, drawnWith) => {
+            live(r, look, q);
+            if (copy && mat.uniforms.uScene && drawnWith === mat) {
+                const strength = mat.uniforms.uT.value;
+                sceneImage.value = mat.userData.heat > 0 ? copy.read(r, viewport) : null;
+                strength.w = sceneImage.value ? mat.userData.heat : 0;
+            }
+            if (soft && mat.uniforms.uSoft) {
+                const lens = camera;
+                const distances = mat.uniforms.uSoft.value;
+                distances.x = lens.near;
+                distances.y = lens.far;
+            }
+            // A pass that swaps every material for its own (scene.overrideMaterial) draws with none of these programs.
+            if (drawnWith === mat)
+                seen(r, camera, mat);
+        };
+        group.add(m);
+        return m;
+    };
+    /** Six placeholder vertices shared across all procedural quads/instances: vertex shaders build corners from gl_VertexID. */
+    const sharedPlaceholder = new THREE.BufferAttribute(new Float32Array(18), 3);
+    const growCap = (current, needed) => {
+        let cap = Math.max(1, current);
+        while (cap < needed)
+            cap *= 2;
+        return cap;
+    };
+    const uploadInterleaved = (buffer, count) => {
+        if (!buffer)
+            return;
+        buffer.clearUpdateRanges();
+        buffer.addUpdateRange(0, count);
+        buffer.needsUpdate = true;
+    };
+    // ---------------------------------------------------------------- marks: instanced quads
+    const MARKS_INIT_CAP = 256;
+    const marksGeometry = (cap) => {
+        const geometry = new THREE.InstancedBufferGeometry();
+        const data = new Float32Array(cap * MARK_FLOATS);
+        const buffer = new THREE.InstancedInterleavedBuffer(data, MARK_FLOATS, 1);
+        buffer.setUsage(THREE.DynamicDrawUsage);
+        for (let i = 0; i < 5; i += 1)
+            geometry.setAttribute(`a${i}`, new THREE.InterleavedBufferAttribute(buffer, 4, i * 4));
+        geometry.setAttribute('position', sharedPlaceholder);
+        geometry.instanceCount = 0;
+        return { geometry, data, buffer };
+    };
+    const paths = new Map();
+    const pathTexture = (path) => {
+        let texture = paths.get(path);
+        if (!texture) {
+            if (!THREE.DataTexture)
+                throw new Error('OpenVFX: field paths need THREE.DataTexture');
+            texture = new THREE.DataTexture(path.bytes, path.samples, path.particles * path.takes);
+            texture.needsUpdate = true;
+            paths.set(path, texture);
+        }
+        return texture;
+    };
+    const markPool = (field, spatial = false) => new Pool(() => {
+        // gl_InstanceID indexes fields; no instance attributes or dynamic vertex buffers.
+        const g = field ? { geometry: new THREE.InstancedBufferGeometry(), data: new Float32Array(FIELD_FLOATS), buffer: null } : marksGeometry(MARKS_INIT_CAP);
+        if (field)
+            g.geometry.setAttribute('position', sharedPlaceholder);
+        const floor = { value: new THREE.Vector4() };
+        const pull = { value: new THREE.Vector2() };
+        const look = newLook();
+        const x = newExtras();
+        const tex = { value: null };
+        const texUv = { value: new THREE.Vector4() };
+        const uniforms = { uStyle: look.style, uInk: look.ink, uFloor: floor, uPull: pull, uTex: tex, uTexUv: texUv, uSixWay: { value: null }, uSheet: { value: new Float32Array(SHEET_FLOATS) }, ...clipSet(x) };
+        const mat = field ? material(fieldVertex('three', deep, spatial), src.marksFs, { ...uniforms, uField: { value: g.data }, ...(spatial ? { uPath: { value: null }, uImpact: { value: new THREE.Vector4(0, 0, 0, 0) } } : {}) }, depthTest)
+            : material(src.marksVs, src.marksFs, uniforms, depthTest);
+        return { mesh: mesh(g.geometry, mat, look, null), cap: MARKS_INIT_CAP, data: g.data, buffer: g.buffer, floor, pull, look, x, tex, texUv };
+    });
+    const marks = markPool(false), fields = markPool(true), spatialFields = markPool(true, true);
+    /** Set an item's depth uniforms: see PULL in core/glsl.ts. */
+    const stand = (floor, pull, item) => {
+        if (!item) {
+            floor.value.set(groundN.x, groundN.y, groundN.z, 0);
+            pull.value.set(0, 0);
+            return;
+        }
+        const on = item.lying !== true && !(item.kind === 'shape' && item.screen);
+        floor.value.set(groundN.x, groundN.y, groundN.z, item.floor ?? 0);
+        pull.value.set(on ? depthBias : 0, on && item.floor !== null && item.floor !== undefined ? 1 : 0);
+    };
+    const drawMarks = (frame, item, camera, pullOverride) => {
+        const { count } = item;
+        const s = (item.kind === 'field' ? (item.data[90] ? spatialFields : fields) : marks).next();
+        stand(s.floor, s.pull, item);
+        paint(s.look, frame, item.art);
+        dress(s.mesh.material, s.x, item, camera, pullOverride);
+        const picture = item.tex ? pictureTexture(item.tex) : null;
+        s.tex.value = picture ? picture.texture : null;
+        const uniforms = s.mesh.material.uniforms;
+        uniforms.uSixWay.value = null;
+        if (item.tex && picture) {
+            pictureUv(item.tex, picture.size, uvValues);
+            s.texUv.value.fromArray(uvValues);
+            const sheet = uniforms.uSheet.value;
+            const panel = sheetUniforms(sheet, item.tex, frame.lights, frame);
+            if (panel) {
+                const six = pictureTexture(panel);
+                if (six) {
+                    uniforms.uSixWay.value = six.texture;
+                    sheet[3] = 2;
+                }
+                else
+                    sheetUniforms(sheet, item.tex, frame.lights, NO_PANEL);
+            }
+        }
+        if (item.kind === 'field') {
+            if (item.data[90]) {
+                s.mesh.material.uniforms.uPath.value = item.path ? pathTexture(item.path) : null;
+                const impact = s.mesh.material.uniforms.uImpact.value;
+                if (item.contact)
+                    impact.fromArray(item.contact);
+                else
+                    impact.set(0, 0, 0, 0);
+            }
+            s.data.set(item.data);
+            s.mesh.geometry.instanceCount = count;
+            return s.mesh;
+        }
+        const { first } = item;
+        if (count > s.cap) {
+            const cap = growCap(s.cap, count);
+            const old = s.mesh.geometry;
+            const g = marksGeometry(cap);
+            g.geometry.boundingSphere = big;
+            g.geometry.userData.isVfx = true;
+            s.mesh.geometry = g.geometry;
+            old.deleteAttribute('position');
+            old.dispose();
+            s.cap = cap;
+            s.data = g.data;
+            s.buffer = g.buffer;
+        }
+        const n = count * MARK_FLOATS;
+        s.data.set(frame.marks.subarray(first * MARK_FLOATS, first * MARK_FLOATS + n));
+        uploadInterleaved(s.buffer, n);
+        s.mesh.geometry.instanceCount = count;
+        return s.mesh;
+    };
+    // ---------------------------------------------------------------- ribbons: plain triangles
+    const ribbonGeometry = (cap) => {
+        const geometry = new THREE.BufferGeometry();
+        const data = new Float32Array(cap * RIBBON_FLOATS);
+        const buffer = new THREE.InterleavedBuffer(data, RIBBON_FLOATS);
+        buffer.setUsage(THREE.DynamicDrawUsage);
+        for (let i = 0; i < 3; i += 1)
+            geometry.setAttribute(`b${i}`, new THREE.InterleavedBufferAttribute(buffer, 4, i * 4));
+        // three takes the vertex count from `position`, so the placeholder is as long as the buffer. It stays zero (and is
+        // uploaded once): a game pass that swaps in scene.overrideMaterial then sees only degenerate triangles.
+        geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(cap * 3), 3));
+        return { geometry, data, buffer };
+    };
+    const makeSolidPool = (kind, silhouette) => new Pool(() => {
+        const g = solidGeometry(THREE, kind, 16, silhouette);
+        const look = newLook(), x = newExtras();
+        const uniforms = { uStyle: look.style, uInk: look.ink, uMesh: { value: new Float32Array(48) }, ...clipSet(x) };
+        const mat = material(meshVertex('three'), meshFragment('three'), uniforms, depthTest);
+        mat.polygonOffset = false;
+        return { mesh: mesh(g.geometry, mat, look, null), cap: g.cap, data: g.data, buffer: g.buffer, look, x };
+    });
+    const solids = makeSolidPool('shards');
+    const solidPools = new Map([['shards', solids]]);
+    const drawSolid = (frame, item, camera) => {
+        const key = typeof item.geometry === 'string' ? (item.silhouette ? `${item.geometry}|s` : item.geometry) : 'silhouette';
+        let pool = solidPools.get(key);
+        if (!pool) {
+            pool = makeSolidPool(item.geometry, item.silhouette);
+            solidPools.set(key, pool);
+            allPools.push(pool);
+        }
+        const s = pool.next();
+        const old = s.mesh.geometry;
+        if (old.userData.meshKind !== item.geometry || Boolean(old.userData.silhouette) !== Boolean(item.silhouette) || s.cap < item.count) {
+            const cap = s.cap < item.count ? growCap(s.cap, item.count) : s.cap;
+            const g = solidGeometry(THREE, item.geometry, cap, item.silhouette);
+            g.geometry.boundingSphere = big;
+            g.geometry.userData.isVfx = true;
+            s.mesh.geometry = g.geometry;
+            s.cap = g.cap;
+            s.data = g.data;
+            s.buffer = g.buffer;
+            old.dispose();
+        }
+        paint(s.look, frame, item.art);
+        dress(s.mesh.material, s.x, item, camera);
+        meshUniforms(frame, item, s.mesh.material.uniforms.uMesh.value);
+        s.data.set(item.instances);
+        uploadInterleaved(s.buffer, item.instances.length);
+        s.mesh.geometry.instanceCount = item.count;
+        return s.mesh;
+    };
+    const ribbons = new Pool(() => {
+        const g = ribbonGeometry(256);
+        const floor = { value: new THREE.Vector4() };
+        const pull = { value: new THREE.Vector2() };
+        const look = newLook();
+        const x = newExtras();
+        const uniforms = { uStyle: look.style, uInk: look.ink, uFloor: floor, uPull: pull, ...clipSet(x) };
+        const mat = material(src.ribbonVs, src.ribbonFs, uniforms, depthTest);
+        return { mesh: mesh(g.geometry, mat, look, null), cap: 256, data: g.data, buffer: g.buffer, floor, pull, look, x };
+    });
+    const drawRibbon = (frame, item, camera) => {
+        const { first, count } = item;
+        const s = ribbons.next();
+        stand(s.floor, s.pull, null);
+        paint(s.look, frame, item.art);
+        dress(s.mesh.material, s.x, item, camera);
+        if (count > s.cap) {
+            const cap = growCap(s.cap, count);
+            const old = s.mesh.geometry;
+            const g = ribbonGeometry(cap);
+            g.geometry.boundingSphere = big;
+            g.geometry.userData.isVfx = true;
+            s.mesh.geometry = g.geometry;
+            old.dispose();
+            s.cap = cap;
+            s.data = g.data;
+            s.buffer = g.buffer;
+        }
+        const n = count * RIBBON_FLOATS;
+        s.data.set(frame.verts.subarray(first * RIBBON_FLOATS, first * RIBBON_FLOATS + n));
+        uploadInterleaved(s.buffer, n);
+        s.mesh.geometry.setDrawRange(0, count);
+        return s.mesh;
+    };
+    // ---------------------------------------------------------------- shapes and text: one quad each
+    const quadSlot = (fragmentShader, screen, text, warp = false) => {
+        const v4 = () => ({ value: new THREE.Vector4() });
+        const slot = {
+            screen,
+            pos: v4(), u: { value: new THREE.Vector3() }, v: { value: new THREE.Vector3() },
+            floor: v4(), pull: { value: new THREE.Vector2() }, look: newLook(), x: newExtras(),
+            p: [v4(), v4(), v4(), v4()], c: [v4(), v4(), v4()], t: v4(), q: v4(),
+            tex: { value: null }, tint: v4(),
+        };
+        const uniforms = text
+            ? { uStyle: slot.look.style, uPos: slot.pos, uU: slot.u, uV: slot.v, uFloor: slot.floor, uPull: slot.pull, uTex: slot.tex, uTint: slot.tint, uInk: slot.look.ink }
+            : {
+                uStyle: slot.look.style, uInk: slot.look.ink, uPos: slot.pos, uU: slot.u, uV: slot.v, uFloor: slot.floor, uPull: slot.pull, uT: slot.t, uQ: slot.q,
+                uP0: slot.p[0], uP1: slot.p[1], uP2: slot.p[2], uP3: slot.p[3],
+                uC0: slot.c[0], uC1: slot.c[1], uC2: slot.c[2],
+            };
+        Object.assign(uniforms, clipSet(slot.x));
+        if (warp)
+            uniforms.uScene = sceneImage;
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', sharedPlaceholder);
+        const mat = material(src.quadVs, fragmentShader, uniforms, depthTest && !screen);
+        return { ...slot, mesh: mesh(geometry, mat, slot.look, screen ? slot.q : null) };
+    };
+    const shapes = new Map();
+    /** The meshes of one shape, apart for those that cover the screen: they are never tested against the scene's depth. */
+    const shapePool = (def, screen) => {
+        const key = `${shapeKey(def)}|${screen ? 'screen' : 'world'}`;
+        let pool = shapes.get(key);
+        if (!pool) {
+            const fs = def.warp ? warpFragment(def, 'three', !!copy) : shapeFragment('three', def, deep);
+            pool = new Pool(() => quadSlot(fs, screen, false, def.warp));
+            shapes.set(key, pool);
+            allPools.push(pool);
+        }
+        return pool;
+    };
+    const drawShape = (frame, item, camera, pullOverride) => {
+        if (item.def.warp && !sceneColor && !(copy && item.heat))
+            return null;
+        if (item.heat) {
+            camera.updateWorldMatrix(true, false);
+            anchor.fromArray(item.pos).applyMatrix4(camera.matrixWorldInverse);
+            if (anchor.z >= 0)
+                return null;
+        }
+        const s = shapePool(item.def, item.screen).next();
+        stand(s.floor, s.pull, item);
+        paint(s.look, frame, item.art);
+        dress(s.mesh.material, s.x, item, camera, pullOverride);
+        let ax = 0;
+        let ay = 0;
+        let unit = 0;
+        if (item.screen) {
+            s.pos.value.set(0, 0, 0, 1);
+            s.u.value.set(1, 0, 0);
+            s.v.value.set(0, 1, 0);
+            // One effect unit at the effect's origin, measured in half screen heights: what GLSL reads as UNIT.
+            camera.updateWorldMatrix(true, false);
+            anchor.set(item.pos[0], item.pos[1], item.pos[2]).applyMatrix4(camera.matrixWorldInverse);
+            const e = camera.projectionMatrix.elements;
+            unit = ((item.unit ?? 0) * Math.abs(e[5] ?? 1)) / (Math.abs((e[11] ?? 0) * anchor.z + (e[15] ?? 1)) || 1);
+            if (item.anchor) {
+                anchor.set(item.anchor[0], item.anchor[1], item.anchor[2]).project(camera);
+                ax = anchor.x;
+                ay = anchor.y;
+            }
+        }
+        else {
+            s.pos.value.set(item.pos[0], item.pos[1], item.pos[2], 0);
+            s.u.value.set(item.u[0], item.u[1], item.u[2]);
+            s.v.value.set(item.v[0], item.v[1], item.v[2]);
+        }
+        for (let i = 0; i < 4; i += 1)
+            s.p[i]?.value.fromArray(item.p, i * 4);
+        for (let i = 0; i < 3; i += 1)
+            s.c[i]?.value.fromArray(item.c, i * 4);
+        if (item.screen && s.c[2])
+            s.c[2].value.w = unit;
+        if (copy && item.def.warp)
+            s.mesh.material.userData.heat = item.t[3];
+        s.t.value.set(item.t[0], item.t[1], item.t[2], item.t[3]);
+        const aspect = item.screen ? (fixedSize ? fixedSize.width / Math.max(1, fixedSize.height) : s.q.value.y || 1) : item.aspect;
+        s.q.value.set(item.add, aspect, ax, ay);
+        return s.mesh;
+    };
+    const texts = new Map();
+    const textTexture = (item) => {
+        const key = `${item.family}|${item.weight}|${item.outline}|${item.text}`;
+        const hit = texts.get(key);
+        if (hit) {
+            hit.used = updateGen;
+            texts.delete(key);
+            texts.set(key, hit);
+            return hit;
+        }
+        // The same drawing as the gl2 renderer's textTexture: white fill, black outline, read as tint and ink.
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx)
+            return null;
+        const font = `${item.weight} ${TEXT_PX}px ${item.family}`;
+        ctx.font = font;
+        const pad = Math.ceil(TEXT_PX * (0.2 + item.outline));
+        canvas.width = Math.max(4, Math.ceil(ctx.measureText(item.text).width) + pad * 2);
+        canvas.height = Math.ceil(TEXT_PX * 1.3) + pad * 2;
+        ctx.font = font;
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
+        ctx.lineJoin = 'round';
+        if (item.outline > 0) {
+            ctx.lineWidth = TEXT_PX * item.outline * 2;
+            ctx.strokeStyle = '#000';
+            ctx.strokeText(item.text, canvas.width / 2, canvas.height / 2);
+        }
+        ctx.fillStyle = '#fff';
+        ctx.fillText(item.text, canvas.width / 2, canvas.height / 2);
+        const texture = new THREE.CanvasTexture(canvas);
+        // Sampled as data (masks), exactly as uploaded: no flip, no colour decode, no mipmaps.
+        texture.flipY = false;
+        texture.premultiplyAlpha = false;
+        texture.generateMipmaps = false;
+        texture.minFilter = THREE.LinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        texture.userData.isVfx = true;
+        const made = { texture, aspect: canvas.width / canvas.height, used: updateGen };
+        texts.set(key, made);
+        if (texts.size > TEXT_CACHE)
+            evictUnused(texts, TEXT_CACHE);
+        return made;
+    };
+    const textPool = new Pool(() => quadSlot(src.textFs, false, true));
+    const drawText = (frame, item, camera) => {
+        const tex = textTexture(item);
+        if (!tex)
+            return null;
+        const s = textPool.next();
+        stand(s.floor, s.pull, item);
+        paint(s.look, frame, item.art);
+        dress(s.mesh.material, s.x, item, camera);
+        const k = tex.aspect * 1.3;
+        s.tex.value = tex.texture;
+        s.pos.value.set(item.pos[0], item.pos[1], item.pos[2], 0);
+        s.u.value.set(item.u[0] * k, item.u[1] * k, item.u[2] * k);
+        s.v.value.set(item.v[0] * 1.3, item.v[1] * 1.3, item.v[2] * 1.3);
+        s.tint.value.set(item.rgba[0], item.rgba[1], item.rgba[2], item.rgba[3]);
+        return s.mesh;
+    };
+    // ---------------------------------------------------------------- lights
+    const lights = [];
+    if (options.lights) {
+        for (let i = 0; i < Math.max(0, options.maxLights ?? 2); i += 1) {
+            const light = new THREE.PointLight(0xffffff, 0, 0, 2);
+            light.name = 'OpenVFX light';
+            light.userData.isVfx = true;
+            group.add(light);
+            lights.push(light);
+        }
+    }
+    const syncLights = (list) => {
+        if (lights.length && list.length > lights.length && options.brightestLights?.()) {
+            const power = (l) => l.intensity * l.radius * l.radius;
+            // Never reorder the frame array: mesh and sheet lighting still index it in draw order.
+            list = [...list].sort((a, b) => power(b) - power(a));
+        }
+        lights.forEach((light, i) => {
+            const l = list[i];
+            if (!l) {
+                light.intensity = 0;
+                return;
+            }
+            light.color.setRGB(l.r, l.g, l.b, THREE.SRGBColorSpace);
+            light.intensity = l.intensity * l.radius * l.radius * lightScale;
+            light.distance = l.radius;
+            light.position.set(l.x, l.y, l.z);
+        });
+    };
+    // ---------------------------------------------------------------- frame sync
+    const allPools = [marks, fields, spatialFields, ribbons, solids, textPool];
+    let drawn = 0;
+    // ---------------------------------------------------------------- warm-up
+    /** Every program a warm-up was asked for, by key, with the mesh that was made for it. */
+    const plan = new Map();
+    /** Those waiting for their first draw, oldest first. */
+    const ghosts = new Map();
+    /** The one shown by the last update, until three has drawn it. */
+    let shown = null;
+    const queue = (list) => {
+        for (const g of list)
+            if (g !== shown)
+                ghosts.set(g.slot.mesh.material, g);
+    };
+    /** Called as three is about to draw one of the meshes with its own material. */
+    const seen = (r, camera, mat) => {
+        // A warmed program has now had its first draw: as the mesh shown for that, or in a real frame.
+        if (shown && shown.slot.mesh.material === mat)
+            shown = null;
+        else if (ghosts.size > 0) {
+            const waiting = ghosts.get(mat);
+            if (waiting && waiting.slot.x.blend === blendDefine(waiting.use.blend))
+                ghosts.delete(mat);
+        }
+        if (plan.size === 0)
+            return;
+        programs.seen(r, camera);
+    };
+    /** The mesh a program is warmed with: one of its pool, in its blend. Null for a warp without a picture. */
+    const warmSlot = (use) => {
+        if (use.kind === 'shape' && (!use.shape || (use.shape.warp && !sceneColor && !(copy && use.shape.name === 'haze'))))
+            return null;
+        const pool = use.kind === 'marks' ? marks : use.kind === 'field' ? (use.spatial ? spatialFields : fields) : use.kind === 'ribbon' ? ribbons
+            : use.kind === 'mesh' ? solids : use.kind === 'text' ? textPool : shapePool(use.shape, use.screen === true);
+        // One mesh for each blend of a pool. A material keeps every program it has drawn with, so each of these keeps
+        // its program alive for as long as the renderer lives, whatever blend a frame gives the mesh later.
+        const index = use.blend === 'multiply' ? 1 : use.blend === 'screen' ? 2 : 0;
+        const used = pool.used;
+        pool.used = pool.list.length;
+        while (pool.list.length <= index)
+            pool.next();
+        pool.used = used;
+        const slot = pool.list[index];
+        return slot ? { slot, pool, index } : null;
+    };
+    const programs = createWarmup(THREE, {
+        group,
+        hasLights: () => lights.length > 0,
+        prepare() {
+            for (const g of plan.values())
+                if (g.index >= g.pool.used)
+                    blended(g.slot.mesh.material, g.slot.x, g.use.blend);
+        },
+        add(key, use) {
+            if (plan.has(key))
+                return true;
+            if (use.shape?.warp)
+                use = { kind: 'shape', shape: use.shape, screen: true };
+            const made = warmSlot(use);
+            if (!made)
+                return false;
+            plan.set(key, { key, use, ...made });
+            return true;
+        },
+        queueFirst(key) {
+            const first = plan.get(key);
+            if (first && !shown && ghosts.size === 0)
+                queue([first]);
+        },
+        queueAll: () => queue(plan.values()),
+        warmExtras: options.warmVolumes && options.volumes !== false
+            ? async (webgl, camera, hostScene, to) => {
+                const pass = volumes ??= volumePass(THREE, group, options, gain, pictureTexture);
+                if (pass)
+                    await pass.warm(webgl, camera, hostScene, to);
+            }
+            : undefined,
+    });
+    /**
+     * Show one warmed mesh that has not drawn yet, shrunk to a point, so that three draws with its program in this
+     * frame's render: the driver then does what it leaves for a program's first draw, and no pixel is touched. A mesh
+     * the frame itself is using is left for a later frame.
+     */
+    const haunt = () => {
+        if (programs.busy)
+            return;
+        // The last one was shown and never drawn (nothing was rendered since): show it again.
+        let g = shown;
+        if (!g) {
+            for (const waiting of ghosts.values()) {
+                if (waiting.index >= waiting.pool.used) {
+                    g = waiting;
+                    break;
+                }
+            }
+        }
+        if (!g || g.index < g.pool.used)
+            return;
+        if (g !== shown) {
+            ghosts.delete(g.slot.mesh.material);
+            shown = g;
+        }
+        const s = g.slot;
+        blended(s.mesh.material, s.x, g.use.blend);
+        s.x.clipB.value.set(0, 0, 0, 0);
+        s.x.mask.value = null;
+        if ('data' in s) {
+            // Marks, fields, meshes and ribbons: one instance or one triangle of zeros, which has no size.
+            const n = g.use.kind === 'field' ? FIELD_FLOATS : g.use.kind === 'mesh' ? 12 : g.use.kind === 'marks' ? MARK_FLOATS : 3 * RIBBON_FLOATS;
+            s.data.fill(0, 0, n);
+            uploadInterleaved(s.buffer, n);
+            if (s.tex)
+                s.tex.value = null;
+            if (g.use.kind === 'marks' || g.use.kind === 'field' || g.use.kind === 'mesh')
+                s.mesh.geometry.instanceCount = 1;
+            else
+                s.mesh.geometry.setDrawRange(0, 3);
+        }
+        else {
+            // A quad with no width and no height.
+            s.pos.value.set(0, 0, 0, 0);
+            s.u.value.set(0, 0, 0);
+            s.v.value.set(0, 0, 0);
+            // The first text a page draws also pays for the browser's first copy of a canvas into a texture: make one now.
+            if (g.use.kind === 'text' && g.use.font && typeof document === 'object') {
+                const tex = textTexture({ kind: 'text', text: '0', ...g.use.font, pos: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], rgba: [1, 1, 1, 1] });
+                s.tex.value = tex ? tex.texture : null;
+            }
+        }
+        s.mesh.renderOrder = baseOrder;
+        s.mesh.visible = true;
+    };
+    const drawVolume = (frame, item, camera) => {
+        const pull = objectPulls?.get(item);
+        const flat = () => item.sheet ? drawMarks(frame, item.sheet, camera, pull) : drawShape(frame, item.fallback, camera, pull);
+        if (options.volumes === false)
+            return flat();
+        const pass = volumes ??= volumePass(THREE, group, options, gain, pictureTexture);
+        return pass?.draw(frame, item, camera) ?? flat();
+    };
+    const update = (frame, camera, size) => {
+        if (programs.disposed)
+            return;
+        updateGen += 1;
+        volumes?.reset();
+        fixedSize = size ?? null;
+        groundN.set(frame.ground[0], frame.ground[1], frame.ground[2]);
+        for (let i = 0; i < allPools.length; i += 1)
+            allPools[i].used = 0;
+        drawn = 0;
+        viewProjFor = null;
+        let drewUnprimed = false;
+        const checkPriming = ghosts.size > 0 || shown !== null;
+        for (let i = 0; i < frame.items.length; i += 1) {
+            const item = frame.items[i];
+            if (!ready(item))
+                continue;
+            const obj = item.kind === 'marks' || item.kind === 'field' ? drawMarks(frame, item, camera)
+                : item.kind === 'ribbon' ? drawRibbon(frame, item, camera)
+                    : item.kind === 'mesh' ? drawSolid(frame, item, camera)
+                        : item.kind === 'volume' ? drawVolume(frame, item, camera)
+                            : item.kind === 'shape' ? drawShape(frame, item, camera)
+                                : drawText(frame, item, camera);
+            if (!obj)
+                continue;
+            obj.renderOrder = baseOrder + i;
+            obj.visible = true;
+            drawn += 1;
+            if (checkPriming && !drewUnprimed) {
+                const mat = obj.material;
+                if (mat && (ghosts.has(mat) || shown?.slot.mesh.material === mat))
+                    drewUnprimed = true;
+            }
+        }
+        for (let p = 0; p < allPools.length; p += 1) {
+            const pool = allPools[p];
+            for (let i = pool.used; i < pool.list.length; i += 1) {
+                const s = pool.list[i];
+                if (s)
+                    s.mesh.visible = false;
+            }
+        }
+        // Never pile an unrelated ghost first-draw onto a frame that already draws unprimed real items.
+        if (!drewUnprimed && (shown || ghosts.size > 0))
+            haunt();
+        if (pictures.size > PICTURE_CACHE)
+            evictUnused(pictures, PICTURE_CACHE);
+        if (texts.size > TEXT_CACHE)
+            evictUnused(texts, TEXT_CACHE);
+        if (options.lights)
+            syncLights(frame.lights);
+    };
+    return {
+        object: group,
+        update,
+        get drawn() { return drawn; },
+        lights,
+        warm: programs.warm,
+        prewarm(camera, webgl, target) {
+            if (programs.disposed || plan.size === 0) {
+                return Promise.resolve({ asked: 0, built: 0, failed: [], parallel: false, ms: 0 });
+            }
+            const gl = webgl ?? programs.lastWebgl;
+            const uses = Array.from(plan.values(), (g) => g.use);
+            return programs.warm(uses, gl ? { webgl: gl, camera, target } : undefined);
+        },
+        // While a build is under way, every program of the plan is still to come.
+        get unprimed() { return programs.busy ? plan.size : ghosts.size + (shown ? 1 : 0); },
+        dispose() {
+            if (programs.disposed)
+                return;
+            drawn = 0;
+            plan.clear();
+            ghosts.clear();
+            shown = null;
+            const materials = [];
+            for (const p of allPools) {
+                for (const s of p.list) {
+                    s.mesh.geometry.dispose();
+                    materials.push(s.mesh.material);
+                    group.remove(s.mesh);
+                }
+                p.list.length = 0;
+                p.used = 0;
+            }
+            allPools.length = 0;
+            solidPools.clear();
+            volumes?.dispose();
+            sceneDepth.value = null;
+            copy?.dispose();
+            sceneImage.value = null;
+            programs.dispose(materials);
+            shapes.clear();
+            for (const t of texts.values())
+                t.texture.dispose();
+            texts.clear();
+            for (const texture of paths.values())
+                texture.dispose();
+            paths.clear();
+            for (const t of pictures.values())
+                t.texture.dispose();
+            pictures.clear();
+            for (const light of lights) {
+                group.remove(light);
+                light.dispose();
+            }
+            lights.length = 0;
+            group.removeFromParent();
+        },
+    };
+}

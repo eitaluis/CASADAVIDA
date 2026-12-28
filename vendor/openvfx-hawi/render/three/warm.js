@@ -1,0 +1,285 @@
+import { programKey } from "../../core/glsl.js";
+import { errorMessage, hostSceneOf, withRenderTarget } from "./shared.js";
+/** A warm-up reads its list and makes meshes for at most this many milliseconds at a time. */
+const WARM_SLICE = 4;
+/** Above this many meshes, compile in small batches across event-loop turns so the main thread is never held up. */
+const COMPILE_BATCH = 6;
+/** Maximum meshes compiling in parallel across batches (mirrors gl2's WARM_AHEAD). */
+const COMPILE_INFLIGHT = 24;
+/** Build in the game's own scene and keep materials alive until three has finished checking them. */
+export function createWarmup(THREE, meshes) {
+    const { group } = meshes;
+    const retired = [];
+    const release = () => {
+        if (building !== 0)
+            return;
+        for (const material of retired)
+            material.dispose();
+        retired.length = 0;
+        if (disposed) {
+            for (const entry of watches.values())
+                entry.remove();
+            watches.clear();
+        }
+    };
+    /** For each WebGLRenderer, the ways of drawing that the plan has been built for: see wayOf. */
+    const builtFor = new WeakMap();
+    // A restored renderer has the same identity but none of its programs. Stop waiting for the old context
+    // (compileAsync may never settle), and let the first draw after restoration discover the new one.
+    const watches = new Map();
+    const watch = (r) => {
+        const existing = watches.get(r);
+        if (existing)
+            return existing;
+        const pending = new Set();
+        const lost = () => {
+            builtFor.delete(r);
+            for (const cancel of pending)
+                cancel();
+        };
+        const restored = () => {
+            builtFor.delete(r);
+            if (!disposed)
+                meshes.queueAll();
+        };
+        const canvas = r.domElement;
+        canvas?.addEventListener('webglcontextlost', lost);
+        canvas?.addEventListener('webglcontextrestored', restored);
+        const entry = { pending, remove() {
+                canvas?.removeEventListener('webglcontextlost', lost);
+                canvas?.removeEventListener('webglcontextrestored', restored);
+            } };
+        watches.set(r, entry);
+        return entry;
+    };
+    /** What the last build was done with, for a warm-up that is given no renderer of its own. */
+    let last = null;
+    /** Builds under way. No first draw is asked for meanwhile: it would wait for the build. */
+    let building = 0;
+    let disposed = false;
+    let scheduled = 0;
+    const now = () => (typeof performance === 'object' ? performance.now() : Date.now());
+    /** three builds a program of its own for each of these: straight to the screen, into a render target, into a headset. */
+    const wayOf = (to) => (to ? (to.isXRRenderTarget === true ? 'xr' : 'target') : 'screen');
+    /** Have three build the plan as it draws into `to`. A lost context is not a shader failure. */
+    const build = (webgl, camera, to) => {
+        const { pending } = watch(webgl);
+        if (webgl.getContext?.().isContextLost())
+            return Promise.resolve('lost');
+        let cancel;
+        const lost = new Promise((resolve) => {
+            cancel = () => resolve('lost');
+            pending.add(cancel);
+        });
+        let ways = builtFor.get(webgl);
+        if (!ways) {
+            ways = new Set();
+            builtFor.set(webgl, ways);
+        }
+        ways.add(wayOf(to));
+        last = { webgl, camera, target: to };
+        // A mesh the frame is not showing goes back to the blend it was made for.
+        meshes.prepare();
+        // The scene the effects are in: its lights and fog are part of every program three builds.
+        const scene = hostSceneOf(group);
+        // three counts the lights under what it is handed once more on top of the scene's, and the number of lights is
+        // part of a program. So with a light pool the meshes are handed over without the group that holds both.
+        const meshList = [];
+        for (const child of group.children)
+            if (child.isMesh === true)
+                meshList.push(child);
+        const wrapBatch = (batch) => {
+            const box = new THREE.Group();
+            box.traverseVisible = () => { };
+            box.traverse = (visit) => {
+                for (const child of batch)
+                    visit(child);
+            };
+            return box;
+        };
+        const startBatch = (what) => withRenderTarget(webgl, to, () => webgl.compileAsync(what, camera, scene));
+        let compiling;
+        building += 1;
+        try {
+            if (meshList.length <= COMPILE_BATCH * 2) {
+                const what = scene && meshes.hasLights() ? wrapBatch(meshList) : group;
+                compiling = startBatch(what);
+            }
+            else {
+                // Slice large compilations into small chunks across turns so main-thread blocks stay well under one frame.
+                compiling = (async () => {
+                    let inFlight = 0;
+                    const all = [];
+                    const settled = [];
+                    for (let i = 0; i < meshList.length; i += COMPILE_BATCH) {
+                        if (disposed || webgl.getContext?.().isContextLost())
+                            break;
+                        while (inFlight >= COMPILE_INFLIGHT && settled.length > 0) {
+                            await Promise.race(settled);
+                        }
+                        if (disposed || webgl.getContext?.().isContextLost())
+                            break;
+                        const chunk = meshList.slice(i, i + COMPILE_BATCH);
+                        inFlight += chunk.length;
+                        const p = startBatch(wrapBatch(chunk));
+                        all.push(p);
+                        const tracked = p.then(() => undefined, () => undefined).finally(() => {
+                            inFlight -= chunk.length;
+                            const idx = settled.indexOf(tracked);
+                            if (idx !== -1)
+                                settled.splice(idx, 1);
+                        });
+                        settled.push(tracked);
+                        if (i + COMPILE_BATCH < meshList.length) {
+                            await new Promise((resolve) => setTimeout(resolve, 0));
+                        }
+                    }
+                    await Promise.all(all);
+                })();
+            }
+        }
+        catch (error) {
+            // A lost context, or a renderer that is not three's WebGLRenderer: the programs are built as they are drawn.
+            compiling = Promise.reject(error);
+        }
+        const extras = !disposed && !webgl.getContext?.().isContextLost() && meshes.warmExtras
+            ? meshes.warmExtras(webgl, camera, scene, to).catch((error) => {
+                if (!disposed && !webgl.getContext?.().isContextLost()) {
+                    console.warn(`OpenVFX: three could not warm extra shaders ahead of time: ${errorMessage(error)}`);
+                }
+            })
+            : null;
+        const work = (extras ? Promise.all([compiling, extras]) : compiling).then(() => true, (error) => {
+            console.warn(`OpenVFX: three could not build the effects' programs ahead of time: ${errorMessage(error)}`);
+            return false;
+        });
+        return Promise.race([lost, work]).finally(() => {
+            pending.delete(cancel);
+            building -= 1;
+            release();
+        });
+    };
+    const seen = (r, camera) => {
+        if (disposed)
+            return;
+        // Drawn by a renderer, or in a way, that the plan has not been built for: build it, once this render is over.
+        const to = r.getRenderTarget();
+        if (builtFor.get(r)?.has(wayOf(to)))
+            return;
+        const ways = builtFor.get(r) ?? new Set();
+        ways.add(wayOf(to));
+        builtFor.set(r, ways);
+        scheduled += 1;
+        setTimeout(() => {
+            scheduled -= 1;
+            if (disposed)
+                return;
+            void build(r, camera, to).then((ok) => {
+                if (ok === true && !disposed)
+                    meshes.queueAll();
+            });
+        }, 0);
+    };
+    const warm = (uses, on) => {
+        const started = now();
+        const report = { asked: 0, built: 0, failed: [], parallel: false, ms: 0 };
+        const list = uses[Symbol.iterator]();
+        const asked = new Set();
+        /** The programs of this call that this renderer draws. */
+        const mine = [];
+        return new Promise((resolve) => {
+            const done = () => {
+                report.ms = now() - started;
+                resolve(report);
+            };
+            const step = () => {
+                if (disposed) {
+                    done();
+                    return;
+                }
+                // Read the list and make meshes for a few milliseconds at a time: listing what an effect needs builds the effect.
+                const until = now() + WARM_SLICE;
+                let listed = false;
+                while (now() < until) {
+                    let next;
+                    try {
+                        next = list.next();
+                    }
+                    catch (error) {
+                        console.warn(`OpenVFX: the list of programs to warm up stopped early: ${errorMessage(error)}`);
+                        next = { done: true, value: undefined };
+                    }
+                    if (disposed) {
+                        done();
+                        return;
+                    }
+                    if (next.done) {
+                        listed = true;
+                        break;
+                    }
+                    const use = next.value;
+                    const base = programKey(use);
+                    const key = use.kind === 'shape' && !use.shape?.warp && use.screen === true ? `${base}|screen` : base;
+                    if (asked.has(key))
+                        continue;
+                    asked.add(key);
+                    report.asked += 1;
+                    if (meshes.add(key, use))
+                        mine.push(key);
+                }
+                if (!listed) {
+                    setTimeout(step, 0);
+                    return;
+                }
+                const first = mine[0];
+                if (!first) {
+                    done();
+                    return;
+                }
+                const use = on ?? last;
+                if (!use) {
+                    // No renderer to build with yet. Show one mesh: three builds its program as it draws it, and that draw
+                    // tells this renderer who draws and how, which starts the build of the rest (see seen).
+                    meshes.queueFirst(first);
+                    done();
+                    return;
+                }
+                report.parallel = use.webgl.extensions?.has?.('KHR_parallel_shader_compile') === true;
+                const to = use.target === undefined ? use.webgl.getRenderTarget() : use.target;
+                void build(use.webgl, use.camera, to).then((ok) => {
+                    if (ok === 'lost')
+                        report.lost = true;
+                    else if (ok) {
+                        report.built = mine.length;
+                        // The build went through every mesh, so every program asked for so far is due a first draw this way.
+                        if (!disposed)
+                            meshes.queueAll();
+                    }
+                    else {
+                        for (const key of mine)
+                            report.failed.push(key);
+                    }
+                    done();
+                });
+            };
+            // Not in the caller's own turn: mounting a host costs nothing, and a scene still being set up gets its lights first.
+            setTimeout(step, 0);
+        });
+    };
+    return {
+        warm,
+        seen,
+        get disposed() { return disposed; },
+        get busy() { return building + scheduled > 0; },
+        get lastWebgl() { return last?.webgl ?? null; },
+        dispose(materials) {
+            disposed = true;
+            last = null;
+            // compileAsync polls the material's current program on a timer. Removing
+            // it early leaves that timer reading a property of a deleted program.
+            for (const material of materials)
+                retired.push(material);
+            release();
+        },
+    };
+}

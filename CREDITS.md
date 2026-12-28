@@ -18,3 +18,7 @@ Projeto independente, gratuito e não oficial. Geometria da arena, interface, il
 Detalhes e hashes de arquivos em ASSET-CREDITS.json. Consulte também os avisos legais originais nas pastas de assets.
 
 - Corrida dos magos: Quaternius, Universal Animation Library / KinemIQ, CC0, exatamente o ciclo sprint_loop previamente usado por Carter. Retarget de 22 juntas ao rig do mago. Ver licenses/CARTER-SPRINT-CC0.md.
+
+- Segundo salto: animação Backflip de Mesh2Motion CC0 (movimento original retargetado, duração ajustada), blur temporal próprio com a mesma malha LOD1 e paletas de pose. Sem novos assets externos.
+- Poeira breve de contato do salto: sprite de fumaça Kenney Particle Pack CC0 já integrado em assets/vfx/divine/smoke.webp; distribuição radial, cor e animação próprias.
+- **OpenVFX Contributors**, [Energy Bolt](https://openvfx.ai/effects/projectile/bolt/) + [Block](https://openvfx.ai/effects/impact/block/), Zlib (registry JS revision 52678d7a570a67ce). Native original recipes, golden palette and small basic-attack calibration; authoritative event adapter separates true hit from interception and miss. Original source, exact per-file hashes and license in vendor/openvfx-hawi.

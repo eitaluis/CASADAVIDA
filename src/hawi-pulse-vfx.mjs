@@ -1,117 +1,77 @@
-// OpenVFX Sword Wave (Zlib), recentered original flight frames; Vinish.dev arcs/impact CC BY 4.0.
-// Presentation receives authoritative collision events; it never computes or applies damage.
-const ROOT=new URL('../assets/vfx/hawi/',import.meta.url);
-export const HAWI_ATLASES=Object.freeze({
-  wave:'openvfx-crescent-flight-centered.png', arc:'sword_slash_arc_sheet_1024.png', impact:'impact_ring_sheet_512.png'
-});
-export const HAWI_VISUAL_SCALE=2.35;
-export const HAWI_OPACITY=Object.freeze({flight:.68,release:.28,impact:.66,miss:.50});
-const clamp=x=>Math.max(0,Math.min(1,x));
-export function hawiAtlasCell(frame,dimension,grid=8,frames=grid*grid){
-  const k=Math.max(0,Math.min(frames-1,Math.floor(frame))),margin=1/dimension;
-  return [k%grid/grid+margin,1-(Math.floor(k/grid)+1)/grid+margin,1/grid-2*margin,1/grid-2*margin];
-}
-export function createHawiPulseVfx({T,root,camera,mobile=false,loader=new T.TextureLoader()}){
-  const atlas={},pool=[],live=new Map(),temp=new T.Vector3(),view=new T.Vector3(),inv=new T.Quaternion(),normal0=new T.Vector3(0,0,1);
-  const geometry=new T.PlaneGeometry(1,1);
-  const group=new T.Group();group.name='HA-WI · pressão mágica';root.add(group);
-  let loaded=false,epoch=0;
-  function prepare(){
-    if(loaded)return;
-    loaded=true;let batch=++epoch;
-    for(const [id,file] of Object.entries(HAWI_ATLASES)){
-      atlas[id]=loader.load(new URL(file+'?v=single-wave-20261226',ROOT).href, texture=>{
-        if(batch!==epoch){texture.dispose();return;}
-        texture.userData.hawiReady=true;
-      },undefined,()=>{});
-      atlas[id].colorSpace=T.SRGBColorSpace;atlas[id].generateMipmaps=false;
-      atlas[id].minFilter=atlas[id].magFilter=T.LinearFilter;
-    }
+// OpenVFX Energy Bolt and Block, Zlib, original registry revision 52678d7a570a67ce.
+// Native author recipes. Authority owns actual release, target, contact, miss and damage.
+import {mountThree} from '../vendor/openvfx-hawi/hosts/three.js';
+import {neon} from '../vendor/openvfx-hawi/themes/neon.js';
+import bolt from '../vendor/openvfx-hawi/effects/projectile/bolt.js';
+import block from '../vendor/openvfx-hawi/effects/impact/block.js';
+
+const COLORS=['#ffe3a0','#e58b18','#fff5ce'];
+const BOLT_PARAMS=Object.freeze({size:.16,embers:22,sparks:9,trail:.16,impact:.70});
+const OFF={off:true};
+const FLIGHT_ONLY={burst:OFF,ring:OFF,sparks:OFF};
+const CONTACT_ONLY={launch:OFF,trail:OFF,head:OFF,embers:OFF,light:OFF};
+
+export function createHawiPulseVfx({T,root,camera,mobile=false,renderer}){
+  // Compatibility only: same conventional sRGB EOTF expected by the native renderer; no visual recipe changes.
+  if(!T.ShaderChunk.colorspace_pars_fragment.includes('sRGBTransferEOTF(')){
+    T.ShaderChunk.colorspace_pars_fragment+='\nvec4 sRGBTransferEOTF(in vec4 value){return vec4(mix(pow(value.rgb * .9478672986 + vec3(.0521327014),vec3(2.4)),value.rgb * .0773993808,vec3(lessThanEqual(value.rgb,vec3(.04045)))),value.a);}\n';
   }
-  function sprite(id){
-    const material=new T.ShaderMaterial({
-      uniforms:{atlas:{value:atlas[id]},cell:{value:new T.Vector4(0,0,1,1)},strength:{value:0}},
-      vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:`uniform sampler2D atlas; uniform vec4 cell; uniform float strength; varying vec2 vUv;
-      void main(){vec4 c=texture2D(atlas,cell.xy+vUv*cell.zw);float l=max(c.r,max(c.g,c.b));
-      vec3 col=mix(vec3(.16,.52,.90),vec3(.92,.99,1.),smoothstep(.25,.94,l));
-      float opacity=c.a*strength*smoothstep(.025,.20,l)*mix(.38,.91,l);
-      gl_FragColor=vec4(col,opacity);
-      #include <colorspace_fragment>
-      }`,transparent:true,blending:T.NormalBlending,depthWrite:false,depthTest:true,toneMapped:false,side:T.DoubleSide
-    });
-    const mesh=new T.Mesh(geometry,material);mesh.name='HA-WI · '+id;mesh.visible=false;mesh.renderOrder=66;group.add(mesh);return mesh;
-  }
-  function make(){
-    const rec={wave:sprite('wave'),arc:sprite('arc'),impact:sprite('impact'),origin:new T.Vector3(),end:new T.Vector3(),direction:new T.Vector3(),contact:new T.Vector3(),normal:new T.Vector3(),busy:false};
-    pool.push(rec);return rec;
-  }
-  function hide(rec){rec.wave.visible=rec.arc.visible=rec.impact.visible=false;}
-  function free(rec){hide(rec);rec.busy=false;rec.wardContact=null;live.delete(rec.id);}
-  function borrow(id){
-    const old=live.get(id);if(old)return old;
-    let r=pool.find(p=>!p.busy);
-    if(!r&&pool.length<(mobile?6:10))r=make();
-    if(!r){r=live.values().next().value;free(r);}
-    r.id=id;r.busy=true;live.set(id,r);hide(r);return r;
-  }
-  function paint(mesh,id,frame,point,width,height,alpha,angle=0,n=null){
-    if(!atlas[id]?.userData.hawiReady||alpha<=0){mesh.visible=false;return;}
-    const uniforms=mesh.material.uniforms;uniforms.atlas.value=atlas[id];
-    uniforms.cell.value.set(...(id==='wave'?hawiAtlasCell(frame,640,5,13):hawiAtlasCell(frame,id==='impact'?512:1024)));uniforms.strength.value=alpha;
-    mesh.position.copy(point);
-    if(n)mesh.quaternion.setFromUnitVectors(normal0,n);
-    else{mesh.quaternion.copy(camera.quaternion);mesh.rotateZ(angle);}
-    mesh.scale.set(width*HAWI_VISUAL_SCALE,height*HAWI_VISUAL_SCALE,1);mesh.visible=true;
-  }
+  const limit=mobile?6:10,live=new Map(),group=new T.Group();
+  group.name='HA-WI · Energy Bolt';root.add(group);
+  let host=null,idle=true,highWater=0;
+  const finite=p=>p?.isVector3&&[p.x,p.y,p.z].every(Number.isFinite);
+  const position=p=>({x:p.x,y:p.y,z:p.z});
+  const makeHost=()=>mountThree(T,{scene:group,camera,theme:neon,effects:[bolt,block],quality:'mid',webgl:renderer,
+    lights:false,heatHaze:false,volumes:false,warm:!!renderer,renderOrder:66,
+    budget:{effects:limit*2,volumes:0}});
+  function prepare(){if(!host)host=makeHost();return host;}
+  function kill(r){r.handle?.kill();r.contactHandle?.kill();live.delete(r.id);}
+  function clear(){for(const r of live.values())kill(r);live.clear();if(host){host.vfx.clear();host.sync();}idle=true;}
+  function release(){clear();host?.dispose();host=null;}
+  function wardPoint(r){const p=r.wardContact?.();return finite(p)?p:r.end;}
   function event(phase,data){
     if(data?.id==null)return;
     if(phase==='launch'){
-      if(!data.origin||!data.point)return;prepare();
-      const r=borrow(data.id);r.origin.copy(data.origin);r.end.copy(data.point);r.direction.subVectors(r.end,r.origin).normalize();
-      r.wardContact=data.wardContact??null;r.age=0;r.launchAge=0;r.duration=Math.max(.07,data.duration||.4);r.phase='flight';r.swing=data.swing||1;
-    }else{
-      const r=live.get(data.id);if(!r)return;
-      if(!['impact','blocked','miss'].includes(phase))return;
-      r.phase=phase;r.age=0;r.contact.copy(data.point||r.end);r.normal.copy(data.normal||r.direction.clone().negate()).normalize();
+      if(!finite(data.origin)||!finite(data.point))return;
+      prepare();const old=live.get(data.id);if(old)kill(old);
+      if(live.size>=limit)kill(live.values().next().value);
+      const duration=Math.max(.10,Math.min(.78,data.duration||.4)),nativeFlight=Math.min(.70,duration);
+      const r={id:data.id,origin:data.origin.clone(),end:data.point.clone(),direction:data.point.clone().sub(data.origin).normalize(),duration,wardContact:data.wardContact,phase:'flight',age:0};
+      const target=wardPoint(r);
+      r.handle=host.vfx.play('projectile.bolt',{...position(r.origin),target:target.toArray(),colors:COLORS,speed:nativeFlight/duration,params:{...BOLT_PARAMS,flight:nativeFlight},parts:FLIGHT_ONLY});
+      live.set(r.id,r);highWater=Math.max(highWater,live.size);idle=false;
+      return;
     }
-  }
-  function clear(){for(const r of [...live.values()])free(r);}
-  function release(){
-    clear();epoch++;loaded=false;for(const a of Object.values(atlas))a.dispose();
-    for(const r of pool){for(const m of [r.wave,r.arc,r.impact])m.material.uniforms.atlas.value=null;}
-    for(const key of Object.keys(atlas))delete atlas[key];
+    const r=live.get(data.id);if(!r||r.phase!=='flight'||!['impact','blocked','miss'].includes(phase))return;
+    const p=finite(data.point)?data.point:r.end;
+    r.phase=phase;r.age=0;r.contact=p.clone();
+    if(phase==='impact'){
+      // The author recipe's exact landing burst, pre-rolled to its contact key. The flight recipe does not
+      // pre-decide damage or landing visuals, so a dodge or real barrier cannot accidentally show a body hit.
+      r.contactHandle=host.vfx.play('projectile.bolt',{...position(p),target:p.toArray(),colors:COLORS,offset:.10,
+        params:{...BOLT_PARAMS,flight:.10},parts:CONTACT_ONLY});
+    }else if(phase==='blocked'){
+      r.handle?.kill();
+      r.contactHandle=host.vfx.play('impact.block',{...position(p),direction:r.direction.toArray(),
+        colors:COLORS,params:{plateSize:.7,sparks:12}});
+    }else r.handle?.kill();
   }
   function update(dt,active=true,retain=false){
-    if(!active&&!retain){if(loaded)release();return;}
-    const d=Math.max(0,Math.min(.12,dt));
+    if(!active&&!retain){release();return;}
+    if(!host||live.size===0){if(host&&!idle){host.vfx.clear();host.sync();idle=true;}return;}
+    const step=Math.max(0,Math.min(.12,dt));
     for(const r of live.values()){
-      r.age+=d;r.launchAge+=d;hide(r);
-      view.copy(r.direction).applyQuaternion(inv.copy(camera.quaternion).invert());
-      const angle=Math.hypot(view.x,view.y)>.10?Math.atan2(view.y,view.x):Math.PI/6;
-      if(r.launchAge<.27){
-        const u=clamp(r.launchAge/.27),twist=r.swing%2===0?-.52:.48;
-        paint(r.arc,'arc',6+29*u,r.origin,.81,.81,(1-u*.75)*HAWI_OPACITY.release,angle+twist);
-      }
+      r.age+=step;
       if(r.phase==='flight'){
-        const u=clamp(r.age/r.duration);temp.copy(r.origin).lerp(r.end,u);
-        const ward=r.wardContact?.();if(ward){const along=ward.clone().sub(r.origin).dot(r.direction)-.08,travel=temp.distanceTo(r.origin);if(along>.05&&travel>along)temp.copy(r.origin).addScaledVector(r.direction,along);}
-        // One authored crescent per physical release. No loop, afterimages or repeating wave trains.
-        const grow=1.68+.36*u;
-        paint(r.wave,'wave',u*12,temp,grow,grow,HAWI_OPACITY.flight,angle);
-        if(r.age>r.duration+.65)free(r);  // bounded even if interrupted or an event is lost
-      }else if(r.phase==='miss'){
-        const u=clamp(r.age/.20);temp.copy(r.contact).addScaledVector(r.direction,.55*u);
-        paint(r.wave,'wave',12,temp,2.04,2.04,(1-u)*HAWI_OPACITY.miss,angle);
-        if(u>=1)free(r);
-      }else {
-        const u=clamp(r.age/(r.phase==='blocked'?.34:.28));
-        temp.copy(r.contact);if(r.phase==='blocked')temp.addScaledVector(r.normal,.034);
-        const size=(r.phase==='blocked'?1.05:.66)+u*.22;
-        paint(r.impact,'impact',u*42,temp,size,size,(1-u)*HAWI_OPACITY.impact,0,r.phase==='blocked'?r.normal:null);
-        if(u>=1)free(r);
-      }
+        const end=wardPoint(r);r.handle?.aim(end.x,end.y,end.z);
+        if(r.age>r.duration+.65)kill(r);
+      }else if(r.age>(r.phase==='miss'?.20:.68))kill(r);
     }
+    host.update(step);
+    if(!live.size){host.vfx.clear();host.sync();idle=true;}
   }
-  return {prepareGpu(){prepare();const r=pool[0]??make();for(const [id,m] of [['wave',r.wave],['arc',r.arc],['impact',r.impact]])m.material.uniforms.atlas.value=atlas[id];return group;},event,prepare,update,clear,release,snapshot:()=>({loaded,live:[...live.values()].map(r=>({id:r.id,phase:r.phase,age:r.age,position:(r.phase==='flight'?r.wave.position:r.impact.position).toArray()})),pool:pool.length})};
+  return {prepare,async prepareGpu(){const h=prepare();await h.warmed;return group;},event,update,clear,release,
+    snapshot:()=>({loaded:!!host,pool:highWater,limit,live:[...live.values()].map(r=>({id:r.id,phase:r.phase,age:r.age,duration:r.duration,
+      projectileVisible:r.phase==='flight'&&!!r.handle?.alive,contactVisible:!!r.contactHandle?.alive,
+      position:(r.phase==='flight'?r.origin.clone().lerp(wardPoint(r),Math.min(1,r.age/r.duration)):r.contact).toArray()}))})};
 }

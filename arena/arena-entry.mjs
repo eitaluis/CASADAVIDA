@@ -1,9 +1,9 @@
 
 import * as T from 'three';
-import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261228-5';
-import {buildFirstNomeArena,FIRST_NOME,duelStages} from '../src/first-nome-arena.mjs?v=cdv-unified-20261228-5';
-import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261228-5';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261228-5';
+import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261228-6';
+import {buildFirstNomeArena,FIRST_NOME,duelStages} from '../src/first-nome-arena.mjs?v=cdv-unified-20261228-6';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261228-6';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261228-6';
 export async function bootArena({match,loading}){
 const visualMatch=match;
 loading.begin('renderer');const scene=new T.Scene();scene.background=new T.Color(0x9ec7d4);scene.fog=new T.Fog(0xddd5bd,45,115);
@@ -55,7 +55,7 @@ function frame({dt=0,snap=true,advanceActors=true}={}){
 }
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?72:53;camera.updateProjectionMatrix();render.setSize(innerWidth,innerHeight);frame();});
 loading.begin('authority');
-runtime=createCasaDaVidaCombat(T,{scene,camera,mage,movement,match:visualMatch,playBounds:FIRST_NOME.playBounds,colliders,onResult:r=>hudStudy?.result(r),onFeedback:m=>hudStudy?.feedback(m),onCamera});await runtime.ready();
+runtime=createCasaDaVidaCombat(T,{scene,camera,renderer:render,mage,movement,match:visualMatch,playBounds:FIRST_NOME.playBounds,colliders,onResult:r=>hudStudy?.result(r),onFeedback:m=>hudStudy?.feedback(m),onCamera});await runtime.ready();
 loading.mark('authority');
 loading.begin('hud');
 hudStudy=mountHudLive({runtime});loading.mark('hud');

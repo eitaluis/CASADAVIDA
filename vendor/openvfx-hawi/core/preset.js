@@ -1,0 +1,223 @@
+// One game-wide look, in words. Take the installed lists from the game: core need not import every theme and element.
+import { clamp01 } from "./curve.js";
+import { styleFromWords, THEME_ALIASES } from "./find.js";
+import { elementFrom, mixThemes, themeFrom } from "./mix.js";
+import { isElement } from "./resolve.js";
+import { isTheme, mergeStyles } from "./style.js";
+// Canonical order and spelling. Read the bounds from the same merger the player uses, not a second range table.
+const NUMBERS = [
+    'scale', 'intensity', 'level', 'speed', 'opacity', 'glow', 'density', 'particleSize', 'hue', 'saturation', 'brightness',
+    'edge', 'outline', 'pixel', 'fps', 'chunk', 'solid', 'gravity', 'wind', 'spin', 'lift', 'jitter', 'light', 'flash',
+    'volume', 'pitch', 'shake', 'zoom', 'hitstop', 'delay', 'order', 'vary',
+];
+const VOLUME = { silent: 0, quiet: 0.5, loud: 2 };
+const ID = /^[a-z0-9][a-z0-9._-]*$/i;
+const HEX = /^#[0-9a-f]{6}$/;
+const DECIMAL = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/;
+function number(text) {
+    const n = DECIMAL.test(text) ? Number(text) : NaN;
+    return Number.isFinite(n) ? n || 0 : undefined; // -0 and 0 have one spelling and one value.
+}
+function bounded(key, n) {
+    // level is folded into intensity by the merger; vary is a seed read before merging.
+    if (key === 'level')
+        return clamp01(n);
+    if (key === 'vary')
+        return n;
+    return mergeStyles([{ [key]: n }])[key] ?? n;
+}
+/** Words, #rrggbb, key=value, a~b@t and theme-seed=n / element-seed=n. See docs/INTEGRATIONS.md. */
+export function preset(input, library = {}) {
+    try {
+        const themes = Array.isArray(library?.themes) ? library.themes.filter((t) => typeof t?.id === 'string' && ID.test(t.id) && isTheme(t)) : [];
+        const elements = Array.isArray(library?.elements) ? library.elements.filter((e) => typeof e?.id === 'string' && ID.test(e.id) && isElement(e)) : [];
+        return parse(input, themes, elements);
+    }
+    catch {
+        // Don't retry a failed parse or coerce the input, even for a catalogue with a throwing getter.
+        return { ...parse('', [], []), unknown: [input] };
+    }
+}
+function parse(input, themes, elements) {
+    const themeIds = themes.map((t) => t.id.toLowerCase());
+    const elementIds = elements.map((e) => e.id.toLowerCase());
+    const read = (word) => styleFromWords([word], { elemental: true, variants: [] }, themeIds, elementIds);
+    // A custom id can also mean a colour, a manner or the name of another kind. Don't introduce a second meaning on replay.
+    function named(kind, id) {
+        const style = read(id);
+        return style[kind] === id && Object.keys(style).length === 1 && !Object.hasOwn(VOLUME, id) ? id : `${kind}=${id}`;
+    }
+    const unknown = [];
+    const clamped = [];
+    const known = [];
+    // Keep the source of each final field: e.g. 'soft intense' still uses the edge from 'soft'.
+    const source = new Map();
+    const values = {};
+    const colors = [];
+    const play = {};
+    let theme;
+    let element;
+    let art = '';
+    let material = '';
+    let width = '';
+    let direction = '';
+    let stretch;
+    function held(key, from, to) {
+        if (from !== to)
+            clamped.push({ key, from, to });
+        return to;
+    }
+    function set(key, n) {
+        values[key] = held(key, n, bounded(key, n));
+        source.set(key, known.length);
+    }
+    function color(hex) {
+        if (colors.length === 4 || colors.includes(hex))
+            return;
+        colors.push(hex);
+        source.set(hex, known.length);
+    }
+    function chooseTheme(name, value) {
+        if (theme)
+            return;
+        theme = value;
+        art = name;
+        source.set('theme', known.length);
+    }
+    function chooseElement(name, value) {
+        if (element)
+            return;
+        element = value;
+        material = name;
+        source.set('element', known.length);
+    }
+    function token(word) {
+        if (HEX.test(word)) {
+            color(word);
+            return true;
+        }
+        const eq = word.indexOf('=');
+        if (eq !== -1) {
+            const key = word.slice(0, eq).replace(/^--(?=mix$|theme-seed$|element-seed$)/, '');
+            const value = word.slice(eq + 1);
+            if (key === 'theme' || key === 'element') {
+                const t = themes[themeIds.indexOf(value)];
+                const e = elements[elementIds.indexOf(value)];
+                if (key === 'theme' && t)
+                    chooseTheme(named(key, value), t);
+                else if (key === 'element' && e)
+                    chooseElement(named(key, value), e);
+                else
+                    return false;
+                return true;
+            }
+            if (key === 'mix')
+                return mix(value);
+            const n = number(value);
+            if (n === undefined)
+                return false;
+            if (key === 'theme-seed') {
+                if (!theme)
+                    chooseTheme(`theme-seed=${n}`, themeFrom(n, themes));
+            }
+            else if (key === 'element-seed') {
+                if (!element)
+                    chooseElement(`element-seed=${n}`, elementFrom(n));
+            }
+            else {
+                const option = NUMBERS.find((k) => k.toLowerCase() === key);
+                if (!option)
+                    return false;
+                set(option, n);
+            }
+            return true;
+        }
+        if (word.includes('~'))
+            return mix(word);
+        if (Object.hasOwn(VOLUME, word)) {
+            set('volume', VOLUME[word]);
+            return true;
+        }
+        const style = read(word);
+        if (Object.keys(style).length === 0)
+            return false;
+        if (typeof style.theme === 'string')
+            chooseTheme(named('theme', style.theme), themes[themeIds.indexOf(style.theme)]);
+        if (typeof style.element === 'string')
+            chooseElement(named('element', style.element), elements[elementIds.indexOf(style.element)]);
+        if (Array.isArray(style.colors))
+            for (const hex of style.colors)
+                color(hex);
+        if (Array.isArray(style.stretch)) {
+            stretch = [style.stretch[0], style.stretch[1]];
+            width = word;
+            source.set('stretch', known.length);
+        }
+        if (typeof style.rotation === 'number') {
+            play.rotation = style.rotation;
+            direction = word;
+            source.set('rotation', known.length);
+        }
+        for (const key of NUMBERS) {
+            const n = style[key];
+            if (typeof n === 'number')
+                set(key, n);
+        }
+        return true;
+    }
+    function mix(value) {
+        const parts = /^([^~@]+)~([^~@]+)@([^~@]+)$/.exec(value);
+        if (!parts)
+            return false;
+        const a = THEME_ALIASES[parts[1]] ?? parts[1];
+        const b = THEME_ALIASES[parts[2]] ?? parts[2];
+        const first = themes[themeIds.indexOf(a)];
+        const second = themes[themeIds.indexOf(b)];
+        const n = number(parts[3]);
+        if (!first || !second || n === undefined)
+            return false;
+        const t = held('mix', n, clamp01(n));
+        if (!theme)
+            chooseTheme(`${a}~${b}@${t}`, mixThemes(first, second, t));
+        return true;
+    }
+    if (typeof input !== 'string')
+        unknown.push(input);
+    const tokens = typeof input === 'string' ? input.split(/[\s,]+/).filter(Boolean) : [];
+    for (let i = 0; i < tokens.length; i++) {
+        const raw = tokens[i];
+        const word = raw.toLowerCase();
+        const next = tokens[i + 1];
+        if (next && /^--(mix|theme-seed|element-seed)$/.test(word) && token(`${word}=${next.toLowerCase()}`)) {
+            known.push(`${raw} ${next}`);
+            i++;
+        }
+        else if (token(word))
+            known.push(raw);
+        else
+            unknown.push(raw);
+    }
+    if (!theme) {
+        theme = themes[0] ?? themeFrom(0, []);
+        art = themeIds[0] ? named('theme', themeIds[0]) : 'theme-seed=0';
+    }
+    const text = [art, material, ...colors, width, direction].filter(Boolean);
+    const style = {};
+    if (colors.length)
+        style.colors = colors;
+    if (stretch)
+        style.stretch = stretch;
+    for (const key of NUMBERS) {
+        const value = values[key];
+        if (value !== undefined) {
+            style[key] = value;
+            text.push(`${key}=${value}`);
+        }
+    }
+    const used = new Set(source.values());
+    const ignored = known.filter((_, i) => !used.has(i));
+    return {
+        options: { theme, ...(element && { element }), styles: { '*': style } }, play,
+        text: text.join(' '), unknown, ignored, clamped,
+    };
+}

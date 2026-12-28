@@ -6,7 +6,9 @@ import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {motionMarker} from './mage-motion-markers.mjs';
 import {buildDrainClip} from './mage-drain-clip.mjs';
 import {buildAvatarGroundClips} from './mage-avatar-ground-clips.mjs';
-import {buildDoubleJumpClips} from './mage-doublejump-clip.mjs';
+import {buildDoubleJumpClips,DOUBLE_JUMP_FLIP_DURATION} from './mage-doublejump-clip.mjs?v=cdv-unified-20261228-6';
+import {createDoubleJumpMotionTrail} from './double-jump-motion-trail.mjs';
+import {createJumpGroundDust} from './jump-ground-dust.mjs';
 import {buildCarterSprint,CARTER_RUN_SPEED,CARTER_CYCLE_PACE} from './carter-sprint.mjs';
 const assetURL=new URL('../assets/models/casadavida-mage/cdv-mage-v2-lod.glb',import.meta.url).href;
 const exp=(rate,dt)=>1-Math.exp(-rate*dt);
@@ -20,6 +22,9 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   clips.set('CarterSprint',buildCarterSprint(T,gltf.scene));
   for(const clip of [...buildAvatarGroundClips(T),...buildDoubleJumpClips(T)])clips.set(clip.name,clip);
   for(const id of ['Idle','CarterSprint','Jump'])if(!clips.has(id))throw Error('Missing movement clip '+id);
+  const touch=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
+  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const jumpDust=await createJumpGroundDust(T,{scene,mobile:touch});
   const roles=[{id:'player',meta:match.player,team:'ally'},{id:'rival1',meta:match.rivals[0],team:'rival'},{id:'ally',meta:match.ally,team:'ally'},{id:'rival2',meta:match.rivals[1],team:'rival'}];
   const actors=stages.map((r,i)=>{
     const role=roles[i],group=new T.Group();group.name='Mage · '+role.id;
@@ -40,6 +45,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     const idleClip=role.meta.classId==='combat'&&actions.has('BattleIdle')?'BattleIdle':actions.has('SpellReady')?'SpellReady':'Idle';
     const idle=actions.get(idleClip);idle.reset().play();mixer.update(.45+i*.31);
     const a={...role,group,model,high,low,mixer,actions,idleClip,current:idleClip,active:idle,lod:0,sleepTime:0,visible:true,ground:r.center.y,movedThisStep:false,runPace:0,lock:0,allowMovement:false,onActionComplete:null,autoIdle:true,constraint:{movement:false,jump:false,center:null,radius:null},jumpState:{remaining:2,grounded:true,height:0,velocity:0,flipTime:0,onChange:null}};
+    a.flipTrail=createDoubleJumpMotionTrail(T,{scene,source:a.low,mobile:touch,enabled:!reduceMotion});
     group.userData.cdvActorId=role.id;group.userData.classId=role.meta.classId;group.userData.maleBase=true;
     return a;
   });
@@ -47,7 +53,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   const frustum=new T.Frustum(),mat=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),2.0);
   function play(actor,name,{fade=.18,restart=false,scale=1}={}){
     const next=actor.actions.get(name);if(!next)return false;
-    if(actor.jumpState?.flipTime>0&&actor.jumpState.flipTime<.92&&name!=='DoubleJumpFlip'&&name!=='Hit')return false;
+    if(actor.jumpState?.flipTime>0&&actor.jumpState.flipTime<DOUBLE_JUMP_FLIP_DURATION&&name!=='DoubleJumpFlip'&&name!=='Hit')return false;
     if(actor.current===name&&!restart){next.setEffectiveTimeScale(scale);return true;}
     if(actor.active===next&&restart){next.stop().reset().setEffectiveWeight(1).setEffectiveTimeScale(scale).play();}
     else {next.reset().setEffectiveWeight(1).setEffectiveTimeScale(scale).play();if(actor.active)actor.active.crossFadeTo(next,fade,false);}
@@ -57,7 +63,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   function actionDuration(name){return clips.get(name)?.duration??0;}
   function setReady(actor,name){if(!actor.actions.has(name))return false;actor.idleClip=name;if(actor.lock<=0&&actor.jumpState.grounded)play(actor,name);return true;}
   function playAction(actor,name,{fade=.12,restart=true,scale=1,lockSeconds,allowMovement=false,onComplete=null,autoIdle=true}={}){
-    if(!actor||!clips.has(name)||!actor.jumpState.grounded&&actor.jumpState.flipTime>0&&actor.jumpState.flipTime<.92&&name!=='Hit')return false;
+    if(!actor||!clips.has(name)||!actor.jumpState.grounded&&actor.jumpState.flipTime>0&&actor.jumpState.flipTime<DOUBLE_JUMP_FLIP_DURATION&&name!=='Hit')return false;
     if(!play(actor,name,{fade,restart,scale}))return false;
     actor.lock=Math.max(0,Number.isFinite(lockSeconds)?lockSeconds:actionDuration(name)/Math.max(.05,scale));
     actor.allowMovement=allowMovement;actor.onActionComplete=onComplete;actor.autoIdle=autoIdle;return true;
@@ -94,29 +100,40 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     return {moved:actual>.0001,distance:Math.hypot(t.x-p.x,t.z-p.z)};
   }
   // Player and every NPC share the same two-jump physics and authored flip.
-  // Native Backflip is complete 360° in .92s and vertical lift is not baked twice.
+  // Native Backflip is complete 360° in .52s and vertical lift is not baked twice.
   function jumpActor(actor,{onChange=null}={}){
     if(!actor||actor.constraint?.jump||actor.lock>0&&!actor.allowMovement)return false;
     const j=actor.jumpState;if(j.remaining<=0)return false;
     const second=!j.grounded;
     j.remaining--;j.grounded=false;j.velocity=second?6.05:5.3;j.flipTime=second?0.000001:0;
+    if(second)actor.flipTrail?.clear();else if(actor.model.visible)jumpDust.emit(new T.Vector3(actor.group.position.x,actor.ground,actor.group.position.z),'takeoff');
     if(onChange)j.onChange=onChange;
-    play(actor,second?'DoubleJumpFlip':'Jump',{fade:second?.08:.10,restart:true,scale:second?1:1.3});
+    play(actor,second?'DoubleJumpFlip':'Jump',{fade:second?.045:.10,restart:true,scale:second?1:1.3});
     j.onChange?.(j.remaining);return true;
   }
   function stepJumpActor(actor,dt){
     const j=actor?.jumpState;if(!j||j.grounded||dt<=0)return false;
     j.velocity-=11.2*dt;j.height+=j.velocity*dt;
-    if(j.flipTime>0)j.flipTime=Math.min(.92,j.flipTime+dt);
+    if(j.flipTime>0&&j.flipTime<DOUBLE_JUMP_FLIP_DURATION){
+      j.flipTime=Math.min(DOUBLE_JUMP_FLIP_DURATION,j.flipTime+dt);
+      if(j.flipTime>=DOUBLE_JUMP_FLIP_DURATION&&actor.current==='DoubleJumpFlip'){
+        // Give the original 360° clip its exact final native frame before
+        // blending to the existing mid-air posture. Even if a physics step
+        // crosses the boundary, the animation can never be truncated.
+        sampleActionAt(actor,'DoubleJumpFlip',DOUBLE_JUMP_FLIP_DURATION);
+        play(actor,'Jump_Air',{fade:.12,restart:true,scale:1});
+      }
+    }
     if(j.height<=0&&j.velocity<0){
-      // Ballistic duration is longer than .92 even when the second jump
+      // Ballistic duration is longer than the flip even when the second jump
       // starts on the last airborne frame; no premature idle transition.
-      if(j.flipTime>0&&j.flipTime<.92){j.height=.015;}
-      else {j.height=0;j.velocity=0;j.grounded=true;j.remaining=2;j.flipTime=0;j.onChange?.(2);if(actor.lock<=0)play(actor,actor.idleClip,{fade:.14});}
+      if(j.flipTime>0&&j.flipTime<DOUBLE_JUMP_FLIP_DURATION){j.height=.015;}
+      else {j.height=0;j.velocity=0;j.grounded=true;j.remaining=2;j.flipTime=0;actor.flipTrail?.clear();
+       if(actor.model.visible)jumpDust.emit(new T.Vector3(actor.group.position.x,actor.ground,actor.group.position.z),'landing');j.onChange?.(2);if(actor.lock<=0)play(actor,actor.idleClip,{fade:.14});}
     }
     actor.group.position.y=actor.ground+Math.max(0,j.height);return true;
   }
-  function jumpStatus(actor){const j=actor?.jumpState;return j?{remaining:j.remaining,maxJumps:2,grounded:j.grounded,height:j.height,flipTime:j.flipTime,velocity:j.velocity}:null;}
+  function jumpStatus(actor){const j=actor?.jumpState;return j?{remaining:j.remaining,maxJumps:2,grounded:j.grounded,height:j.height,flipTime:j.flipTime,flipDuration:DOUBLE_JUMP_FLIP_DURATION,velocity:j.velocity}:null;}
   function updateActors(dt,camera,{forceVisible=false}={}){
     camera.updateMatrixWorld();mat.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(mat);
     for(const a of actors){
@@ -131,7 +148,9 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
       a.group.visible=visible;a.visible=visible;
       if(visible){if(dt>0||!a.staffThrowPose){a.mixer.update(dt+Math.min(a.sleepTime,.1));a.sleepTime=0;}}
       else {a.sleepTime+=dt;if(a.sleepTime>.3){a.mixer.update(a.sleepTime);a.sleepTime=0;}}
+      a.flipTrail?.update(dt,{active:visible&&a.model.visible&&a.current==='DoubleJumpFlip'&&a.jumpState.flipTime>0&&a.jumpState.flipTime<DOUBLE_JUMP_FLIP_DURATION});
     }
+    jumpDust.update(dt,camera);
   }
   function inspect(){
     const gs=new Set(),ms=new Set(),tex=new Set(),bones=new Set(),mixers=new Set();
@@ -142,10 +161,10 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
         }
       }
       for(const b of a.high.skeleton.bones)bones.add(b);
-      return {id:a.id,team:a.team,name:a.meta.name,classId:a.meta.classId,elementId:a.meta.elementId,position:a.group.position.toArray(),yaw:a.group.rotation.y,lod:a.lod,visible:a.visible,clip:a.current,time:a.active.time,lock:a.lock,idleClip:a.idleClip,jump:jumpStatus(a),
+      return {id:a.id,team:a.team,name:a.meta.name,classId:a.meta.classId,elementId:a.meta.elementId,position:a.group.position.toArray(),yaw:a.group.rotation.y,lod:a.lod,visible:a.visible,clip:a.current,time:a.active.time,lock:a.lock,idleClip:a.idleClip,jump:jumpStatus(a),flipBlur:a.flipTrail?.inspect(),
         skinBones:a.high.skeleton.bones.length,highTri:a.high.geometry.index.count/3,lowTri:a.low.geometry.index.count/3};
     });
-    return {actors:info,geometryObjects:gs.size,materialObjects:ms.size,textureObjects:tex.size,uniqueBones:bones.size,mixerCount:mixers.size,assetLoads:1,activeTriangles:info.filter(a=>a.visible).reduce((s,a)=>s+(a.lod?a.lowTri:a.highTri),0)};
+    return {actors:info,jumpDust:jumpDust.inspect(),geometryObjects:gs.size,materialObjects:ms.size,textureObjects:tex.size,uniqueBones:bones.size,mixerCount:mixers.size,assetLoads:1,activeTriangles:info.filter(a=>a.visible).reduce((s,a)=>s+(a.lod?a.lowTri:a.highTri),0)};
   }
   return {actors,sampleActionAt,player:actors[0],rival:actors[1],play,playAction,actionDuration,motionMarker,setReady,getActor,face,approach,socket,worldSocket,forward,setActorConstraint,constrains,jumpActor,stepJumpActor,jumpStatus,updateActors,inspect};
 }

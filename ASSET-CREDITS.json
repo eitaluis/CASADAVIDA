@@ -39,7 +39,7 @@
       "licenseUrl": "https://openvfx.ai/license.txt",
       "format": "PNG RGBA, 5×5 atlas",
       "sha256": "3b5ca95198f6c177c06ca744dade682bf1139975f43537d755eb02b8f37042bd",
-      "runtimeImported": true,
+      "runtimeImported": false,
       "role": "13 exact source flight frames recentered to physical path; single crescent; no original effects are re-drawn",
       "credit": "Sword Wave by OpenVFX Contributors (Zlib); recentered source frames; license preserved.",
       "path": "assets/vfx/hawi/openvfx-crescent-flight-centered.png",
@@ -53,7 +53,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "format": "PNG RGBA, 8×8 atlas, 64 frames",
       "sha256": "1af3c26e02b894be11872603bcc672bca7a624e7dc2753d4e4dd6e32639da9b2",
-      "runtimeImported": true,
+      "runtimeImported": false,
       "role": "HA-WI: tinted blue; compressed contact timing",
       "credit": "\"Hit Flash and Impact Ring\" by vinish.dev (https://vinish.dev/free-vfx), CC BY 4.0; tinted blue; compressed contact timing",
       "path": "assets/vfx/hawi/impact_ring_sheet_512.png",
@@ -67,7 +67,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "format": "PNG RGBA, 8×8 atlas, 64 frames",
       "sha256": "46e3ebc866548bdead421e05845a2fd2e008a35e50d133ece0eaab5ffe265671",
-      "runtimeImported": true,
+      "runtimeImported": false,
       "role": "HA-WI: original, retimed to staff swing",
       "credit": "\"Sword Slash Arc\" by vinish.dev (https://vinish.dev/free-vfx), CC BY 4.0; original, retimed to staff swing",
       "path": "assets/vfx/hawi/sword_slash_arc_sheet_1024.png",
@@ -401,6 +401,43 @@
       "sha256": "15c94989238b7ffad8a7a1c68a4fe60d3099e940114c9024c2ac081f7bd35d96",
       "bytes": 15167,
       "modifications": "Exact Carter sprint sample, 22 joint world-space rotations converted to target local tracks, no source mesh"
+    },
+    {
+      "id": "mage-doublejump-fast",
+      "path": "src/mage-doublejump-clip.mjs",
+      "source": "Mesh2Motion CC0 Backflip; exact original project retarget, timing only .92s→.52s",
+      "license": "CC0-1.0",
+      "bytes": 36004,
+      "sha256": "59eae33f1f549a72bef42350a48d3d1d999c012e3b65188e602f1a09dfaca20a",
+      "credit": "assets/models/casadavida-mage/LICENSE-CC0.MD"
+    },
+    {
+      "id": "doublejump-motion-trail",
+      "path": "src/double-jump-motion-trail.mjs",
+      "source": "Original project temporal skinned silhouette from existing LOD1",
+      "license": "Original project code",
+      "bytes": 2895,
+      "sha256": "949c896f8fe9479b9a4bdd817556fb2b9daa7a15852a09f8c35dbd2faa16b07b"
+    },
+    {
+      "id": "jump-ground-dust",
+      "path": "src/jump-ground-dust.mjs",
+      "source": "Original project particle presentation with existing Kenney Particle Pack CC0 texture",
+      "license": "Original project code; CC0 source sprite",
+      "bytes": 3882,
+      "sha256": "a4787e4b7df6228336496d5638149f8de187228515d6510688235f513aa18e9e",
+      "credit": "assets/vfx/LICENSE-KENNEY-PARTICLE-PACK.txt"
+    },
+    {
+      "id": "openvfx-hawi-g-energy-bolt-and-block",
+      "source": "https://openvfx.ai/effects/projectile/bolt/",
+      "additionalSource": "https://openvfx.ai/effects/impact/block/",
+      "author": "OpenVFX Contributors",
+      "license": "Zlib",
+      "licenseUrl": "https://openvfx.ai/license.txt",
+      "path": "vendor/openvfx-hawi/SOURCE-SHA256.json",
+      "runtimeImported": true,
+      "role": "User-approved HA-WI G: exact registry JS source 52678d7a570a67ce; launch, trajectory, authentic hit and block recipes separated by authority callbacks, golden palette and preview calibrated size. No damage rule changes."
     }
   ]
 }

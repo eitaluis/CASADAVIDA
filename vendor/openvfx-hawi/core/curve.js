@@ -1,0 +1,90 @@
+export const clamp01 = (x) => (x > 0 ? (x < 1 ? x : 1) : 0);
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const TAU = 6.283185307179586;
+export const ease = {
+    linear: (u) => u,
+    in: (u) => u * u,
+    out: (u) => 1 - (1 - u) * (1 - u),
+    inOut: (u) => (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u)),
+    inCubic: (u) => u * u * u,
+    outCubic: (u) => 1 - (1 - u) ** 3,
+    outQuint: (u) => 1 - (1 - u) ** 5,
+    outExpo: (u) => (u >= 1 ? 1 : 1 - 2 ** (-10 * u)),
+    /** Overshoots then settles. */
+    outBack: (u) => 1 + 2.70158 * (u - 1) ** 3 + 1.70158 * (u - 1) ** 2,
+    outElastic: (u) => u <= 0 ? 0 : u >= 1 ? 1 : 2 ** (-10 * u) * Math.sin((u * 10 - 0.75) * (TAU / 3)) + 1,
+    smooth: (u) => u * u * (3 - 2 * u),
+};
+/** Read a curve at u. */
+export function at(c, u, fallback = 1) {
+    if (c === undefined)
+        return fallback;
+    return typeof c === 'number' ? c : c(clamp01(u));
+}
+/** Pick from a range with a 0..1 random number. */
+export function pick(r, t, fallback = 0) {
+    if (r === undefined)
+        return fallback;
+    return typeof r === 'number' ? r : r[0] + (r[1] - r[0]) * t;
+}
+export function maxOf(r) {
+    return typeof r === 'number' ? r : Math.max(r[0], r[1]);
+}
+/** From a to b, shaped by an ease. */
+export function ramp(a, b, e = ease.linear) {
+    return (u) => a + (b - a) * e(u);
+}
+/** Straight lines through [u, value] points. */
+export function keys(...points) {
+    return (u) => {
+        const first = points[0];
+        if (!first)
+            return 0;
+        if (u <= first[0])
+            return first[1];
+        for (let i = 1; i < points.length; i += 1) {
+            const a = points[i - 1];
+            const b = points[i];
+            if (a && b && u <= b[0])
+                return lerp(a[1], b[1], (u - a[0]) / Math.max(1e-6, b[0] - a[0]));
+        }
+        const last = points[points.length - 1];
+        return last ? last[1] : 0;
+    };
+}
+/** Rise over the first `up` of the time, hold, fall over the last `down`. */
+export function fade(up = 0.1, down = 0.3) {
+    return (u) => Math.min(up <= 0 ? 1 : clamp01(u / up), down <= 0 ? 1 : clamp01((1 - u) / down));
+}
+/** A single bump that peaks at `peak` and is zero at both ends. A peak of 0 or 1 is still 0 at u = 0 and u = 1. */
+export function bump(peak = 0.5) {
+    const p = clamp01(peak);
+    return (u) => {
+        const x = clamp01(u);
+        if (x < p)
+            return p > 0 ? ease.out(x / p) : 0;
+        if (p >= 1 || (x <= 0 && p <= 0))
+            return 0;
+        return ease.out((1 - x) / (1 - p));
+    };
+}
+/** 1 until `from`, then falls to 0. */
+export function fall(from = 0, e = ease.linear) {
+    const f = clamp01(from);
+    return (u) => {
+        const x = clamp01(u);
+        return f >= 1 || x <= f ? 1 : 1 - e((x - f) / (1 - f));
+    };
+}
+/** Repeating 0..1..0 pulse, `n` times across the span. */
+export function pulse(n = 1) {
+    return (u) => 0.5 - 0.5 * Math.cos(u * n * TAU);
+}
+export function mixRgb(a, b, t) {
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+/** '#rrggbb' to channels in 0..1. */
+export function hex(value) {
+    const n = Number.parseInt(value.replace('#', ''), 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
