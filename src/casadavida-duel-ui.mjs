@@ -1,6 +1,6 @@
 // Casa da Vida private, approved clean visual direction. Pure UI: the caller
 // owns combat, equipment, health, energy, targeting, jumps and match result.
-import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261229-46';
+import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261229-47';
 const SVG={
  emblem:'<circle cx="28" cy="11" r="7" fill="currentColor" stroke-width="1"/><path d="M2 19h15q4 9 11 9t11-9h15M5 24h11l7 8M51 24H40l-7 8M9 31h7l5 5m26-5h-7l-5 5M28 30l-6 10 6 10 6-10Z" stroke-width="1.5"/>',
  book:'<path d="M28 12c-8-5-15-7-22-6v37c8-1 15 2 22 8 7-6 14-9 22-8V6c-7-1-14 1-22 6v39M12 15l10 3m-10 8 10 3m12-11 10-3m-10 14 10-3"/>',
@@ -26,6 +26,7 @@ const SVG={
  'basic-heal':'<path d="M23 8h10v15h15v10H33v15H23V33H8V23h15Z"/>',
  'elemental-water-wave':'<path d="M4 41c11-4 10-25 27-27 12-2 19 5 19 14-10-10-17-6-19 3-2 9 10 9 20 11M5 48c14-4 18 6 28 0 6-4 11 4 18 0"/>',
  'elemental-ice-trail':'<path d="M28 3v50M6 15l44 26M6 41l44-26M18 10l10 8 10-8M18 46l10-8 10 8M5 26l10 2-3-11M51 30l-10-2 3 11"/>',
+ 'air-basic':'<path d="M5 17h29c9 0 9-12 1-12-5 0-7 4-7 6M3 29h40c13 0 12 16 2 16-5 0-7-3-7-6M8 41h17"/>',
  'earth-basic':'<path d="m6 39 5-10 9 3 4 8-8 7Zm18-16 7-10 9 5 2 10-10 5Zm17 15 4-7 7 4-1 10-8 1Z"/>',
  'alyssa-earth':'<path d="M3 44h50M8 44 20 19l12 25M30 44 41 27l11 17M16 28l6-4 4 8"/>',
  'alyssa-quake':'<path d="m4 30 11-10 9 14 11-23 8 24 9-6M5 44h46m-45-7 7 5 7-3 8 4 13-4 9 4"/>',

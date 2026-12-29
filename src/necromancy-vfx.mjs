@@ -1,7 +1,7 @@
 // Original authored Three.js visual reconstruction; no external models, textures or protected art.
 // Authoritative events only. No damage, HP, cooldown or targeting changes here.
 // Clone positions and contact timing come solely from authority's clone-pose event.
-import {createGhostKnightPool} from './shadow-ghost-knight.mjs?v=cdv-unified-20261229-46';
+import {createGhostKnightPool} from './shadow-ghost-knight.mjs?v=cdv-unified-20261229-47';
 import {createArticulatedHands,GRIP_PALM} from './mage-articulated-hands.mjs';
 export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,camera=null,necromancerCount=1,loader=new T.TextureLoader()}){
  const root=new T.Group();root.name='Necromancy effects';scene.add(root);
