@@ -1,5 +1,5 @@
-import {createStormVolume} from './storm-volume.mjs?v=cdv-unified-20261229-35';
-import {createStormGroundFractures} from './storm-ground-fractures.mjs?v=cdv-unified-20261229-35';
+import {createStormVolume} from './storm-volume.mjs?v=cdv-unified-20261229-36';
+import {createStormGroundFractures} from './storm-ground-fractures.mjs?v=cdv-unified-20261229-36';
 // Private prototype: original 3D visual interpretation of earth.spikes/fissure
 // and electric arc/storm field concepts. Uses existing CC0 Kenney smoke
 // texture, approved Vinish storm cloud/sky strike (CC BY 4.0). Rendering

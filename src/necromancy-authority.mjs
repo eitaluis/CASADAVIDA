@@ -7,7 +7,15 @@ export const NECROMANCY=Object.freeze({
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const pos=a=>a?.feet??a?.position;
 // Shared with renderer: world-space actual center of the two existing shadows.
-export function shadowClonePose(T,a,b,t,i){const d=b.clone().sub(a);d.y=0;if(d.lengthSq()<1e-5)d.set(0,0,1);d.normalize();const side=i===0?-1:1,lag=i*.67,q=clamp((t-(1.13+lag))/.32,0,1),ease=q*q*(3-2*q),lateral=new T.Vector3(-d.z,0,d.x),start=b.clone().addScaledVector(lateral,side*2.3).addScaledVector(d,.65),end=b.clone().addScaledVector(lateral,side*.28),feet=start.lerp(end,ease);feet.y=b.y;return {feet,center:feet.clone().add(new T.Vector3(0,1.02,0)),ease,opacity:clamp((t+.05)*6,0,1)*clamp((1.91+lag-t)*5,0,1)};}
+export const CLONE_MARKERS=Object.freeze([1.45,2.12]);
+export const CLONE_DASH_DURATION=.48;
+export function shadowClonePose(T,a,b,t,i){
+ const d=b.clone().sub(a);d.y=0;if(d.lengthSq()<1e-5)d.set(0,0,1);d.normalize();
+ const side=i===0?-1:1,marker=CLONE_MARKERS[i],age=t-(marker-CLONE_DASH_DURATION/2),q=clamp(age/CLONE_DASH_DURATION,0,1),ease=q*q*(3-2*q),lateral=new T.Vector3(-d.z,0,d.x);
+ const start=b.clone().addScaledVector(lateral,side*2.8).addScaledVector(d,.45),end=b.clone().addScaledVector(lateral,-side*2.8).addScaledVector(d,-.45),feet=start.clone().lerp(end,ease),direction=end.clone().sub(start).normalize();
+ const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);},opacity=smooth((t-.18)/.28)*(1-smooth((age-CLONE_DASH_DURATION)/.22));
+ return {feet,center:feet.clone().add(new T.Vector3(0,1.02,0)),ease,opacity,start,end,direction,age,marker};
+}
 const unavailable=a=>!a||a.dead||a.health<=0||a.stunned||a.frozen;
 const dist=(a,b)=>{const x=pos(a),y=pos(b);return x&&y?Math.hypot(x.x-y.x,x.y-y.y,x.z-y.z):Infinity};
 export function createNecromancyAuthority({T,readActor,targets=()=>[],spend,hit,heal,bind,beginMotion,lineClear=()=>true,onEffect=()=>{}}){
@@ -31,7 +39,7 @@ export function createNecromancyAuthority({T,readActor,targets=()=>[],spend,hit,
   if(!b||!beginMotion(actorId,id,{duration:s.duration+s.windup,hands:id==='necromancy-life-drain'?'both-low':'both',staff:false,allowMovement:false,channel:id==='necromancy-life-drain'}))return false;
   if(!spend(actorId,s.cost))return false;
   cooldowns.set(key(actorId,id),s.cooldown);
-  const j={id:'necro-'+(++seq),actor:actorId,target:b.id,s,age:0,ticks:0,damage:0,healing:0,started:false,health:a.health,applied:false,cloneHp:[4,4]};
+  const j={id:'necro-'+(++seq),actor:actorId,target:b.id,s,age:0,ticks:0,damage:0,healing:0,started:false,health:a.health,applied:false,cloneHp:[4,4],clonePaths:[null,null]};
   jobs.set(actorId,j);emit('start',j);return true;
  }
  function attack(j,amount,kind,origin=null){
@@ -56,9 +64,16 @@ export function createNecromancyAuthority({T,readActor,targets=()=>[],spend,hit,
     if(!bind(j.target,s.duration,j.actor)){finish(j,'invalid');continue;}
     emit('impact',j,{duration:s.duration});
    }else if(s.id==='necromancy-shadow-clones'){
-    const markers=[1.45,2.12];
+    const markers=CLONE_MARKERS;
+    for(let i=0;i<2;i++)if(!j.clonePaths[i]&&t>=markers[i]-CLONE_DASH_DURATION/2){
+      j.clonePaths[i]={a:pos(a).clone(),b:pos(b).clone()};emit('clone-dash',j,{index:i,path:j.clonePaths[i]});
+    }
     while(j.ticks<markers.length&&t>=markers[j.ticks]){
-     const index=j.ticks++;if(j.cloneHp[index]<=0)continue;const pose=shadowClonePose(T,pos(a),pos(b),t,index);const r=attack(j,s.damage/2,'shadow-clone',pose.center);emit('impact',j,{...r,index});
+     const index=j.ticks++;if(j.cloneHp[index]<=0)continue;const path=j.clonePaths[index],pose=shadowClonePose(T,path?.a??pos(a),path?.b??pos(b),markers[index],index);
+     const contact=pose.feet.distanceTo(pos(b))<=1.10;
+     // The slash's center reaches the opponent at the marker; a dodge can escape the actual swept path.
+     const r=contact?attack(j,s.damage/2,'shadow-clone',pose.center.clone().addScaledVector(pose.direction,-.35)):{damage:0,blocked:false,missed:true};
+     emit('impact',j,{...r,index,contact});
      if(readActor(j.target)?.dead){finish(j,'target-defeated');break;}
     }
    }else if(s.id==='necromancy-life-drain'){
@@ -75,7 +90,7 @@ export function createNecromancyAuthority({T,readActor,targets=()=>[],spend,hit,
    if(jobs.has(j.actor)&&t>=s.duration-1e-6)finish(j);
   }
  }
- function cloneTargets(ownerId){const out=[];for(const j of jobs.values()){if(j.actor!==ownerId||j.s.id!=='necromancy-shadow-clones'||!j.started)continue;const a=readActor(j.actor),b=readActor(j.target);if(!a||!b)continue;for(let i=0;i<2;i++){if(j.cloneHp[i]<=0)continue;const pose=shadowClonePose(T,pos(a),pos(b),Math.max(0,j.age-j.s.windup),i);if(pose.opacity<.20)continue;out.push({id:j.id+':'+i,position:pose.feet,chest:pose.center,health:j.cloneHp[i],maxHealth:4,radius:.48,owner:ownerId,receiveHit:({damage=1}={})=>{if(jobs.get(j.actor)!==j||j.cloneHp[i]<=0||!Number.isFinite(damage)||damage<=0)return false;j.cloneHp[i]=Math.max(0,j.cloneHp[i]-damage);emit(j.cloneHp[i]?'clone-hit':'clone-defeated',j,{index:i,health:j.cloneHp[i]});return true;}});}}return out;}
+ function cloneTargets(ownerId){const out=[];for(const j of jobs.values()){if(j.actor!==ownerId||j.s.id!=='necromancy-shadow-clones'||!j.started)continue;const a=readActor(j.actor),b=readActor(j.target);if(!a||!b)continue;for(let i=0;i<2;i++){if(j.cloneHp[i]<=0)continue;const path=j.clonePaths[i],pose=shadowClonePose(T,path?.a??pos(a),path?.b??pos(b),Math.max(0,j.age-j.s.windup),i);if(pose.opacity<.20)continue;out.push({id:j.id+':'+i,position:pose.feet,chest:pose.center,health:j.cloneHp[i],maxHealth:4,radius:.48,owner:ownerId,receiveHit:({damage=1}={})=>{if(jobs.get(j.actor)!==j||j.cloneHp[i]<=0||!Number.isFinite(damage)||damage<=0)return false;j.cloneHp[i]=Math.max(0,j.cloneHp[i]-damage);emit(j.cloneHp[i]?'clone-hit':'clone-defeated',j,{index:i,health:j.cloneHp[i]});return true;}});}}return out;}
  function cancel(actorId,reason='cancelled'){const j=jobs.get(actorId);if(!j)return false;finish(j,reason);return true;}
  function clear(){for(const j of [...jobs.values()])finish(j,'clear');cooldowns.clear();}
  return {cast,canCast,cloneTargets,update,cancel,clear,available:Object.keys(NECROMANCY),specs:NECROMANCY,inspect:()=>({active:[...jobs.values()].map(j=>({id:j.id,actor:j.actor,target:j.target,spell:j.s.id,ticks:j.ticks,damage:j.damage,healing:j.healing,age:j.age})),cooldowns:Object.fromEntries(cooldowns)})};

@@ -1,54 +1,42 @@
 // Original authored Three.js visual reconstruction; no external models, textures or protected art.
 // Authoritative events only. No damage, HP, cooldown or targeting changes here.
-import {shadowClonePose} from './necromancy-authority.mjs';
+import {shadowClonePose,CLONE_DASH_DURATION} from './necromancy-authority.mjs?v=cdv-unified-20261229-36';
+import {createGhostKnightPool} from './shadow-ghost-knight.mjs?v=cdv-unified-20261229-36';
 import {createArticulatedHands,GRIP_PALM} from './mage-articulated-hands.mjs';
-export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,camera=null,loader=new T.TextureLoader()}){
+export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,camera=null,necromancerCount=1,loader=new T.TextureLoader()}){
  const root=new T.Group();root.name='Necromancy effects';scene.add(root);
- const jobs=new Map(),max=mobile?3:5,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),v=()=>new T.Vector3();
+ const jobs=new Map(),max=Math.max(mobile?3:5,necromancerCount),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),v=()=>new T.Vector3();
  const actorPos=id=>mage.getActor(id)?.group?.position;
  const point=(id,fallback)=>actorPos(id)?.clone()??(fallback?.clone?.()??new T.Vector3(fallback?.x||0,fallback?.y||0,fallback?.z||0));
  const temp=new T.Object3D(),axis=new T.Vector3(0,1,0),dir=v();
- const shellGeo=new T.PlaneGeometry(1.45,2.05);
- const shadowVertex=`varying vec2 uv0;void main(){uv0=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
- const shadowFragment=`varying vec2 uv0;uniform float age,opacity,flash,side;
- float ell(vec2 p,vec2 c,vec2 r){return (length((p-c)/r)-1.)*min(r.x,r.y);}
- float lineS(vec2 p,vec2 a,vec2 b,float r){vec2 q=p-a,d=b-a;return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.))-r;}
- float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
- void main(){vec2 p=uv0;float n=hash(floor(p*vec2(115.,145.))+floor(age*23.));
- float row=hash(vec2(floor(p.y*28.),floor(age*34.)));
- p.x+=(row>.82?(.025*(row-.5)) : 0.)*(.25+flash);
- float gait=sin(age*15.)*.035;
- vec2 h=vec2(.5,.85); float d=ell(p,h,vec2(.11,.105));d=min(d,ell(p,vec2(.50,.60),vec2(.18,.18)));
- d=min(d,lineS(p,vec2(.41,.48),vec2(.32+gait,.14),.065));
- d=min(d,lineS(p,vec2(.56,.48),vec2(.69-gait,.16),.066));
- d=min(d,lineS(p,vec2(.37,.68),vec2(.21-side*gait,.47),.064));
- d=min(d,lineS(p,vec2(.63,.68),vec2(.79+side*gait,.49),.065));
- d+=(n-.5)*.032; float body=1.-smoothstep(-.035,.025,d);
- float fog=(1.-smoothstep(.0,.135,d))*.30;
- float edge=(1.-smoothstep(.008,.055,abs(d)))*.34;
- vec3 col=mix(vec3(.035,.014,.070),vec3(.35,.17,.52),edge);
- col=mix(col,vec3(.99,.96,1.),flash*(row>.38?1.:.30));
- float a=clamp(body*.83+fog+edge*.18,0.,1.)*opacity;
- gl_FragColor=vec4(col,a);}`;
+ const ghostPool=createGhostKnightPool(T,{root,mobile,count:necromancerCount}),cloneVisualPool=[];
+ const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
  const sparkGeo=new T.IcosahedronGeometry(.055,0),portalGeo=new T.PlaneGeometry(1,1);
- const shadowMats=[],prisonPool=[],prisonCap=mobile?2:4;
+ const prisonPool=[],prisonCap=mobile?2:4;
  const sparkMat=new T.MeshBasicMaterial({color:0x9852e5,transparent:true,opacity:.95,depthWrite:false,blending:T.AdditiveBlending,vertexColors:false});
- const atlases={},urls={portal:'necromancy-abyss-pool-floor.png',smoke:'necromancy-wraith-smoke.png'};
+ const atlases={},urls={portal:'necromancy-abyss-pool-floor.png',smoke:'necromancy-wraith-smoke.png',...(necromancerCount>0?{step:'necromancy-shadow-step.png'}:{})};
  let atlasReady=false,gpuWarm=false;
  const loaded=Promise.all(Object.entries(urls).map(([k,file])=>new Promise(resolve=>{
   const texture=loader.load(new URL('../assets/vfx/divine/'+file,import.meta.url).href,()=>resolve(true),undefined,()=>resolve(false));texture.colorSpace=T.SRGBColorSpace;texture.generateMipmaps=false;texture.magFilter=texture.minFilter=T.LinearFilter;atlases[k]=texture;
  }))).then(ok=>atlasReady=ok.every(Boolean));
- function atlasSprite(group,key,ground=false){
-  const mat=new T.ShaderMaterial({uniforms:{sheet:{value:atlases[key]},frame:{value:0},alpha:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 u;uniform sampler2D sheet;uniform float frame,alpha;void main(){float f=mod(frame,64.);vec2 q=(vec2(mod(floor(f),8.),7.-floor(floor(f)/8.))+u*.98+.01)/8.;vec4 c=texture2D(sheet,q);float edge=smoothstep(0.,.1,u.x)*smoothstep(0.,.12,u.y)*(1.-smoothstep(.90,1.,u.x))*(1.-smoothstep(.88,1.,u.y));gl_FragColor=vec4(c.rgb,c.a*alpha*edge);
+ function atlasSprite(group,key,ground=false,white=false){
+  const mat=new T.ShaderMaterial({uniforms:{sheet:{value:atlases[key]},frame:{value:0},alpha:{value:0},white:{value:white?1:0},dim:{value:key==='step'?.55:1}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 u;uniform sampler2D sheet;uniform float frame,alpha,white,dim;void main(){float f=mod(frame,64.);vec2 q=(vec2(mod(floor(f),8.),7.-floor(floor(f)/8.))+u*.98+.01)/8.;vec4 c=texture2D(sheet,q);float edge=smoothstep(0.,.1,u.x)*smoothstep(0.,.12,u.y)*(1.-smoothstep(.90,1.,u.x))*(1.-smoothstep(.88,1.,u.y));gl_FragColor=vec4(mix(c.rgb*dim,vec3(1.),white),c.a*alpha*edge);
  #include <colorspace_fragment>
- }`,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false});
+ }`,transparent:true,depthWrite:false,side:T.DoubleSide,blending:white?T.AdditiveBlending:T.NormalBlending,toneMapped:false});
   const m=new T.Mesh(portalGeo,mat);m.frustumCulled=false;m.visible=false;m.renderOrder=ground?9:11;if(ground)m.rotation.x=-Math.PI/2;group.add(m);return m;
  }
  function mesh(geo,mat,parent){const m=new T.Mesh(geo,mat);m.castShadow=false;m.receiveShadow=false;parent.add(m);return m;}
- function shadow(parent,side){
-  const m=new T.ShaderMaterial({uniforms:{age:{value:0},opacity:{value:0},flash:{value:0},side:{value:side}},vertexShader:shadowVertex,fragmentShader:shadowFragment,transparent:true,depthWrite:false,side:T.DoubleSide});
-  const shade=mesh(shellGeo,m,parent);shade.frustumCulled=false;shade.renderOrder=9;shadowMats.push(m);return shade;
+ function makeCloneVisual(){
+  const group=new T.Group();root.add(group);group.visible=false;
+  const figures=Array.from({length:2},()=>({birth:atlasSprite(group,'step'),trail:atlasSprite(group,'smoke'),glint:atlasSprite(group,'step',false,true),vanish:atlasSprite(group,'step'),knight:null}));
+  const result={group,figures,used:false};cloneVisualPool.push(result);return result;
  }
+ function acquireClones(){
+  const result=cloneVisualPool.find(x=>!x.used);if(!result)return null;result.used=true;result.group.visible=true;
+  for(const f of result.figures){f.knight=ghostPool.borrow();for(const m of [f.birth,f.trail,f.glint,f.vanish])m.visible=false;}
+  return result;
+ }
+ function freeClones(result){if(!result)return;result.used=false;result.group.visible=false;for(const f of result.figures){ghostPool.release(f.knight);f.knight=null;}}
  function fittedHand(group,side,material){
   const model=new T.Group(),wrist=new T.Bone();wrist.name='hand_'+side;model.add(wrist);group.add(model);
   const api=createArticulatedHands(T,{model}),rig=api.rig[side],skin=rig.mesh;skin.material=material;skin.castShadow=false;skin.receiveShadow=false;skin.frustumCulled=false;
@@ -72,7 +60,7 @@ export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,cam
   const group=new T.Group();group.name=e.id;root.add(group);
   const j={id:e.id,spell:e.spell,actor:e.actor,target:e.target,origin:e.origin,point:e.point,duration:e.duration||2,windup:e.windup||0,age:0,released:false,finishAt:null,impactAt:-9,impactIndex:0,group};
   if(e.spell==='necromancy-shadow-clones'){
-   j.figures=[shadow(group,-1),shadow(group,1)];j.cloneHp=[4,4];j.cloneHits=[-99,-99];
+   j.cloneVisual=acquireClones();j.figures=j.cloneVisual?.figures??[];j.cloneHp=[4,4];j.cloneHits=[-99,-99];j.paths=[null,null];j.contact=[false,false];
    j.sparks=new T.InstancedMesh(sparkGeo,sparkMat,mobile?12:24);group.add(j.sparks);j.sparks.frustumCulled=false;j.sparks.count=0;
   }else if(e.spell==='necromancy-shadow-prison'){
    j.prison=borrowPrison();j.hands=j.prison?.hands??[];j.ankles=[];j.bound=false;
@@ -90,17 +78,29 @@ export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,cam
   if(phase==='start'){if(!jobs.has(e.id))spawn(e);}
   if(phase==='release')release(e);
   const j=jobs.get(e.id);if(!j)return;
-  if(phase==='impact'||phase==='tick'){j.impactAt=j.age;j.impactIndex=e.index||0;if(j.hands)j.bound=true;}
+  if(phase==='clone-dash'&&j.paths)j.paths[e.index]=e.path;
+  if(phase==='impact'||phase==='tick'){j.impactAt=j.age;j.impactIndex=e.index||0;if(j.contact)j.contact[e.index]=!!e.contact;if(j.hands)j.bound=true;}
   if(phase==='clone-hit'||phase==='clone-defeated'){j.cloneHp[e.index]=e.health;j.cloneHits[e.index]=j.age;}if(phase==='finish')j.finishAt=j.age;
  }
  function putParticles(j,count,fn){
   if(!j.sparks)return;
   j.sparks.count=count;for(let i=0;i<count;i++){const [p,s,elong]=fn(i,count);temp.position.copy(p);temp.scale.set(s,s*(elong||1),s);temp.rotation.set(0,0,0);temp.updateMatrix();j.sparks.setMatrixAt(i,temp.matrix);}j.sparks.instanceMatrix.needsUpdate=true;
  }
- function cloneFrame(j,a,b,t,fade){
-  const direction=b.clone().sub(a);direction.y=0;if(direction.lengthSq()<1e-5)direction.set(0,0,1);direction.normalize();const lateral=new T.Vector3(-direction.z,0,direction.x);
-  for(let i=0;i<2;i++){const m=j.figures[i],p=shadowClonePose(T,a,b,t,i);m.position.copy(p.center);m.rotation.y=Math.atan2(direction.x,direction.z);m.scale.set(1+p.ease*.10,1-.06*p.ease,1);const u=m.material.uniforms;u.age.value=t;u.opacity.value=(j.cloneHp[i]>0?1:clamp(1-(j.age-j.cloneHits[i])*9,0,1))*fade*p.opacity;u.flash.value=Math.max(i===j.impactIndex?Math.max(0,1-(j.age-j.impactAt)*12):0,Math.max(0,1-(j.age-j.cloneHits[i])*13));}
-  putParticles(j,j.sparks.instanceMatrix.count,(i,n)=>{const q=i/n,theta=q*6.28+t*3,rad=.2+q*.7,flash=Math.max(0,1-(j.age-j.impactAt)*5);return [b.clone().add(new T.Vector3(Math.sin(theta)*rad,.72+q*.55,Math.cos(theta)*rad)),flash*fade*(.4+q),1];});
+ function cloneFrame(j,a,b,t,fade,camera){
+  const sprite=(m,p,w,h,frame,alpha)=>{m.visible=alpha>.005;m.position.copy(p);m.scale.set(w,h,1);if(camera)m.quaternion.copy(camera.quaternion);m.material.uniforms.frame.value=frame;m.material.uniforms.alpha.value=alpha;};
+  j.cloneAudit=[];
+  for(let i=0;i<j.figures.length;i++){
+   const f=j.figures[i],path=j.paths[i],p=shadowClonePose(T,path?.a??a,path?.b??b,t,i),q=p.age,dur=CLONE_DASH_DURATION,appear=smooth((t-.18)/.28),decay=1-smooth((q-dur)/.22),dead=j.cloneHp[i]<=0,opacity=p.opacity*fade*(dead?clamp(1-(j.age-j.cloneHits[i])*9,0,1):1);
+   if(f.knight)ghostPool.pose(f.knight,p,t,opacity);
+   const tail=smooth(q/.08)*(1-smooth((q-dur)/.16));
+   sprite(f.birth,p.start.clone().add(new T.Vector3(0,.60,0)),1.6,1.75,Math.min(63,Math.floor(t*95)),appear*Math.max(0,1-(t-.22)*1.8)*.65*fade*(dead?0:1));
+   sprite(f.trail,p.start.clone().lerp(p.feet,.74).add(new T.Vector3(0,.68,0)),2.45,1.35,Math.floor((t*30+i*14)%64),tail*opacity*.67);
+   sprite(f.vanish,p.end.clone().add(new T.Vector3(0,.63,0)),1.7,1.7,Math.min(63,Math.floor(Math.max(0,q-dur)*180)),smooth((q-dur)/.08)*decay*.9*fade*(dead?0:1));
+   const pulse=j.contact[i]&&j.impactIndex===i?Math.max(0,1-(j.age-j.impactAt)/.10):0;
+   sprite(f.glint,(path?.b??b).clone().add(new T.Vector3(0,.94,0)),1.35,.72,Math.floor(Math.abs(q-dur/2)*150)%64,pulse*.60);
+   j.cloneAudit.push({i,position:p.feet.toArray(),start:p.start.toArray(),end:p.end.toArray(),opacity,native:f.knight?.active??null,contact:j.contact[i],phase:q});
+  }
+  putParticles(j,j.sparks.instanceMatrix.count,(i,n)=>{const q=i/n,theta=q*6.28+t*3,rad=.2+q*.7,flash=j.contact[j.impactIndex]?Math.max(0,1-(j.age-j.impactAt)*5):0;return [b.clone().add(new T.Vector3(Math.sin(theta)*rad,.72+q*.55,Math.cos(theta)*rad)),flash*fade*(.4+q),1];});
  }
  function handFrame(j,b,t,fade,camera){
   const p=j.prison;if(!p)return;
@@ -133,14 +133,14 @@ export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,cam
   for(let i=0;i<2;i++){const l=j.lines[i];l.material.opacity=.36*fade*active;const arr=l.geometry.attributes.position;for(let k=0;k<24;k++){const p=curve(k/23,i,i*1.4);arr.setXYZ(k,p.x,p.y,p.z);}arr.needsUpdate=true;}
   putParticles(j,j.sparks.instanceMatrix.count,(i,n)=>{const q=((i/n)+t*(.92+(i%3)*.06))%1,phase=i*2.399,hand=i%2,p=curve(q,hand,phase);p.x+=Math.sin(phase+t*5)*.16*Math.sin(q*Math.PI);p.z+=Math.cos(phase+t*4)*.16*Math.sin(q*Math.PI);const s=active*fade*(.45+.5*Math.sin(q*Math.PI))*(1+(i%5)*.1);return [p,s,1.9];});
  }
- function remove(j){root.remove(j.group);j.group.traverse(o=>{if(j.figures?.includes(o)){o.material.dispose();const k=shadowMats.indexOf(o.material);if(k>=0)shadowMats.splice(k,1);}if(o.isLine){o.geometry.dispose();o.material.dispose();}});freePrison(j.prison);j.sparks?.dispose?.();jobs.delete(j.id);}
+ function remove(j){root.remove(j.group);j.group.traverse(o=>{if(o.isLine){o.geometry.dispose();o.material.dispose();}});freePrison(j.prison);freeClones(j.cloneVisual);j.sparks?.dispose?.();jobs.delete(j.id);}
  function update(dt,camera=null){
   dt=Math.max(0,Math.min(.15,Number(dt)||0));
   for(const j of [...jobs.values()]){
    j.age+=dt;const t=Math.max(0,j.age-j.windup),fade=j.finishAt==null?1:clamp(1-(j.age-j.finishAt)*5,0,1);
    if(fade<=0||j.age>j.windup+j.duration+1.2){remove(j);continue;}
    const a=point(j.actor,j.origin),b=point(j.target,j.point);
-   if(j.figures){cloneFrame(j,a,b,t,fade);if(camera)for(const f of j.figures){const yaw=Math.atan2(camera.position.x-f.position.x,camera.position.z-f.position.z);f.rotation.y=yaw;}}
+   if(j.figures&&j.released)cloneFrame(j,a,b,t,fade,camera);
    else if(j.prison)handFrame(j,b,t,fade,camera);
    else if(j.lines)beamFrame(j,a,b,t,fade);
   }
@@ -148,13 +148,15 @@ export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,cam
  function clear(){for(const j of [...jobs.values()])remove(j);}
  async function prepareGpu(){
   while(prisonPool.length<prisonCap)makePrison();if(!await loaded)return false;
+  if(necromancerCount>0){if(!await ghostPool.prepare())return false;while(cloneVisualPool.length<necromancerCount)makeCloneVisual();}
   if(renderer&&camera){for(const tex of Object.values(atlases))renderer.initTexture?.(tex);
    const p=prisonPool[0],stage=new T.Scene();let main=root;while(main.parent)main=main.parent;
    stage.add(p.group);p.group.visible=true;p.portal.visible=true;for(const m of p.smoke)m.visible=true;for(const h of p.hands)h.model.visible=true;
-   try{if(renderer.compileAsync)await renderer.compileAsync(stage,camera,main.isScene?main:undefined);else renderer.compile?.(stage,camera,main.isScene?main:undefined);gpuWarm=true;}finally{root.add(p.group);freePrison(p);}
+   const g=ghostPool.pool[0],cv=cloneVisualPool[0];if(g){stage.add(g.model);g.model.visible=true;}if(cv){stage.add(cv.group);cv.group.visible=true;for(const f of cv.figures)for(const m of [f.birth,f.trail,f.glint,f.vanish])m.visible=true;}
+   try{if(renderer.compileAsync)await renderer.compileAsync(stage,camera,main.isScene?main:undefined);else renderer.compile?.(stage,camera,main.isScene?main:undefined);gpuWarm=true;}finally{root.add(p.group);freePrison(p);if(g){root.add(g.model);ghostPool.release(g);}if(cv){root.add(cv.group);freeClones(cv);}}
   }
   return true;
  }
- function destroy(){clear();scene.remove(root);for(const p of prisonPool){p.mat.dispose();p.portal.material.dispose();for(const m of p.smoke)m.material.dispose();p.group.removeFromParent();}for(const tex of Object.values(atlases))tex.dispose();[shellGeo,sparkGeo,portalGeo].forEach(g=>g.dispose());sparkMat.dispose();}
- return {event,update,clear,destroy,prepareGpu,inspect:()=>({effects:jobs.size,atlasReady,gpuWarm,pool:prisonPool.length,data:[...jobs.values()].map(j=>({id:j.id,spell:j.spell,age:j.age,particles:j.sparks?.count||0,hands:j.hands?.length||0,ankles:j.ankles??[],bound:j.bound??false,portal:j.prison?.portal.visible??false,smoke:j.prison?.smoke.filter(m=>m.visible).length??0,clones:j.figures?.length||0}))})};
+ function destroy(){clear();scene.remove(root);for(const p of prisonPool){p.mat.dispose();p.portal.material.dispose();for(const m of p.smoke)m.material.dispose();p.group.removeFromParent();}for(const tex of Object.values(atlases))tex.dispose();[sparkGeo,portalGeo].forEach(g=>g.dispose());sparkMat.dispose();ghostPool.destroy();for(const c of cloneVisualPool){c.group.traverse(o=>{if(o.isMesh)o.material.dispose();});c.group.removeFromParent();}}
+ return {event,update,clear,destroy,prepareGpu,inspect:()=>({effects:jobs.size,atlasReady,gpuWarm,ghostReady:ghostPool.ready,ghostPool:ghostPool.pool.length,pool:prisonPool.length,data:[...jobs.values()].map(j=>({id:j.id,spell:j.spell,age:j.age,particles:j.sparks?.count||0,hands:j.hands?.length||0,ankles:j.ankles??[],bound:j.bound??false,portal:j.prison?.portal.visible??false,smoke:j.prison?.smoke.filter(m=>m.visible).length??0,clones:j.figures?.length||0,cloneAudit:j.cloneAudit??[]}))})};
 }
