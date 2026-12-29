@@ -72,7 +72,7 @@ export function createUnityAmaxVfx({T,root,camera,touch=false,textures,loader,re
    if(a.phase==='charge'){
     const origin=a.originFn?.();if(a.age>a.duration+.27){clear(a);continue;}if(!origin)continue;
     // Approved A: authored OpenVFX motes converge directly into the live
-    // staff-tip socket. No preformed fireball/sphere or additional particles.
+    // open-palm socket. No preformed fireball/sphere or additional particles.
     const u=cap(a.age/a.duration),alpha=Math.min(1,u*8)*(1-cap((u-.94)/.06));
     a.motes.paint({point:origin,progress:u,frame:Math.floor((.22+u*.9)*24),size:2.8,opacity:alpha});
     const chargeLight=(4+5*u)*alpha;if(chargeLight>brightest){brightest=chargeLight;light.position.copy(origin);}
@@ -103,6 +103,10 @@ export function createUnityAmaxVfx({T,root,camera,touch=false,textures,loader,re
   }
   light.intensity=brightest*(touch?.82:1);
  }
+ // Run-time order moves the mage after effect updates. Re-anchor the
+ // charge sprite and its light to the current socket without advancing time.
+ function syncCharge(key){const a=records.get(key);if(a?.phase!=='charge')return;const origin=a.originFn?.();if(!origin)return;
+  if(light.position.distanceToSquared(a.head)<.000001)light.position.copy(origin);a.head.copy(origin);a.motes.mesh.position.copy(origin);if(camera)a.motes.mesh.quaternion.copy(camera.quaternion);}
  function prepare(){return (records.get('__warm')??make('__warm')).group;}
  async function prepareGpu(){const group=prepare();const ok=(await Promise.all([...loads,records.get('__warm').motes.prepareGpu(renderer)])).every(Boolean);if(!ok||!renderer||disposed)return ok;
   for(const tex of Object.values(atlas)){renderer.initTexture?.(tex);await Promise.resolve();}
@@ -110,5 +114,5 @@ export function createUnityAmaxVfx({T,root,camera,touch=false,textures,loader,re
   try{if(renderer.compileAsync)await renderer.compileAsync(stage,camera);else renderer.compile?.(stage,camera);gpuWarm=true;}finally{stage.remove(clone);}return true;
  }
  function dispose(){disposed=true;for(const key of [...records.keys()])cancel(key,true);for(const tex of Object.values(atlas))tex.dispose();planeGeometry.dispose();flightGeometry.dispose();light.removeFromParent();}
- return {prepare,prepareGpu,charge,launch,resolve,cancel,cancelCharge,cancelCharges,update,dispose,flightActive:()=>[...records.values()].some(a=>a.phase==='flight'),status:()=>({source:'ParticleFX Studio',atlasReady:{...ready},gpuWarm,light:{intensity:light.intensity,position:light.position.toArray()},active:[...records.values()].filter(a=>a.phase!=='idle').map(a=>({actor:a.key,phase:a.phase,age:a.age,frame:a.frame,visible:a.group.children.filter(n=>n.visible).length,body:a.flight.visible?a.head.toArray():null,radius:a.flight.visible?.36:0,chargeOrigin:a.phase==='charge'?a.head.toArray():null,chargeVisible:a.motes.mesh.visible,chargeSource:a.phase==='charge'?'arcane.wands':null,sourceFrame:a.flight.visible?'shooting-fireball':a.impact.visible?'fire-hit':null,flightOrigin:a.start?.toArray(),endpoint:a.end?.toArray(),contact:a.phase==='ward'||a.phase==='explosion'?a.hitPoint.toArray():null,angle:a.angle,projection:a.projection}))})};
+ return {prepare,prepareGpu,charge,syncCharge,launch,resolve,cancel,cancelCharge,cancelCharges,update,dispose,flightActive:()=>[...records.values()].some(a=>a.phase==='flight'),status:()=>({source:'ParticleFX Studio',atlasReady:{...ready},gpuWarm,light:{intensity:light.intensity,position:light.position.toArray()},active:[...records.values()].filter(a=>a.phase!=='idle').map(a=>({actor:a.key,phase:a.phase,age:a.age,frame:a.frame,visible:a.group.children.filter(n=>n.visible).length,body:a.flight.visible?a.head.toArray():null,radius:a.flight.visible?.36:0,chargeOrigin:a.phase==='charge'?a.head.toArray():null,chargeVisible:a.motes.mesh.visible,chargeSource:a.phase==='charge'?'arcane.wands':null,sourceFrame:a.flight.visible?'shooting-fireball':a.impact.visible?'fire-hit':null,flightOrigin:a.start?.toArray(),endpoint:a.end?.toArray(),contact:a.phase==='ward'||a.phase==='explosion'?a.hitPoint.toArray():null,angle:a.angle,projection:a.projection}))})};
 }

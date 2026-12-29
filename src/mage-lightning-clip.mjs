@@ -20,5 +20,10 @@ export function buildMirroredLightningCastClip(T,model,clips,cloneRig){
   for(const b of joints){const v=values.get(b.name),q=b.quaternion.clone();if(v.q.length&&q.dot(new T.Quaternion().fromArray(v.q,v.q.length-4))<0)q.set(-q.x,-q.y,-q.z,-q.w);v.p.push(...b.position.toArray());v.q.push(...q.toArray());v.s.push(...b.scale.toArray());}
  }
  mixer.stopAllAction();const tracks=[];for(const b of joints){const v=values.get(b.name);tracks.push(new T.VectorKeyframeTrack(b.name+'.position',times,v.p),new T.QuaternionKeyframeTrack(b.name+'.quaternion',times,v.q),new T.VectorKeyframeTrack(b.name+'.scale',times,v.s));}
- return new T.AnimationClip('LightningDoubleMirrored',len,tracks).optimize();
+ const original=new T.AnimationClip('LightningDoubleMirrored',len,tracks).optimize();
+ // Lengthen only the held bilateral cast. The charge and exit remain native.
+ const hold=3.22,oldHold=Math.max(.05,holdEnd-LIGHTNING_RELEASE),extra=hold-oldHold,newDuration=len+extra;
+ const ts=Array.from({length:Math.ceil(newDuration*60)+1},(_,i)=>i/Math.ceil(newDuration*60)*newDuration);
+ const extended=original.tracks.map(tr=>{const it=tr.createInterpolant(),v=[];for(const t of ts){let at=t<LIGHTNING_RELEASE?t:t<LIGHTNING_RELEASE+hold?LIGHTNING_RELEASE:LIGHTNING_RELEASE+(t-(LIGHTNING_RELEASE+hold))*(len-LIGHTNING_RELEASE)/Math.max(.001,newDuration-LIGHTNING_RELEASE-hold);v.push(...it.evaluate(at));}return new tr.constructor(tr.name,ts,v);});
+ return new T.AnimationClip('LightningDoubleMirrored',newDuration,extended).optimize();
 }

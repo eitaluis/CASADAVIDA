@@ -1,11 +1,11 @@
-import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261229-19';
-import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261229-19';
+import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261229-20';
+import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261229-20';
 
 import * as T from 'three';
-import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261229-19';
-import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261229-19';
-import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261229-19';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261229-19';
+import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261229-20';
+import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261229-20';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261229-20';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261229-20';
 export async function bootArena({match,loading}){
 const visualMatch=match;
 loading.begin('renderer');const scene=new T.Scene();scene.background=new T.Color(0x9ec7d4);scene.fog=new T.Fog(0xddd5bd,45,115);
@@ -39,7 +39,7 @@ let fxAge=1,fxStrength=0,fxZoom=0;const flash=document.createElement('div');flas
 function renderFrame({skipActorUpdate=false}={}){
  light.getWorldPosition(lightV);light.target.getWorldPosition(lightTargetV);const dir=lightTargetV.sub(lightV).normalize();
  arena.visibility?.update(camera,{lightDirection:dir});
- if(!skipActorUpdate)mage.updateActors(0,camera);
+ if(!skipActorUpdate){mage.updateActors(0,camera);runtime?.syncMovingGear?.();}
  if(!skipActorUpdate||shadowFrame++%3===0)render.shadowMap.needsUpdate=true;render.render(scene,camera);
 }
 function frame({dt=0,snap=true,advanceActors=true}={}){

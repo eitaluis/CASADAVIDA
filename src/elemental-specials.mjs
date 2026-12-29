@@ -7,7 +7,7 @@ export const ELEMENTAL_SPELLS=Object.freeze({
  'elemental-ice-trail':make('elemental-ice-trail','water','GELO','Trilha congelante',35,7.0,0xa3d9ed,'Cristais de gelo surgem sucessivamente no chão. Ao atingir o adversário, causam dano e o imobilizam temporariamente.',{motion:'ice-trail',width:.60,speed:7.4,recover:1.95,cooldown:7.0,damage:12,push:0,freezeDuration:1.75}),
  'alyssa-earth':make('alyssa-earth','alyssa','TERRA','Fratura em onda',24,11.2,0xb39761,'Alyssa toca o solo e faz um rastro de terra avançar à sua frente por até 11 metros, respeitando paredes e desníveis.',{motion:'earth-palm',width:.78,speed:8.4,recover:1.95,damage:14}),
  'alyssa-quake':make('alyssa-quake','alyssa','TERREMOTO','Abalo sísmico',44,5.8,0xb39761,'O abalo nasce na mão de Alyssa, atravessa o chão e persiste ao redor do rival.',{motion:'earth-quake',radius:5.2,warning:.32,impact:.48,travelSpeed:7.8,maxTravel:1.25,duration:4.8,cooldown:6.2,recover:2.77,strikes:8,damage:6,knockdown:true}),
- 'amos-lightning':make('amos-lightning','amos','RELÂMPAGO','Descarga direta',19,20,0x94d5ff,'Amos lança uma descarga elétrica na direção escolhida.',{motion:'lightning-cast',travel:.13,recover:1.10,damage:12}),
+ 'amos-lightning':make('amos-lightning','amos','RELÂMPAGO','Descarga contínua',27,20,0x94d5ff,'Mantém uma descarga elétrica por três segundos e imobiliza o rival atingido.',{motion:'lightning-cast',travel:.13,recover:3.45,cooldown:7.8,duration:3.0,tickInterval:.50,ticks:6,damage:3.5}),
  'amos-storm':make('amos-storm','amos','TEMPESTADE','Trovoada',52,9.5,0x94d5ff,'Convoca uma tempestade prolongada, com três relâmpagos ofensivos anunciados e descargas no solo.',{motion:'storm-charge',radius:2.65,windup:.06,interval:3.15,warning:.36,strikes:3,duration:9.2,cooldown:11,recover:1.25,damage:8})
 });
 export function elementalSpellsFor(profile){const id=typeof profile==='string'?profile:profile?.id;const affinity=profile?.custom&&profile.classId==='elemental'?{earth:'alyssa',air:'amos',water:'water'}[profile.elementId]:null;return Object.values(ELEMENTAL_SPELLS).filter(s=>s.actor===id||Boolean(affinity&&s.actor===affinity));}
@@ -15,7 +15,7 @@ export function canUseElementalSpell(profile,id){return elementalSpellsFor(profi
 const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
 const isPoint=p=>p?.isVector3&&[p.x,p.y,p.z].every(Number.isFinite);
 const flatDistance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-export function createElementalSpecials({T,readCaster,readTargets,readFloor,canUseSpell=(c,s)=>canUseElementalSpell(c.profile,s.id),readRoomBounds=()=>null,isGroundOccupied=()=>false,lineClear,canSpend,cannotSpendReason=()=>'Energia insuficiente.',spend,beginMotion,stopMotion=()=>{},resolveContact,previewContact=()=>null,onGroundStrike=()=>{},onBalance=()=>{},quakeImmune=t=>(t.classId==='elemental'&&t.elementId==='earth')||t.earthAligned===true,onEffect=()=>{}}){
+export function createElementalSpecials({T,readCaster,readTargets,readFloor,canUseSpell=(c,s)=>canUseElementalSpell(c.profile,s.id),readRoomBounds=()=>null,isGroundOccupied=()=>false,lineClear,canSpend,cannotSpendReason=()=>'Energia insuficiente.',spend,beginMotion,stopMotion=()=>{},resolveContact,previewContact=()=>null,onGroundStrike=()=>{},onBalance=()=>{},onShock=()=>{},readLightningHands=()=>null,quakeImmune=t=>(t.classId==='elemental'&&t.elementId==='earth')||t.earthAligned===true,onEffect=()=>{}}){
  const live=new Map();let pending=null,serial=0,clock=0;
  const snapshotPoint=(p)=>isPoint(p)?p.clone():null;
  const ctx=()=>{const c=readCaster?.();return c&&{...c,profile:c.profile,position:snapshotPoint(c.position),forward:snapshotPoint(c.forward)?.setY(0).normalize()};};
@@ -50,11 +50,12 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
   // Revalidate the ID immediately before handing over to authoritative combat.
   const current=targets(c).find(x=>x.id===t?.id);
   if(!current)return {kind:'miss',point};
-  const hit=resolveContact?.({spell:r.spec.id,actor:c.id,profile:c.profile,target:current.id,targetRef:current,zone:c.zone,point:point.clone(),origin:origin.clone(),...(r.spec.motion==='earth-quake'?{fieldCenter:r.point.clone()}:{}),damage:r.spec.damage,ticket:r.ticket,castId:r.id,strike})??{kind:'miss'};
+  const hit=resolveContact?.({spell:r.spec.id,actor:c.id,profile:c.profile,target:current.id,targetRef:current,zone:c.zone,point:point.clone(),origin:origin.clone(),...(r.spec.motion==='earth-quake'?{fieldCenter:r.point.clone()}:{}),damage:r.spec.damage,channelTick:r.spec.motion==='lightning-cast',ticket:r.ticket,castId:r.id,strike})??{kind:'miss'};
   const kind=['impact','blocked','miss'].includes(hit.kind)?hit.kind:'miss';
   return {kind,point:snapshotPoint(hit.point)??point,normal:snapshotPoint(hit.normal),freezeDuration:Number.isFinite(hit.freezeDuration)?hit.freezeDuration:0,targetPoint:snapshotPoint(hit.targetPoint)};
  }
  function finish(r,reason='complete'){
+  if(r.shocked){r.shocked=false;onShock({target:r.target,active:false,castId:r.id,reason});}
   for(const [id,m] of r.balancing??[])if(m.active)onBalance({target:id,active:false,castId:r.id,reason});
   live.delete(r.id);event('end',r,{reason});
  }
@@ -98,7 +99,7 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
     if(isPoint(shield?.point)){r.point.copy(shield.point);r.projected=true;}
     // A miss beam must not pass into another room through a wall.
     if(!clear(origin,r.point,c,pick)){let lo=0,hi=1;for(let i=0;i<12;i++){const m=(lo+hi)*.5;if(clear(origin,origin.clone().lerp(r.point,m),c,pick))lo=m;else hi=m;}r.point.lerpVectors(origin,r.point,lo);r.target=null;}
-    event('release',r,{travel:s.travel,hands:Array.isArray(data.hands)?data.hands.filter(isPoint).slice(0,2).map(p=>p.clone()):[]});
+    event('release',r,{travel:s.travel,duration:s.duration,hands:Array.isArray(data.hands)?data.hands.filter(isPoint).slice(0,2).map(p=>p.clone()):[]});
    }else{
     r.environment=[];r.usedGround=[];r.point=task.stormCenter?.clone()??atFloor(pick?.position??c.position.clone().addScaledVector(c.forward,Math.min(4,s.range)),c)??atFloor(c.position,c);
     if(!r.point){finish(r,'no-ground');return false;}
@@ -170,14 +171,25 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
   }
  }
  function updateLightning(r,c,prev){
-  if(prev<r.spec.travel&&r.age>=r.spec.travel){
-   const t=targets(c).find(t=>t.id===r.target);
-   const currentShield=t&&r.projected&&previewContact({spell:r.spec.id,actor:c.id,target:t.id,origin:r.origin.clone(),point:chest(t),zone:c.zone});
-   const ok=t&&(r.projected?isPoint(currentShield?.point)&&currentShield.point.distanceTo(r.point)<.73:chest(t).distanceTo(r.point)<.73)&&clear(r.origin,r.point,c,t);
-   const impact=ok?settle(r,c,t,r.point):{kind:'miss',point:r.point};
-   event(impact.kind,r,{point:impact.point,normal:impact.normal});
+  const s=r.spec,hands=readLightningHands?.(c);if(Array.isArray(hands)&&hands.length===2&&hands.every(isPoint))r.origin.copy(hands[0]).lerp(hands[1],.5);
+  if(c.blocked||c.grounded===false){finish(r,'interrupted');return;}
+  const t=targets(c).find(t=>t.id===r.target);
+  const valid=t&&flatDistance(c.position,t.position)<=s.range&&clear(r.origin,chest(t),c,t);
+  if(!valid&&r.age>=s.travel){if(!r.hit)event('miss',r,{point:r.point});finish(r,'target-lost');return;}
+  if(valid){const pt=chest(t),shield=previewContact({spell:s.id,actor:c.id,target:t.id,origin:r.origin.clone(),point:pt,zone:c.zone});r.point.copy(isPoint(shield?.point)?shield.point:pt);event('lightning-follow',r,{point:r.point.clone(),targetPoint:t.position.clone(),hands:hands?.map(p=>p.clone())??[]});}
+  if(r.age<s.travel)return;
+  r.tick??=0;
+  while(r.tick<s.ticks&&r.age>=s.travel+r.tick*s.tickInterval){
+   const victim=targets(c).find(t=>t.id===r.target);
+   if(!victim||!clear(r.origin,chest(victim),c,victim)){finish(r,'target-lost');return;}
+   const impact=settle(r,c,victim,chest(victim),r.origin,r.tick);
+   event(impact.kind,r,{point:impact.point,normal:impact.normal,targetPoint:victim.position.clone(),channel:r.tick});
+   if(impact.kind!=='impact'){finish(r,impact.kind==='blocked'?'ward':'miss');return;}
+   r.hit=true;r.tick++;
+   if(!r.shocked&&victim.kind==='actor'){r.shocked=true;onShock({target:victim.id,active:true,castId:r.id,duration:s.duration});}
+   if(!targets(c).some(x=>x.id===r.target)){finish(r,'target-defeated');return;}
   }
-  if(r.age>r.spec.travel+.32)finish(r);
+  if(r.age>=s.travel+s.duration)finish(r);
  }
  const STORM_GROUND_TIMES=[1.0,2.18,4.05,5.32,7.38,8.48];
  function groundOccupied(p,c){return flatDistance(c.position,p)<1.20||targets(c).some(x=>flatDistance(x.position,p)<1.05)||isGroundOccupied(p,c.zone)===true;}

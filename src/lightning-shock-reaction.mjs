@@ -13,8 +13,7 @@ export function createLightningShockReaction(T,actor,clip,{reduced=false}={}){
  const flash={value:0},materials=new Map();
  for(const mesh of [actor.high,actor.low]){const map=old=>{if(!materials.has(old)){const m=old.clone(),original=old.onBeforeCompile;
     m.onBeforeCompile=(sh,renderer)=>{original?.call(m,sh,renderer);sh.uniforms.cdvNegativeShock=flash;sh.fragmentShader='uniform float cdvNegativeShock;\n'+sh.fragmentShader;sh.fragmentShader=sh.fragmentShader.replace('#include <colorspace_fragment>','#include <colorspace_fragment>\n gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0) - gl_FragColor.rgb, cdvNegativeShock);');};m.customProgramCacheKey=()=> 'cdv-local-lightning-invert-1';materials.set(old,m);}return materials.get(old);};mesh.material=Array.isArray(mesh.material)?mesh.material.map(map):map(mesh.material);}
- const action=clip?actor.mixer.clipAction(clip,null,T.AdditiveAnimationBlendMode):null;action?.setLoop(T.LoopOnce,1);let age=SHOCK_SECONDS,active=false,starts=0;
- // Exactly two smooth local pulses (~2.5Hz), no full-screen flashes; reduced-motion opt-out.
- const pulse=(t,a,b)=>t>a&&t<b?Math.sin(Math.PI*(t-a)/(b-a))**2:0;
- return {play(){age=0;active=true;starts++;if(action)action.stop().reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();},step(dt){if(!active)return;age=Math.min(SHOCK_SECONDS,age+Math.max(0,dt));flash.value=reduced?0:.72*Math.max(pulse(age,.035,.24),pulse(age,.34,.60));if(age>=SHOCK_SECONDS){active=false;flash.value=0;action?.stop();}},clear(){active=false;age=SHOCK_SECONDS;flash.value=0;action?.stop();},inspect:()=>({active,age,negative:flash.value,starts,additive:!!action})};
+ let age=0,duration=0,active=false,starts=0;
+ // Local negative pulses only, never full-screen flashes; no faster than 2.5 Hz.
+ return {play(seconds=3){age=0;duration=Math.max(.1,seconds);active=true;starts++;},step(dt){if(!active)return;age=Math.min(duration,age+Math.max(0,dt));flash.value=reduced?0:.35*Math.sin(age*Math.PI*2*1.35)**2;if(age>=duration){active=false;flash.value=0;}},clear(){active=false;age=duration;flash.value=0;},inspect:()=>({active,age,duration,negative:flash.value,starts,additive:false})};
 }

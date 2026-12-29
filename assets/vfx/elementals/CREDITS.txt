@@ -2,3 +2,5 @@ Storm Cloud Flashes Loop and Sky Strike with Ground Impact by vinish.dev (https:
 License: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
 Original 1024px 8×8 PNG atlases, renamed locally. Runtime scaling and timing adapted; source imagery unchanged.
 Credit in visible game credits when released. No tornado asset included.
+
+Lightning Beam Loop by vinish.dev (https://vinish.dev/free-vfx/beams-and-lasers) and Electric Overload Aura Loop by vinish.dev (https://vinish.dev/free-vfx/lightning-and-electricity). CC BY 4.0. Original 2048px 8×8 PNG atlases, 64 frames at 30fps, renamed locally. Scale, orientation, playback and anchoring adapted.

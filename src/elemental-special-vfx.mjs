@@ -6,8 +6,16 @@ export const ELEMENTAL_TINTS=Object.freeze({blue:{core:0xf2fbff,glow:0x72bfff,cl
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{const u=clamp(x);return u*u*(3-2*u);};
 const rand=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);};
-export function createElementalSpecialVfx({T,scene,mobile=false,loader=new T.TextureLoader(),readCeiling=()=>Infinity,readRoomBounds=()=>null,readFloorMesh=()=>null,stormCloudAtlas=new URL('../assets/vfx/elementals/storm-cloud.png',import.meta.url).href,stormBoltAtlas=new URL('../assets/vfx/elementals/sky-strike.png',import.meta.url).href,reducedMotion=()=>false,tint='blue'}){
+export function createElementalSpecialVfx({T,scene,camera=null,mobile=false,loader=new T.TextureLoader(),readCeiling=()=>Infinity,readRoomBounds=()=>null,readFloorMesh=()=>null,stormCloudAtlas=new URL('../assets/vfx/elementals/storm-cloud.png',import.meta.url).href,stormBoltAtlas=new URL('../assets/vfx/elementals/sky-strike.png',import.meta.url).href,reducedMotion=()=>false,tint='blue'}){
  const pool=[],live=new Map(),max=mobile?2:4,spikes=mobile?8:12,earthSpikes=mobile?19:28,bolts=mobile?16:28;
+ let lightningTex=null,auraTex=null,lightningReady=null;
+ function prepareLightningTextures(){if(lightningReady)return lightningReady;const root=new URL('../assets/vfx/elementals/',import.meta.url);
+ const fetch=(file)=>new Promise((resolve,reject)=>{const texture=loader.load(new URL(file,root).href,()=>resolve(texture),undefined,reject);texture.colorSpace=T.SRGBColorSpace;texture.generateMipmaps=false;texture.minFilter=texture.magFilter=T.LinearFilter;});
+ lightningReady=Promise.all([fetch('vinish-lightning-beam.png'),fetch('vinish-lightning-aura.png')]).then(([b,a])=>{lightningTex=b;auraTex=a;return true;});return lightningReady;}
+ const sourcePlane=new T.PlaneGeometry(1,1);
+ function lightningPlane(group,map){const mat=new T.ShaderMaterial({uniforms:{sheet:{value:map},cell:{value:new T.Vector4()},strength:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D sheet;uniform vec4 cell;uniform float strength;varying vec2 vUv;void main(){vec4 c=texture2D(sheet,cell.xy+vUv*cell.zw);gl_FragColor=vec4(c.rgb,c.a*strength);\n#include <colorspace_fragment>\n}',transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,blending:T.NormalBlending});const mesh=new T.Mesh(sourcePlane,mat);mesh.visible=false;mesh.renderOrder=71;group.add(mesh);return mesh;}
+ function lightningFrame(m,frame,strength){const i=((Math.floor(frame)%64)+64)%64;m.material.uniforms.cell.value.set((i%8+.003)/8,1-(Math.floor(i/8)+.997)/8,.994/8,.994/8);m.material.uniforms.strength.value=strength;m.visible=strength>.01;}
+ function configureLightning(r){if(!lightningTex||!auraTex||r.beams)return;r.beams=[lightningPlane(r.group,lightningTex),lightningPlane(r.group,lightningTex)];r.aura=lightningPlane(r.group,auraTex);r.aura.renderOrder=72;}
  let theme=ELEMENTAL_TINTS[tint]??ELEMENTAL_TINTS.blue,smoke=null,bankMap=null,boltMap=null;
  function atlasMap(url){const tx=loader.load(url);tx.colorSpace=T.SRGBColorSpace;tx.repeat.set(.125,.125);tx.offset.set(0,.875);tx.minFilter=T.LinearFilter;tx.generateMipmaps=false;return tx;}
  const atlasFrame=(map,frame)=>map.offset.set((frame%8)/8,1-(Math.floor(frame/8)+1)/8);
@@ -51,8 +59,8 @@ export function createElementalSpecialVfx({T,scene,mobile=false,loader=new T.Tex
   d.subVectors(p2,p1);const length=d.length();dummy.position.copy(p1).add(p2).multiplyScalar(.5);dummy.quaternion.setFromUnitVectors(upright,d.normalize());dummy.scale.set(radius,length,radius);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
  };
  const flush=(m,n)=>{m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true;};
- function hide(r){for(const m of [r.stones,r.chips,r.cracks,r.core,r.glow])flush(m,0);for(const m of [...r.dust,...r.cloud,r.ring])m.visible=false;r.light.intensity=0;r.wind.visible=false;r.roomWind.visible=false;for(const m of [...r.groundBolts,...r.groundMarks])m.visible=false;if(r.authoredBolt)r.authoredBolt.visible=false;if(r.quakeTiles)flush(r.quakeTiles,0);}
- function free(r){if(r.owner!=null)live.delete(r.owner);hide(r);r.owner=null;r.group.visible=false;r.marks.clear();r.groundStrikes.clear();r.strike=null;r.balancePoints=[];r.hands=null;r.readHands=null;}
+ function hide(r){for(const m of [r.stones,r.chips,r.cracks,r.core,r.glow])flush(m,0);for(const m of [...r.dust,...r.cloud,r.ring])m.visible=false;r.light.intensity=0;r.wind.visible=false;r.roomWind.visible=false;for(const m of [...r.groundBolts,...r.groundMarks])m.visible=false;if(r.authoredBolt)r.authoredBolt.visible=false;for(const m of r.beams??[])m.visible=false;if(r.aura)r.aura.visible=false;if(r.quakeTiles)flush(r.quakeTiles,0);}
+ function free(r){if(r.owner!=null)live.delete(r.owner);hide(r);r.owner=null;r.group.visible=false;r.marks.clear();r.groundStrikes.clear();r.strike=null;r.balancePoints=[];r.hands=null;r.readHands=null;r.targetPoint=null;r.channelHit=false;}
  function borrow(id){let r=live.get(id);if(r)return r;r=pool.find(p=>p.owner==null);if(!r&&pool.length<max)r=make();if(!r){r=[...live.values()][0];free(r);}r.owner=id;r.group.visible=true;r.age=0;r.formAge=0;live.set(id,r);return r;}
  function setColor(r){r.core.material.color.setHex(theme.core);r.glow.material.color.setHex(theme.glow);r.ring.material.color.setHex(theme.glow);r.light.color.setHex(theme.glow);for(const m of r.cloud)m.material.color.setHex(theme.cloud);for(const m of r.wind.children)m.material.color.setHex(theme.glow);}
  function setTheme(id){theme=ELEMENTAL_TINTS[id]??ELEMENTAL_TINTS.blue;for(const r of pool)setColor(r);}
@@ -62,13 +70,14 @@ export function createElementalSpecialVfx({T,scene,mobile=false,loader=new T.Tex
   if(phase==='cancel'||phase==='end'){const r=live.get(e.id);if(r){if(phase==='end'){r.phase='ending';r.endAge=0;}else free(r);}return;}
   const r=live.get(e.id)??borrow(e.id);r.spell=e.spell;r.zone=e.zone;setColor(r);
   if(phase==='release'){
-   if(r.spell==='amos-storm')prepareStorm(r);r.phase='release';r.age=0;r.origin.copy(e.origin);r.point.copy(e.point);r.forward.copy(e.forward);r.path=e.path??[];r.length=e.length??0;r.earthStep=Math.max(.47,r.length/earthSpikes);r.progress=0;r.travel=e.travel??.13;r.radius=e.radius??2.65;r.duration=e.duration??2.95;if(r.spell==='amos-lightning'){r.hands=e.hands?.map(p=>p.clone())??[];r.readHands=e.readHands??null;}
-  }else if(phase==='quake-travel'){r.quakeTravelPoint=e.point?.clone();}else if(phase==='quake-arrive'){r.quakeTravelPoint=null;}else if(phase==='balance-points'){r.balancePoints=e.points??[];}else if(phase==='progress'){r.progress=e.distance??r.progress;r.length=e.length??r.length;}
+   if(r.spell==='amos-storm')prepareStorm(r);r.phase='release';r.age=0;r.origin.copy(e.origin);r.point.copy(e.point);r.forward.copy(e.forward);r.path=e.path??[];r.length=e.length??0;r.earthStep=Math.max(.47,r.length/earthSpikes);r.progress=0;r.travel=e.travel??.13;r.radius=e.radius??2.65;r.duration=e.duration??2.95;if(r.spell==='amos-lightning'){r.hands=e.hands?.map(p=>p.clone())??[];r.readHands=e.readHands??null;r.channelHit=false;r.targetPoint=null;configureLightning(r);}
+  }else if(phase==='lightning-follow'){r.point.copy(e.point);if(e.targetPoint)r.targetPoint=e.targetPoint.clone();if(e.hands?.length===2){r.hands=e.hands.map(p=>p.clone());r.origin.copy(r.hands[0]).lerp(r.hands[1],.5);}}
+  else if(phase==='quake-travel'){r.quakeTravelPoint=e.point?.clone();}else if(phase==='quake-arrive'){r.quakeTravelPoint=null;}else if(phase==='balance-points'){r.balancePoints=e.points??[];}else if(phase==='progress'){r.progress=e.distance??r.progress;r.length=e.length??r.length;}
   else if(phase==='warning'){r.marks.set(e.strike,{point:e.point.clone(),age:0,duration:e.duration??.36,radius:e.radius??.8,environment:Boolean(e.environment)});}
   else if(phase==='strike'){r.marks.delete(e.strike);if(e.kind!=='miss')r.strike={point:e.point.clone(),impact:e.impact?.clone()??e.point.clone(),kind:e.kind,age:0,vertical:true};}
   else if(phase==='ground-strike'){r.marks.delete(e.strike);r.groundStrikes.set(e.strike,{point:e.point.clone(),age:0});}
   else if(phase==='ground-skip'){r.marks.delete(e.strike);}
-  else if(['impact','blocked','miss'].includes(phase)){r.strike={point:e.point.clone(),impact:e.point.clone(),kind:phase,age:0,vertical:false};if(r.spell==='amos-lightning')r.point.copy(e.point);}
+  else if(['impact','blocked','miss'].includes(phase)){r.strike={point:e.point.clone(),impact:e.point.clone(),kind:phase,age:0,vertical:false};if(r.spell==='amos-lightning'){r.point.copy(e.point);r.channelHit=phase==='impact';if(e.targetPoint)r.targetPoint=e.targetPoint.clone();}}
  }
  function surfaceAt(r,along){
   if(r.path.length<2)return r.origin;
@@ -226,15 +235,23 @@ export function createElementalSpecialVfx({T,scene,mobile=false,loader=new T.Tex
    if(r.authoredBolt){const m=r.authoredBolt;atlasFrame(boltMap,Math.min(8,Math.floor(r.strike.age*30)));m.position.copy(end).lerp(from,.50);m.scale.set(2.6,Math.max(1.15,from.y-end.y+.75),1);m.material.opacity=1-smooth((r.strike.age-.13)/.19);m.visible=true;r.light.position.copy(end);r.light.intensity=reducedMotion()?0:5*m.material.opacity;}else bolt(r,from,end,r.strike.age,.30);
   }
  }
- const LIGHTNING_VISUAL_TIME=.64;
- function directLightning(r){const hands=r.readHands?.();if(hands?.length===2&&r.age<.54){r.hands=hands.map(p=>p.clone());r.origin.copy(r.hands[0]).lerp(r.hands[1],.5);}const end=r.origin.clone().lerp(r.point,smooth(r.age/r.travel));bolt(r,r.origin,end,r.age,LIGHTNING_VISUAL_TIME);}
+ const LIGHTNING_VISUAL_TIME=3.13;
+ function directLightning(r){
+  configureLightning(r);if(!r.beams)return;
+  const hands=r.readHands?.();if(hands?.length===2){r.hands=hands.map(p=>p.clone());r.origin.copy(r.hands[0]).lerp(r.hands[1],.5);}
+  const fade=r.phase==='ending'?1-smooth(r.endAge/.16):1,opening=smooth(r.age/Math.max(.03,r.travel)),end=r.origin.clone().lerp(r.point,opening);
+  if(opening<.001||fade<.01)return;
+  for(let i=0;i<2;i++){const start=r.hands?.[i]??r.origin,beam=r.beams[i],axis=end.clone().sub(start),len=axis.length();if(len<.04)continue;const mid=start.clone().lerp(end,.5),xx=axis.normalize(),normal=(camera?.position??mid.clone().add(new T.Vector3(0,0,1))).clone().sub(mid);normal.addScaledVector(xx,-normal.dot(xx));if(normal.lengthSq()<.01)normal.copy(new T.Vector3(0,1,0)).addScaledVector(xx,-xx.y);normal.normalize();const yy=normal.clone().cross(xx).normalize();beam.position.copy(mid);beam.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(xx,yy,normal));beam.scale.set(len/.80,Math.min(3.2,1.75+len*.075),1);lightningFrame(beam,r.age*30+i*11,fade*(i?.74:.96));}
+  if(r.channelHit&&r.targetPoint&&r.aura){r.aura.position.copy(r.targetPoint).y+=.85;r.aura.scale.set(2.15,2.35,1);if(camera)r.aura.quaternion.copy(camera.quaternion);lightningFrame(r.aura,r.age*30,fade*.72);}
+  r.light.position.copy(end);r.light.intensity=reducedMotion()?0:4.4*fade;
+ }
  function update(dt,zone){
   const delta=Math.min(.12,Math.max(0,Number.isFinite(dt)?dt:0));
   for(const r of live.values()){
    if(r.zone!==zone){free(r);continue;}
    r.age+=delta;r.formAge+=delta;if(r.strike)r.strike.age+=delta;for(const m of r.marks.values())m.age+=delta;for(const [key,s] of r.groundStrikes){s.age+=delta;if(s.age>.65)r.groundStrikes.delete(key);}
    hide(r);
-   if(r.phase==='ending'){r.endAge+=delta;if(r.spell==='amos-lightning'&&r.age<LIGHTNING_VISUAL_TIME){directLightning(r);continue;}if(r.spell==='amos-storm'&&r.endAge<.42){storm(r);continue;}if(r.endAge>.42||r.spell!=='amos-storm'&&r.endAge>.14)free(r);continue;}
+   if(r.phase==='ending'){r.endAge+=delta;if(r.spell==='amos-lightning'){if(r.endAge<.16){directLightning(r);continue;}free(r);continue;}if(r.spell==='amos-storm'&&r.endAge<.42){storm(r);continue;}if(r.endAge>.42||r.spell!=='amos-storm'&&r.endAge>.14)free(r);continue;}
    if(r.phase==='charge'){if(r.spell==='amos-storm'){storm(r);continue;}r.light.position.copy(r.origin).add(new T.Vector3(0,.85,0));r.light.intensity=reducedMotion()?0:2*smooth(r.age/.40);continue;}
    if(r.spell==='alyssa-earth')earth(r);
    else if(r.spell==='alyssa-quake'){
@@ -264,5 +281,5 @@ export function createElementalSpecialVfx({T,scene,mobile=false,loader=new T.Tex
   }
   return lift;
  }
- return {prepare(id){const r=pool.find(p=>p.owner==null)??(pool.length<max?make():null);if(!r)return null;if(id==='amos-storm')prepareStorm(r);return r.group;},event,update,setTheme,quakeSurfaceOffset,clear(){for(const r of [...live.values()])free(r);},status:()=>({pool:pool.length,tint:theme===ELEMENTAL_TINTS.set?'set':'blue',active:[...live.values()].map(r=>({spell:r.spell,phase:r.phase,stones:r.stones.count,tiles:r.quakeTiles?.count??0,bolts:r.core.count,warning:r.ring.visible,cloud:r.cloud.filter(m=>m.visible).length,wind:r.roomWind.visible,groundBolts:r.groundBolts.filter(m=>m.visible).length}))})};
+ return {async prepareLightningGpu(renderer){await prepareLightningTextures();const r=pool.find(p=>p.owner==null)??make();configureLightning(r);for(const m of [...r.beams,r.aura])renderer?.initTexture?.(m.material.uniforms.sheet.value);return true;},prepare(id){const r=pool.find(p=>p.owner==null)??(pool.length<max?make():null);if(!r)return null;if(id==='amos-storm')prepareStorm(r);return r.group;},event,update,setTheme,quakeSurfaceOffset,clear(){for(const r of [...live.values()])free(r);},status:()=>({pool:pool.length,tint:theme===ELEMENTAL_TINTS.set?'set':'blue',active:[...live.values()].map(r=>({spell:r.spell,phase:r.phase,stones:r.stones.count,tiles:r.quakeTiles?.count??0,bolts:r.core.count,lightningBeams:(r.beams??[]).filter(m=>m.visible).length,lightningAura:!!r.aura?.visible,warning:r.ring.visible,cloud:r.cloud.filter(m=>m.visible).length,wind:r.roomWind.visible,groundBolts:r.groundBolts.filter(m=>m.visible).length}))})};
 }

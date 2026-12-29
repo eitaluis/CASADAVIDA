@@ -493,24 +493,6 @@
       "role": "Human mage shared LOD0 22000 and LOD1 7000 triangle mesh refinement; local hands approximately 16–21.25% smaller than original, including the second requested hand-only refinement; feet remain 12.5% smaller in footprint; native joints, clips, bind matrices, UV, weights and materials unchanged. Selective deterministic base-color repair of gray skin, sleeve and boot texture defects, original 2048px lossless albedo, normal and roughness maps unchanged."
     },
     {
-      "id": "mage-lightning-bilateral",
-      "path": "src/mage-lightning-clip.mjs",
-      "source": "Existing native CC0 mage Cast_Enter/Cast/Cast_Exit; deterministic mirrored anatomical gesture",
-      "license": "Original project code; existing CC0 source motion",
-      "credit": "assets/models/casadavida-mage/LICENSE-CC0.MD",
-      "bytes": 3355,
-      "sha256": "e0e6492682580a3da5150ccaa4c3f5dd155ae3f9ab54930b98da8ddb9b81c1c2"
-    },
-    {
-      "id": "mage-lightning-reaction",
-      "path": "src/lightning-shock-reaction.mjs",
-      "source": "Existing native CC0 mage Hit upper-body motion; original additive retiming and localized material shader",
-      "license": "Original project code; existing CC0 source motion",
-      "credit": "assets/models/casadavida-mage/LICENSE-CC0.MD",
-      "bytes": 2921,
-      "sha256": "7581c9cc512a406cbd22a5da4962786520c34d72152fea008f95bd879b67d677"
-    },
-    {
       "id": "ward-recoil-c",
       "path": "src/ward-recoil-samples.mjs",
       "source": "https://kinemiq.app/animations/hit-knockback/",
@@ -565,6 +547,56 @@
       "sha256": "83f7d4af1e2203eca26e4c8f778f96e177bfd35a1c32f129becbcadf90a7ef49",
       "bytes": 360864,
       "credit": "assets/vfx/openvfx/LICENSE.txt; original full Fire Flame flipbook used in fire prison, 26 overlapping tangent instances."
+    },
+    {
+      "id": "mage-lightning-bilateral",
+      "path": "src/mage-lightning-clip.mjs",
+      "source": "Existing native CC0 mage Cast_Enter/Cast/Cast_Exit with exact bilateral hold",
+      "license": "Original project code; existing CC0 source motion",
+      "sha256": "2f7b77da14d88caedc19bf922984dea48167db645fa1c476d51eec717b919377",
+      "bytes": 4105,
+      "credit": "assets/models/casadavida-mage/LICENSE-CC0.MD",
+      "role": "Approved mirrored cast now freezes both hands at release throughout three-second channel; preserved entry and exit"
+    },
+    {
+      "id": "mage-lightning-reaction",
+      "path": "src/lightning-shock-reaction.mjs",
+      "source": "Original Casa da Vida local material shader",
+      "license": "Original project code",
+      "sha256": "5d31cb8041b73b8a3bf0414163b6462c3a6321048ec1fb4165a952e5f4c7a683",
+      "bytes": 2622,
+      "credit": "Original project code",
+      "role": "Localized negative pulses during channel; no global repeated flashes"
+    },
+    {
+      "id": "mage-lightning-shakeoff",
+      "path": "assets/animations/cdv-lightning-shakeoff.json",
+      "source": "https://github.com/Mesh2Motion/mesh2motion-app/blob/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/human/animations/idle-shakeoff.glb",
+      "license": "CC0 1.0",
+      "sha256": "b824f5119c198c33dbe7439f599d079d7f46c213d836ec0b4dd8bfd3f9a4efcf",
+      "bytes": 1184709,
+      "credit": "assets/models/casadavida-mage/LICENSE-CC0.MD",
+      "role": "Approved C+ Idle Shakeoff, exact audition export: full-body retarget, original CC0 donor SHA256 c264e147a4f0b4b5f882cd0e33767cc5ef440d0785f1697f43d504133994728b; three-second cyclic sampling with additive torso arch, outward arms and alternating contractions, grounded feet."
+    },
+    {
+      "id": "vinish-lightning-beam",
+      "path": "assets/vfx/elementals/vinish-lightning-beam.png",
+      "source": "https://vinish.dev/free-vfx/beams-and-lasers",
+      "license": "CC BY 4.0",
+      "sha256": "1def1b4256f8c948432e0e9d20ddbb8e55fa77b477fbb3b40d8bb325d3250882",
+      "bytes": 1261943,
+      "credit": "assets/vfx/elementals/CREDITS.txt",
+      "role": "Lightning Beam Loop original 2048px full 64 frames @30fps, two independent palms, resized and timed in world space."
+    },
+    {
+      "id": "vinish-lightning-aura",
+      "path": "assets/vfx/elementals/vinish-lightning-aura.png",
+      "source": "https://vinish.dev/free-vfx/lightning-and-electricity",
+      "license": "CC BY 4.0",
+      "sha256": "a48e6ef0a8558e8ead6824eb48ff338ae84f89d7f0ba2a210c3e69075b67d7a6",
+      "bytes": 1169721,
+      "credit": "assets/vfx/elementals/CREDITS.txt",
+      "role": "Electric Overload Aura Loop original 2048px full 64 frames @30fps, only on actual confirmed target."
     }
   ]
 }
