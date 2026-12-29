@@ -31,3 +31,56 @@ export function buildNativeStaffRun(T,model,baseClip){
  for(const [name,values] of replace)tracks.push(new T.QuaternionKeyframeTrack(name+'.quaternion',times,values));
  return new T.AnimationClip(HUMAN_RUN_STAFF,baseClip.duration,tracks);
 }
+
+// Native source has open right-leg endpoint (8.3°, 14.9°, 6.6°). Repair
+// that loop without altering the animation's duration or its internal poses.
+// A periodic cubic resample retains internal authored key poses and replaces
+// the discontinuous piecewise-linear velocity with a continuous tangent.
+export function continuousNativeRun(T,clip,{only=null}={}){
+ const tracks=clip.tracks.map(track=>{
+  if(only&&!only.has(track.name))return track.clone();
+  const size=track.getValueSize(),quat=track.ValueTypeName==='quaternion';
+  if(track.times.length<4||(!quat&&track.ValueTypeName!=='vector'))return track.clone();
+  const count=track.times.length-1,period=clip.duration;
+  if(Math.abs(track.times[count]-period)>1e-4||Math.abs(track.times[0])>1e-4)return track.clone();
+  const samples=Array.from({length:count+1},(_,i)=>Array.from(track.values.subarray(i*size,(i+1)*size)));
+  const dot=(a,b)=>a.reduce((sum,x,i)=>sum+x*b[i],0);
+  const match=(a,b)=>quat&&dot(a,b)<0?a.map(x=>-x):a;
+  const unit=a=>quat?new T.Quaternion().fromArray(a).normalize().toArray():a;
+  for(let i=1;i<=count;i++)samples[i]=match(samples[i],samples[i-1]);
+  let first=samples[0],last=match(samples[count],first);
+  const center=quat?new T.Quaternion().fromArray(first).slerp(new T.Quaternion().fromArray(last),.5).toArray():first.map((x,i)=>(x+last[i])*.5);
+  // Only the first and last three 30Hz intervals are affected by endpoint
+  // correction; smooth cosine weight is zero at the boundary of that window.
+  const width=Math.min(3,Math.floor(count/3));
+  for(let i=0;i<=width;i++){
+   const w=.5*(1+Math.cos(Math.PI*i/width));
+   for(const [index,end] of [[i,first],[count-i,last]]){
+    if(quat){const delta=new T.Quaternion().fromArray(end).invert().multiply(new T.Quaternion().fromArray(center));
+      const weight=new T.Quaternion().slerp(delta,w);
+      samples[index]=new T.Quaternion().fromArray(samples[index]).multiply(weight).normalize().toArray();
+    }else samples[index]=samples[index].map((x,k)=>x+(center[k]-end[k])*w);
+   }
+  }
+  samples[0]=center;samples[count]=center.slice();
+  if(track.name==='pelvis.position'){
+   // The root has a fixed -90° X rotation; pelvis-local Y is the model's
+   // fore/aft axis. Keep its original average, not an artificial bob.
+   // Side-to-side local X and vertical local Z are left authored.
+   const fore=samples.slice(0,count).reduce((sum,p)=>sum+p[1],0)/count;
+   for(const p of samples)p[1]=fore;
+  }
+  const n=Math.round(period*120),times=Array.from({length:n+1},(_,i)=>period*i/n),out=[];
+  const basis=(p0,p1,p2,p3,t)=>p1.map((x,k)=>.5*((2*x)+(-p0[k]+p2[k])*t+(2*p0[k]-5*x+4*p2[k]-p3[k])*t*t+(-p0[k]+3*x-3*p2[k]+p3[k])*t*t*t));
+  for(let i=0;i<=n;i++){
+   const frame=i/n*count,k=Math.floor(frame)%count,t=frame-Math.floor(frame);
+   const a=samples[k],b=match(samples[(k+1)%count],a),before=match(samples[(k+count-1)%count],a),after=match(samples[(k+2)%count],b);
+   let value=unit(basis(before,a,b,after,t));
+   if(quat&&out.length)value=match(value,out.slice(-4));
+   out.push(...value);
+  }
+  const type=quat?T.QuaternionKeyframeTrack:T.VectorKeyframeTrack;
+  return new type(track.name,times,out);
+ });
+ return new T.AnimationClip(clip.name,clip.duration,tracks);
+}

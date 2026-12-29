@@ -3,23 +3,23 @@
 // textures and materials are shared, while skeletons and mixers are distinct.
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
-import {motionMarker} from './mage-motion-markers.mjs?v=cdv-unified-20261229-17';
+import {motionMarker} from './mage-motion-markers.mjs?v=cdv-unified-20261229-18';
 import {retimeActionClip} from './mage-action-timing.mjs';
-import {alignMageNeck} from './mage-neck-posture.mjs?v=cdv-unified-20261229-17';
-import {buildWaxPlaceClip} from './wax-place-clip.mjs?v=cdv-unified-20261229-17';
+import {alignMageNeck} from './mage-neck-posture.mjs?v=cdv-unified-20261229-18';
+import {buildWaxPlaceClip} from './wax-place-clip.mjs?v=cdv-unified-20261229-18';
 import {buildLightningShockClip,createLightningShockReaction} from './lightning-shock-reaction.mjs';
 import {buildMirroredLightningCastClip} from './mage-lightning-clip.mjs';
 import {buildDrainClip} from './mage-drain-clip.mjs';
 import {buildAvatarGroundClips} from './mage-avatar-ground-clips.mjs';
-import {buildDoubleJumpClips,DOUBLE_JUMP_FLIP_DURATION} from './mage-doublejump-clip.mjs?v=cdv-unified-20261229-17';
+import {buildDoubleJumpClips,DOUBLE_JUMP_FLIP_DURATION} from './mage-doublejump-clip.mjs?v=cdv-unified-20261229-18';
 import {createDoubleJumpMotionTrail} from './double-jump-motion-trail.mjs';
 import {createJumpGroundDust} from './jump-ground-dust.mjs';
-import {buildNativeStaffRun,HUMAN_RUN,HUMAN_RUN_STAFF,HUMAN_RUN_SPEED,HUMAN_RUN_STRIDE_PACE} from './mage-native-run.mjs?v=cdv-unified-20261229-17';
-import {analogMovement,fluidYaw,secondFlightPlan,secondFlightAt,flipNativePhase} from './movement-fluidity.mjs?v=cdv-unified-20261229-17';
-const assetURL=new URL('../assets/models/casadavida-mage/cdv-mage-v2-lod.glb?v=cdv-unified-20261229-17',import.meta.url).href;
+import {buildNativeStaffRun,continuousNativeRun,HUMAN_RUN,HUMAN_RUN_STAFF,HUMAN_RUN_SPEED,HUMAN_RUN_STRIDE_PACE} from './mage-native-run.mjs?v=cdv-unified-20261229-18';
+import {analogMovement,fluidYaw,secondFlightPlan,secondFlightAt,flipNativePhase} from './movement-fluidity.mjs?v=cdv-unified-20261229-18';
+const assetURL=new URL('../assets/models/casadavida-mage/cdv-mage-v2-lod.glb?v=cdv-unified-20261229-18',import.meta.url).href;
 // Approved Mesh2Motion Push retarget, selected B only. The full braced pose is used
 // while stationary, and the upper-body-only layer follows real grounded running.
-const windMotionURL=new URL('../assets/animations/cdv-wind-resistance-push.json?v=cdv-unified-20261229-17',import.meta.url).href;
+const windMotionURL=new URL('../assets/animations/cdv-wind-resistance-push.json?v=cdv-unified-20261229-18',import.meta.url).href;
 const STORM_WALK_SCALE=.76;
 // A monumental guardian uses the native walk cycle, never the human sprint.
 // Its legs are 4.5× the mage's height: angular speed must be much lower.
@@ -40,8 +40,10 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   const clips=new Map(gltf.animations.map(c=>[c.name,c]));
   clips.set(windClip.name,windClip);
   clips.set('DrainCast',buildDrainClip(T));
-  const native=clips.get(HUMAN_RUN);if(!native)throw Error('Native fitted run unavailable');
-  clips.set(HUMAN_RUN_STAFF,buildNativeStaffRun(T,gltf.scene,native));
+  const source=clips.get(HUMAN_RUN);if(!source)throw Error('Native fitted run unavailable');
+  const native=continuousNativeRun(T,source);clips.set(HUMAN_RUN,native);
+  const carry=buildNativeStaffRun(T,gltf.scene,native);
+  clips.set(HUMAN_RUN_STAFF,continuousNativeRun(T,carry,{only:new Set(['upperarm_r.quaternion','lowerarm_r.quaternion','hand_r.quaternion'])}));
   for(const clip of [...buildAvatarGroundClips(T),...buildDoubleJumpClips(T)])clips.set(clip.name,clip);
   for(const [name,clip] of clips)clips.set(name,retimeActionClip(clip));
   clips.set('LightningDoubleMirrored',buildMirroredLightningCastClip(T,gltf.scene,clips,cloneSkeleton));
