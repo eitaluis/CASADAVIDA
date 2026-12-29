@@ -1,6 +1,7 @@
-import {ELEMENTAL_SPELLS} from './elemental-specials.mjs?v=cdv-unified-20261229-43';
+import {DUAT_PORTAL} from './duat-portal.mjs';
+import {ELEMENTAL_SPELLS} from './elemental-specials.mjs?v=cdv-unified-20261229-44';
 import {FIRE_SPECIALS} from './fire-specials.mjs';
-import {HA_DI} from './hadi-impact.mjs?v=cdv-unified-20261229-43';
+import {HA_DI} from './hadi-impact.mjs?v=cdv-unified-20261229-44';
 // Original Casa Brooklyn gameplay values; new class adaptations are explicitly marked.
 export const CORE_SPELLS=Object.freeze({
  'ha-wi':{id:'ha-wi',name:'HA-WI',desc:'Pulso único',cost:4,damage:6,range:20,cooldown:.42,staff:true,kind:'pulse',theme:'ward'},
@@ -16,6 +17,7 @@ export const CORE_SPELLS=Object.freeze({
  tyet:{id:'tyet',name:'TYET',desc:'Selo contra investidas dos Shabtis',cost:22,duration:5,cooldown:7,kind:'sanctuary',classId:'divine-words',theme:'ward'},
  'horus-avatar':{id:'horus-avatar',name:'AVATAR',desc:'Avatar de Hórus',cost:38,duration:18,cooldown:54,kind:'avatar',classId:'combat',theme:'gold'},
  khefa:{id:'khefa',name:'KHEFA',desc:'Dois punhos dourados · ataque corpo a corpo por 12s',cost:25,range:2.35,damage:18,duration:12,cooldown:16,kind:'fist',classId:'combat',theme:'ward'},
+ 'necromancy-duat-portal':DUAT_PORTAL,
  'necromancy-skeletons':{id:'necromancy-skeletons',name:'INVOCAR ESQUELETOS',desc:'Três aliados',cost:32,kind:'skeletons',classId:'necromancy',theme:'bone'}
 });
 const ELEMENTS={alyssa:'earth',amos:'air',water:'water'};

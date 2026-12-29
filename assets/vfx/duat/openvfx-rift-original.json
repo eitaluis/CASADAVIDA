@@ -1,0 +1,27 @@
+{
+  "id": "portal.rift",
+  "theme": "neon",
+  "element": null,
+  "timing": "loop",
+  "loop": true,
+  "columns": 7,
+  "rows": 7,
+  "frames": 48,
+  "frameWidth": 192,
+  "frameHeight": 192,
+  "fps": 24,
+  "durationSeconds": 2,
+  "pivot": {
+    "x": 96,
+    "y": 96
+  },
+  "pixelsPerUnit": 49.382716049382715,
+  "order": "row-major",
+  "alpha": "straight",
+  "sha256": "98d1444e336cb9820a7ab9b1ca4a5bc7efa243f2a448d9ad3173f1d4ee39f9c3",
+  "image": "portal.rift.neon.png",
+  "revision": "ef64de3347cc5eaf",
+  "license": "Zlib",
+  "source": "https://openvfx.ai/registry/effects/portal.rift.json",
+  "signals": []
+}

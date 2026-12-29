@@ -904,6 +904,53 @@
       "bytes": 2350610,
       "path": "assets/vfx/solar/unity-explosion02hd-cc0.webp",
       "role": "Solar Sphere V2, authentic HD complete 25 frames, converted with per-frame 400px normalization and alpha-preserving lossless WebP. 3× wider visual only."
+    },
+    {
+      "id": "duat-rift-vinish",
+      "path": "assets/vfx/duat/vinish-reality-rift-original.webp",
+      "source": "https://vinish.dev/free-vfx/portals-and-vortex#rift_crack_loop",
+      "author": "Vinish.Dev",
+      "license": "CC BY 4.0",
+      "licenseSource": "https://creativecommons.org/licenses/by/4.0/",
+      "role": "Original 64-frame Reality Rift Loop, converted losslessly, opening crack only; opacity and timing adapted.",
+      "sha256": "e3f680600bfa3e95ab5453ee73f7a7eb7c72b9a49071c8ed90b32512472015c4",
+      "bytes": 135650,
+      "originalPngSHA256": "de6399796103431d6baac6f8f03b35b47ad2c98236e5336fb4a683d5c84a2612"
+    },
+    {
+      "id": "duat-rift-openvfx",
+      "path": "assets/vfx/duat/openvfx-rift-original.webp",
+      "source": "https://openvfx.ai/effects/portal/rift/",
+      "author": "OpenVFX Contributors",
+      "license": "Zlib",
+      "licenseSource": "https://openvfx.ai/license.txt",
+      "role": "Original 48-frame Rift Neon, lossless WebP. Bright irregular trembling rim, live aperture separately composited.",
+      "sha256": "91a7892392f9e8dbb1c9ad5821406ca119e4df2d3bafde584bf5dccb0f9905b6",
+      "bytes": 579340,
+      "originalPngSHA256": "98d1444e336cb9820a7ab9b1ca4a5bc7efa243f2a448d9ad3173f1d4ee39f9c3"
+    },
+    {
+      "id": "duat-live-aperture-derived",
+      "path": "assets/vfx/duat/openvfx-rift-aperture.webp",
+      "source": "https://openvfx.ai/effects/portal/rift/",
+      "author": "OpenVFX Contributors / Casa da Vida adaptation",
+      "license": "Zlib",
+      "licenseSource": "https://openvfx.ai/license.txt",
+      "role": "Original-derived grayscale mask of the rim interior; real destination camera renders within region.",
+      "sha256": "7d89b4824359050b7f4f9f2bb335b03c0332f1a475b0673f4449263dc12f254c",
+      "bytes": 17014,
+      "originalPngSHA256": "98d1444e336cb9820a7ab9b1ca4a5bc7efa243f2a448d9ad3173f1d4ee39f9c3"
+    },
+    {
+      "id": "duat-hieroglyph-n15-o32",
+      "path": "assets/vfx/divine/cdv-duat-glyph.webp",
+      "source": "https://github.com/notofonts/egyptian-hieroglyphs",
+      "author": "Noto contributors",
+      "license": "SIL OFL 1.1",
+      "licenseSource": "https://github.com/notofonts/egyptian-hieroglyphs/blob/main/OFL.txt",
+      "role": "Existing glyph atlas with authentic N15 and O32 shapes rasterized in unused tile 15. The compound emblem is thematic, not a canonical spell sentence.",
+      "sha256": "86f3336befca6a011a76247e1465a64c417fae08080b61cd02fa2d8a543d7c41",
+      "bytes": 207494
     }
   ]
 }

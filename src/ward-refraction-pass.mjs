@@ -50,5 +50,19 @@ export function createWardRefractionPass(T,renderer,{variant='A',reduced=()=>fal
    renderer.render(scene,camera);
   }finally{camera.layers.mask=mask;scene.background=background;renderer.autoClear=auto;renderer.shadowMap.needsUpdate=false;}
  }
- return {add,render,prepare(){if(!reduced())ensure();},setVariant(v){if(v==='A'||v==='B')variantName=v;},inspect:()=>({variant:variantName,active,copies,frames,enabled,size:size.toArray(),layer:WARD_LAYER,glow:glow.intensity}),dispose(){texture?.dispose();glow.removeFromParent();roots.clear();}};
+ // Portal view retains the contact ripple, but avoids a second framebuffer
+ // copy. Main view still renders its full selected refraction unchanged.
+ function renderPortal(scene,camera){
+  const mask=camera.layers.mask,background=scene.background,auto=renderer.autoClear;
+  const patches=[...roots].filter(x=>x.root.visible).flatMap(x=>x.pool.filter(p=>p.mesh.visible));
+  const ready=patches.map(p=>p.u.refractionReady.value);
+  camera.layers.disable(WARD_LAYER);
+  try{
+   renderer.render(scene,camera);
+   if(!patches.length)return;
+   for(const p of patches)p.u.refractionReady.value=0;
+   camera.layers.set(WARD_LAYER);scene.background=null;renderer.autoClear=false;renderer.render(scene,camera);
+  }finally{for(let i=0;i<patches.length;i++)patches[i].u.refractionReady.value=ready[i];camera.layers.mask=mask;scene.background=background;renderer.autoClear=auto;}
+ }
+ return {add,render,renderPortal,prepare(){if(!reduced())ensure();},setVariant(v){if(v==='A'||v==='B')variantName=v;},inspect:()=>({variant:variantName,active,copies,frames,enabled,size:size.toArray(),layer:WARD_LAYER,glow:glow.intensity}),dispose(){texture?.dispose();glow.removeFromParent();roots.clear();}};
 }

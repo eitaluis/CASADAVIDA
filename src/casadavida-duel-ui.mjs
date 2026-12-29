@@ -1,6 +1,6 @@
 // Casa da Vida private, approved clean visual direction. Pure UI: the caller
 // owns combat, equipment, health, energy, targeting, jumps and match result.
-import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261229-43';
+import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261229-44';
 const SVG={
  emblem:'<circle cx="28" cy="11" r="7" fill="currentColor" stroke-width="1"/><path d="M2 19h15q4 9 11 9t11-9h15M5 24h11l7 8M51 24H40l-7 8M9 31h7l5 5m26-5h-7l-5 5M28 30l-6 10 6 10 6-10Z" stroke-width="1.5"/>',
  book:'<path d="M28 12c-8-5-15-7-22-6v37c8-1 15 2 22 8 7-6 14-9 22-8V6c-7-1-14 1-22 6v39M12 15l10 3m-10 8 10 3m12-11 10-3m-10 14 10-3"/>',
@@ -43,6 +43,7 @@ const SVG={
  'horus-avatar':'<path d="M28 4c-9 3-15 11-13 20l10 2 3 12 3-12h14L34 17l2-8Z M8 48l10-14m20 0 10 14M19 50l5-11m8 0 5 11"/>',
  'necromancy-shadow-prison':'<path d="M14 46 8 22l7-7 3 13 7-21 3 21 6-20 3 21 7-11 3 29Z"/>',
  'necromancy-shadow-clones':'<path d="M17 7a6 6 0 1 1 0 12 6 6 0 1 1 0-12ZM39 7a6 6 0 1 1 0 12 6 6 0 1 1 0-12ZM6 47l6-24h10l6 24m0 0 6-24h10l6 24"/>',
+ 'necromancy-duat-portal':'<path d="M28 4l-9 12 5 9-12 8 10 18 5-13 10 7-4-14 12-8-10-7 4-8Z"/><path d="m28 4-1 14 4 8-6 10 2 15"/>',
  'necromancy-life-drain':'<path d="M8 28h14l-5-9m5 9-5 9m31-9H34l5-9m-5 9 5 9M28 13l7 9-7 9-7-9Z"/>',
  staff:'<path d="m12 50 27-37m-4 0 6-5 6 5-6 6-6-6Zm4-9v6"/>',
  'carter-leopard':'<path d="m10 14-5-7 17 6m12 0 17-6-5 7M10 14 8 30l11 15 9 5 9-5 11-15-2-16-18-6Zm5 13 7 4m12 0 7-4M22 39l6 5 6-5"/>',

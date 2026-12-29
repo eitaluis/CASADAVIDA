@@ -1,10 +1,11 @@
 import {listCustomPlayers} from '../src/custom-player-save.mjs';
-import {MATCH_KEY} from './cdv-match.mjs?v=cdv-unified-20261229-43';
+import {MATCH_KEY} from './cdv-match.mjs?v=cdv-unified-20261229-44';
+import {classAvailable,elementAvailable,profileAvailable,defaultClass,defaultElement,randomRoster} from './class-availability.mjs?v=cdv-unified-20261229-44';
 const qs=(s)=>document.querySelector(s);
-const state={mode:'1v1',classId:'combat',elementId:'fire',profile:null,step:1,furthest:1,match:null};
+const state={mode:'1v1',classId:defaultClass(),elementId:defaultElement(),profile:null,step:1,furthest:1,match:null};
 const cards=[
  ['combat','Mago de Combate','combat','✦','Combate corpo a corpo, Khopesh e Avatar.'],
- ['elemental','Mago Elemental','elemental','◈','Escolha fogo, terra, água ou ar.'],
+ ['elemental','Mago Elemental','elemental','◈','Escolha '+(elementAvailable('water')?'fogo, terra, água ou ar.':'fogo, terra ou ar.')],
  ['divine-words','Palavras Divinas','divine','☀','Palavras de poder, proteção e conjuração.'],
  ['necromancy','Necromancia','necromancy','☾','Invocação de esqueletos.']
 ];
@@ -26,12 +27,6 @@ const glyph=(id)=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" strok
 
 const classFor=id=>cards.find(c=>c[0]===id)??cards[0];
 const artFor=id=>{const im=document.createElement('img');im.className='card-art';im.src='./illustrations/'+classFor(id)[0]+'.webp';im.alt='';im.decoding='async';im.setAttribute('aria-hidden','true');return im;};
-const npcPool=[
- {name:'Carter Kane',classId:'combat'}, {name:'Sadie Kane',classId:'divine-words'},
- {name:'Alyssa',classId:'elemental',elementId:'earth'}, {name:'Amos Kane',classId:'elemental',elementId:'air'},
- {name:'Mago de Combate',classId:'combat'}, {name:'Mago elemental',classId:'elemental',elementId:'fire'},
- {name:'Necromante',classId:'necromancy'}, {name:'Maga de Palavras Divinas',classId:'divine-words'}
-];
 function setStep(n){
  state.step=n;state.furthest=Math.max(n,state.furthest);
  for(let i=1;i<=3;i++){qs('#step'+i).hidden=i!==n;const button=qs('[data-step="'+i+'"]');button.disabled=i>state.furthest;if(i===n)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');}
@@ -39,16 +34,16 @@ function setStep(n){
 }
 document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const n=Number(b.dataset.step);if(n<=state.furthest){if(n===3){beginMatch();return;}setStep(n);}});
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode;state.furthest=2;for(const x of document.querySelectorAll('[data-mode]')){x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',String(x===b));}qs('[data-step="3"]').disabled=true;});
-function setClass(id){state.classId=id;state.furthest=Math.min(state.furthest,2);qs('[data-step="3"]').disabled=true;for(const el of qs('#classes').children){el.classList.toggle('selected',el.dataset.klass===id);el.setAttribute('aria-pressed',String(el.dataset.klass===id));}qs('#affinities').hidden=id!=='elemental';}
-function setElement(id){state.elementId=id;state.furthest=Math.min(state.furthest,2);for(const el of qs('#elements').children){el.classList.toggle('selected',el.dataset.element===id);el.setAttribute('aria-pressed',String(el.dataset.element===id));}qs('[data-step="3"]').disabled=true;}
-for(const [id,label,art,mark,desc] of cards){
+function setClass(id){if(!classAvailable(id))return false;state.classId=id;state.furthest=Math.min(state.furthest,2);qs('[data-step="3"]').disabled=true;for(const el of qs('#classes').children){el.classList.toggle('selected',el.dataset.klass===id);el.setAttribute('aria-pressed',String(el.dataset.klass===id));}qs('#affinities').hidden=id!=='elemental';}
+function setElement(id){if(!elementAvailable(id))return false;state.elementId=id;state.furthest=Math.min(state.furthest,2);for(const el of qs('#elements').children){el.classList.toggle('selected',el.dataset.element===id);el.setAttribute('aria-pressed',String(el.dataset.element===id));}qs('[data-step="3"]').disabled=true;}
+for(const [id,label,art,mark,desc] of cards.filter(c=>classAvailable(c[0]))){
  const b=document.createElement('button');b.type='button';b.className='class';b.dataset.klass=id;const m=document.createElement('span');m.className='mark';m.innerHTML=glyph(id);const t=document.createElement('strong');t.textContent=label;const s=document.createElement('small');s.textContent=desc;b.append(m,t,s);b.addEventListener('click',()=>{state.profile=null;if(qs('#savedMage'))qs('#savedMage').value='';setClass(id);});qs('#classes').append(b);
 }
-for(const [id,label,mark,color] of elements){const b=document.createElement('button');b.className='element';b.dataset.element=id;b.style.setProperty('--element',color);const s=document.createElement('span');s.innerHTML=glyph(id);b.append(s,document.createTextNode(label));b.onclick=()=>{state.profile=null;if(qs('#savedMage'))qs('#savedMage').value='';setElement(id);};qs('#elements').append(b);}
-setClass('combat');setElement('fire');
-const saved=listCustomPlayers();if(saved.length){const select=document.createElement('select');select.id='savedMage';select.setAttribute('aria-label','Seu mago salvo');select.append(new Option('Escolher uma classe',''));for(const p of saved)select.append(new Option(p.name,p.id));qs('#players').append(select);select.onchange=()=>{state.profile=saved.find(p=>p.id===select.value)??null;if(state.profile){setClass(state.profile.classId);setElement(state.profile.elementId??'fire');}};}
+for(const [id,label,mark,color] of elements.filter(e=>elementAvailable(e[0]))){const b=document.createElement('button');b.className='element';b.dataset.element=id;b.style.setProperty('--element',color);const s=document.createElement('span');s.innerHTML=glyph(id);b.append(s,document.createTextNode(label));b.onclick=()=>{state.profile=null;if(qs('#savedMage'))qs('#savedMage').value='';setElement(id);};qs('#elements').append(b);}
+setClass(defaultClass());setElement(defaultElement());
+const saved=listCustomPlayers();if(saved.length){const select=document.createElement('select');select.id='savedMage';select.setAttribute('aria-label','Seu mago salvo');select.append(new Option('Escolher uma classe',''));for(const p of saved){const opt=new Option(p.name+(profileAvailable(p)?'':' — temporariamente indisponível'),p.id);opt.disabled=!profileAvailable(p);select.append(opt);}qs('#players').append(select);select.onchange=()=>{state.profile=saved.find(p=>p.id===select.value&&profileAvailable(p))??null;if(state.profile){setClass(state.profile.classId);setElement(state.profile.elementId??defaultElement());}};}
 function draw(){
- const roster=[...npcPool];for(let i=roster.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[roster[i],roster[j]]=[roster[j],roster[i]];}
+ const roster=randomRoster();
  const self={name:state.profile?.name??classFor(state.classId)[1],classId:state.classId,elementId:state.elementId,you:true};
  const makeFighter=(player,tag)=>{const node=document.createElement('article');node.className='fighter'+(player.you?' you':'');node.dataset.klass=classFor(player.classId)[0];node.append(artFor(player.classId));node.dataset.name=player.name;const role=document.createElement('span');role.textContent=tag;const crest=document.createElement('i');crest.className='fighter-crest';crest.innerHTML=glyph(player.classId);const title=document.createElement('strong');title.textContent=player.name;const cls=document.createElement('small');cls.textContent=classFor(player.classId)[1]+(player.classId==='elemental'?' · '+(elements.find(e=>e[0]===player.elementId)?.[1]??'Elemento'):'');node.append(role,crest,title,cls);return node;};
  const makeTeam=(label,actors)=>{const team=document.createElement('div');team.className='team'+(actors.length>1?' duo':'');const head=document.createElement('div');head.className='team-label';head.textContent=label;team.append(head,...actors.map(([p,role])=>makeFighter(p,role)));return team;};
@@ -62,15 +57,19 @@ qs('#back2').onclick=()=>setStep(1);
 let opening=false;
 function beginMatch(reuse=false){
  if(opening)return;
+ if(!profileAvailable(state)||state.profile&&!profileAvailable(state.profile))return;
  if(!reuse||!state.match)draw();setStep(3);opening=true;document.body.dataset.matchLoading='true';
  qs('#selectionRecovery').hidden=true;qs('.selection-transition').textContent='Preparando confronto…';
  try{sessionStorage.setItem(MATCH_KEY,JSON.stringify(state.match));}
  catch{opening=false;delete document.body.dataset.matchLoading;qs('.selection-transition').textContent='Não conseguimos guardar a seleção do duelo. Tente novamente.';qs('#selectionRecovery').hidden=false;return;}
  // This paint is the same illustrated VS while navigation starts. The next
  // page owns the actual asset pipeline, with no simulated wait.
- requestAnimationFrame(()=>location.assign('./index.html?v=cdv-unified-20261229-43'));
+ requestAnimationFrame(()=>location.assign('./index.html?v=cdv-unified-20261229-44'));
 }
 qs('#next2').onclick=()=>beginMatch();
 qs('#back3').onclick=()=>{opening=false;delete document.body.dataset.matchLoading;setStep(2);};
 qs('#visit').onclick=()=>beginMatch(true);
 setStep(1);
+if(new URLSearchParams(location.search).get('unavailable')==='1'){
+ const notice=document.createElement('p');notice.className='availability-notice';notice.setAttribute('role','status');notice.textContent='Este mago está temporariamente indisponível. Escolha outra classe; seus personagens salvos continuam guardados.';qs('#players').append(notice);setStep(2);
+}
