@@ -250,3 +250,22 @@
 .cdv-grimoire .cdv-option>span:nth-child(2){flex:1;min-width:0}
 .cdv-grimoire .cdv-spell-cost{flex:none;color:#bce5ed;font:600 11px/1 system-ui,sans-serif;border:1px solid #bce5ed55;border-radius:9px;padding:4px 6px}
 .cdv-duel .cdv-spell[aria-disabled='true']{opacity:.42;cursor:default}
+
+/* Prepared spells: clear names and feedback; retain the expanded button's
+   own touch target while combat readiness changes. */
+.cdv-spell .cdv-wheel-name{font:600 8px/1.05 system-ui,sans-serif;bottom:-9px;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap;max-width:86px;overflow:hidden;text-overflow:ellipsis;padding:2px 5px;border-radius:6px;background:#172b36e8;color:#ffe7ae;text-shadow:none;pointer-events:none}
+.cdv-spell-more{z-index:2}
+.cdv-grimoire .cdv-slot-hint{font:600 11px/1.25 system-ui,sans-serif;color:#f6d99a;margin:5px 0 10px}
+.cdv-grimoire .cdv-prepared-badge{display:block;color:#ffdc8c;font:600 10px/1.1 system-ui,sans-serif;margin-top:3px}
+.cdv-grimoire .cdv-option[data-prepared]{border-color:#d2ab6d}
+.cdv-grimoire footer{align-items:center;justify-content:space-between;gap:10px}
+.cdv-grimoire .cdv-save-status{font:600 11px/1.25 system-ui,sans-serif;color:#ffe1a2;max-width:50%}
+.cdv-grimoire .cdv-confirm{flex:none}
+@media(max-height:480px){.cdv-grimoire .cdv-slot-hint{font-size:10px;margin:3px 0 5px}.cdv-grimoire .cdv-primary{font-size:13px!important;padding:6px 14px;min-height:38px}.cdv-spell .cdv-wheel-name{font-size:8px;max-width:70px}}
+/* Keep the four slots and the finish action visible even in portrait.
+   Only the list of available spells scrolls. */
+.cdv-grimoire[open]{display:flex;flex-direction:column;overflow:hidden}
+.cdv-grimoire header,.cdv-grimoire .cdv-loadout,.cdv-grimoire .cdv-slot-hint,.cdv-grimoire footer{flex:none}
+.cdv-grimoire .cdv-catalog{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:3px;scrollbar-width:thin;scrollbar-color:#ad8d57 transparent}
+.cdv-grimoire footer{position:static;bottom:auto;background:none;margin-top:8px;padding:3px 0 0}
+@media(max-width:480px) and (orientation:portrait){.cdv-grimoire .cdv-confirm{font-size:13px!important;padding:7px 12px}.cdv-grimoire .cdv-save-status{font-size:10px}}
