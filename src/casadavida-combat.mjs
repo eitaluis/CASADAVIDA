@@ -1,38 +1,41 @@
-import {createHadiStaffPose} from './mage-hadi-staff-pose.mjs?v=cdv-unified-20261229-27';
-import {createFrontalDischargePose} from './mage-frontal-discharge.mjs?v=cdv-unified-20261229-27';
-import {createPalmHieroglyphs,glyphCastAxis} from './palm-hieroglyph-vfx.mjs?v=cdv-unified-20261229-27';
-import {createAmaxAimPose} from './mage-amax-aim.mjs?v=cdv-unified-20261229-27';
-import {HUMAN_RUN_STAFF,RUN_CARRY_PALM,RUN_CARRY_AXIS} from './mage-native-run.mjs?v=cdv-unified-20261229-27';
-import {LIGHTNING_RELEASE} from './mage-lightning-clip.mjs?v=cdv-unified-20261229-27';
+import {fitStaffWrist} from './mage-staff-wrist.mjs?v=cdv-unified-20261229-28';
+import {WAX_RADIUS} from './mage-articulated-hands.mjs?v=cdv-unified-20261229-28';
+import {createHadiStaffPose} from './mage-hadi-staff-pose.mjs?v=cdv-unified-20261229-28';
+import {createFrontalDischargePose} from './mage-frontal-discharge.mjs?v=cdv-unified-20261229-28';
+import {createPalmHieroglyphs,glyphCastAxis} from './palm-hieroglyph-vfx.mjs?v=cdv-unified-20261229-28';
+import {createAmaxAimPose} from './mage-amax-aim.mjs?v=cdv-unified-20261229-28';
+import {HUMAN_RUN_STAFF,RUN_CARRY_PALM,RUN_CARRY_AXIS} from './mage-native-run.mjs?v=cdv-unified-20261229-28';
+import {LIGHTNING_RELEASE} from './mage-lightning-clip.mjs?v=cdv-unified-20261229-28';
+
 
 import {createImpactRecoil} from './ward-recoil.mjs';
 import {retimeActionSeconds} from './mage-action-timing.mjs';
 import {circleProtectionSurface} from './circle-protection-surface.mjs';
-import {DUEL_RING_RADIUS,DUEL_RING_PROTECTION_RADIUS,duelTeamCircles} from './first-nome-arena.mjs?v=cdv-unified-20261229-27';
-import {createArenaShabtis,SHABTI_RULES,canAwakenShabti} from './arena-shabtis.mjs?v=cdv-unified-20261229-27';
+import {DUEL_RING_RADIUS,DUEL_RING_PROTECTION_RADIUS,duelTeamCircles} from './first-nome-arena.mjs?v=cdv-unified-20261229-28';
+import {createArenaShabtis,SHABTI_RULES,canAwakenShabti} from './arena-shabtis.mjs?v=cdv-unified-20261229-28';
 import {createNecromancyAuthority,NECROMANCY} from './necromancy-authority.mjs';
 import {createNecromancyVfx} from './necromancy-vfx.mjs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import {profileFromCustomSave} from './custom-player-save.mjs';
 import {ALL_CDV_SPELLS,CORE_SPELLS,CDV_PENDING,classLegal,allowedGear,castCatalog} from './casadavida-combat-registry.mjs';
-import {createElementalSpecials} from './elemental-specials.mjs?v=cdv-unified-20261229-27';
+import {createElementalSpecials} from './elemental-specials.mjs?v=cdv-unified-20261229-28';
 import {createFireSpecials} from './fire-specials.mjs';
-import {createElementalSpecialVfx} from './elemental-special-vfx.mjs?v=cdv-unified-20261229-27';
+import {createElementalSpecialVfx} from './elemental-special-vfx.mjs?v=cdv-unified-20261229-28';
 import {createWaterSpecialVfx,isWaterSpell} from './water-special-vfx.mjs';
-import {createFireSpecialVfx} from './fire-special-vfx.mjs?v=cdv-unified-20261229-27';
-import {createUnityAmaxVfx} from './amax-unity-vfx.mjs?v=cdv-unified-20261229-27';
-import {createHawiPulseVfx} from './hawi-pulse-vfx.mjs?v=cdv-unified-20261229-27';
-import {createHaDiBurst} from './hadi-burst-vfx.mjs?v=cdv-unified-20261229-27';
-import {makeHaDiMark,haDiTargetInMark,HA_DI} from './hadi-impact.mjs?v=cdv-unified-20261229-27';
+import {createFireSpecialVfx} from './fire-special-vfx.mjs?v=cdv-unified-20261229-28';
+import {createUnityAmaxVfx} from './amax-unity-vfx.mjs?v=cdv-unified-20261229-28';
+import {createHawiPulseVfx} from './hawi-pulse-vfx.mjs?v=cdv-unified-20261229-28';
+import {createHaDiBurst} from './hadi-burst-vfx.mjs?v=cdv-unified-20261229-28';
+import {makeHaDiMark,haDiTargetInMark,HA_DI} from './hadi-impact.mjs?v=cdv-unified-20261229-28';
 import {frontWardSurface} from './ward-front-hex.mjs';
-import {createLocalizedContactWard} from './ward-contact-impact.mjs?v=cdv-unified-20261229-27';
-import {createSpellImpactResidue} from './spell-impact-residue.mjs?v=cdv-unified-20261229-27';
-import {createStaffLeopard} from './staff-leopard.js?v=cdv-unified-20261229-27';
-import {createStaffThrowPose} from './staff-throw-pose.mjs?v=cdv-unified-20261229-27';
+import {createLocalizedContactWard} from './ward-contact-impact.mjs?v=cdv-unified-20261229-28';
+import {createSpellImpactResidue} from './spell-impact-residue.mjs?v=cdv-unified-20261229-28';
+import {createStaffLeopard} from './staff-leopard.js?v=cdv-unified-20261229-28';
+import {createStaffThrowPose} from './staff-throw-pose.mjs?v=cdv-unified-20261229-28';
 import {createStaffShaftAim} from './staff-shaft-axis.mjs';
 import {createStaffGiantKite} from './staff-giant-kite.js';
-import {createWaxGuardian} from './wax-guardian.mjs?v=cdv-unified-20261229-27';
+import {createWaxGuardian} from './wax-guardian.mjs?v=cdv-unified-20261229-28';
 import {createWaltSkeletons} from './walt-skeletons.mjs';
 import {createHorusHandGlow} from './horus-fist-skin-glow.mjs';
 import {createHorusAvatarMesh} from './horus-avatar.mjs?v=cdv-avatar-c-anatomy-1';
@@ -263,6 +266,15 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
     const q=new T.Quaternion().setFromUnitVectors(base,axis);base.applyQuaternion(new T.Quaternion().slerp(q,w)).normalize();a.gearGroup.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),base);
    }else a.knockdownGearAxis=null;
   }
+  if(a.gear==='khopesh'){
+   const axis=new T.Vector3(0,1,0).applyQuaternion(a.gearGroup.quaternion).normalize();
+   const bladeCurve=new T.Vector3(0,0,1).applyQuaternion(a.gearGroup.quaternion).normalize();
+   const retain=a.cast?.mode==='attack'||a.actor.current==='DoubleJumpFlip'||a.actor.current==='Jump'||a.actor.current==='HaDiKnockdown';
+   if(!retain||a.khopeshRoll==null){
+    const down=new T.Vector3(0,-1,0).addScaledVector(axis,axis.y);if(down.lengthSq()>.001){down.normalize();a.khopeshRoll=Math.atan2(new T.Vector3().crossVectors(bladeCurve,down).dot(axis),bladeCurve.dot(down));}
+   }
+   if(a.khopeshRoll!=null)a.gearGroup.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(axis,a.khopeshRoll));
+  }
   // The item is constrained to the SAME fitted hand, not the actor heading.
   // Respect the established throw/attack/HA-DI axes; make the wrist follow
   // the handle, then recompute the socket in that final wrist frame.
@@ -271,10 +283,18 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
    if(a.gear!=='wax_lump'){
     const current=new T.Vector3(-1,0,0).applyQuaternion(wrist.getWorldQuaternion(new T.Quaternion())).normalize();
     const wanted=new T.Vector3(0,1,0).applyQuaternion(a.gearGroup.quaternion).normalize();
-    const q=new T.Quaternion().setFromUnitVectors(current,wanted).multiply(wrist.getWorldQuaternion(new T.Quaternion()));
+    let q=new T.Quaternion().setFromUnitVectors(current,wanted).multiply(wrist.getWorldQuaternion(new T.Quaternion()));
+    if(a.gear==='staff'&&!throwPose&&!hadiPose&&a.actor.current!=='HaDiKnockdown'){
+     const lower=mage.socket?.(a.actor,'lowerarm_r'),fit=fitStaffWrist(T,{lower,wrist,shaft:wanted,prefer:new T.Vector3(0,-1,0)});
+     if(fit){q=wrist.getWorldQuaternion(new T.Quaternion());a.lastStaffWrist={angle:fit.angle,forearm:fit.forearm.toArray(),hand:fit.hand.toArray(),shaft:fit.shaft.toArray()};}
+    }
     wrist.quaternion.copy(wrist.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q)).normalize();
     wrist.updateWorldMatrix(false,true);
     if(a.gear==='staff'&&!a.cast)a.staffGripAxisLocal=new T.Vector3(-1,0,0);
+   }
+   if(a.gear==='wax_lump'&&!r0&&a.actor.jumpState.grounded){
+    const elbow=mage.worldSocket(a.actor,'lowerarm_r'),wp=wrist.getWorldPosition(new T.Vector3());
+    if(elbow){const hy=wp.clone().sub(elbow).normalize(),inward=new T.Vector3().crossVectors(new T.Vector3(0,1,0),aim).normalize(),hz=inward.clone().negate().addScaledVector(hy,inward.dot(hy));if(hz.lengthSq()>.01){hz.normalize();const hx=new T.Vector3().crossVectors(hy,hz).normalize(),q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(hx,hy,hz));wrist.quaternion.copy(wrist.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q)).normalize();wrist.updateWorldMatrix(false,true);}}
    }
    a.gearGroup.position.copy(wrist.localToWorld(a.actor.hands.gripPosition(a.gear)));
    if(a.gear==='wax_lump')a.gearGroup.quaternion.copy(wrist.getWorldQuaternion(new T.Quaternion()));
@@ -294,7 +314,7 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
  function gearTip(a){followGear(a);return a.gear==='staff'&&!a.staffAway&&a.tip?.getWorldPosition(new T.Vector3())||null;}
  function equip(a,id){const gear=id==='none'?null:id;if(a.knockdownUntil>clock||!allowedGear(a.profile,gear)||a.staffAway||a.cast||!alive(a))return false;if(gear&&!gearTemplates[gear])return false;
   if(a.gearGroup){root.remove(a.gearGroup);a.gearGroup=null;a.tip=null;}
-  a.gear=gear;a.staffFlipGrip=null;a.staffGripAxisLocal=null;const bone=mage.socket?.(a.actor,'hand_r');a.equipHandRest=bone?a.actor.group.getWorldQuaternion(new T.Quaternion()).invert().multiply(bone.getWorldQuaternion(new T.Quaternion())):null;mage.setReady?.(a.actor,(gear==='staff'||gear==='khopesh')&&has('WeaponGuardLow')?'WeaponGuardLow':has('BattleIdle')?'BattleIdle':'Idle');if(gear){const g=new T.Group();g.name=a.id+' · '+gear;g.add(cloneRig(gearTemplates[gear]));root.add(g);a.gearGroup=g;if(gear==='staff'){const tip=new T.Object3D();tip.name='RuneStaffRealTip';tip.position.y=.797484;const base=new T.Object3D();base.name='RuneStaffRealBase';base.position.y=-.91;g.add(tip,base);a.tip=tip;}}followGear(a);return true;}
+  a.gear=gear;a.khopeshRoll=null;a.staffFlipGrip=null;a.staffGripAxisLocal=null;const bone=mage.socket?.(a.actor,'hand_r');a.equipHandRest=bone?a.actor.group.getWorldQuaternion(new T.Quaternion()).invert().multiply(bone.getWorldQuaternion(new T.Quaternion())):null;mage.setReady?.(a.actor,(gear==='staff'||gear==='khopesh')&&has('WeaponGuardLow')?'WeaponGuardLow':has('BattleIdle')?'BattleIdle':'Idle');if(gear){const g=new T.Group();g.name=a.id+' · '+gear;g.add(cloneRig(gearTemplates[gear]));root.add(g);a.gearGroup=g;if(gear==='staff'){const tip=new T.Object3D();tip.name='RuneStaffRealTip';tip.position.y=.797484;const base=new T.Object3D();base.name='RuneStaffRealBase';base.position.y=-.91;g.add(tip,base);a.tip=tip;}}followGear(a);return true;}
  function lightningPalms(a){const offset=new T.Vector3(0,.055,0),l=mage.worldSocket?.(a.actor,'hand_l',offset),r=mage.worldSocket?.(a.actor,'hand_r',offset);return point(l)&&point(r)?[l,r]:null;}
  function caster(a){return {...read(a),forward:a.id==='player'&&a.actionAimId?aimForward(a):forward(a),strictTarget:a.id==='player'&&!!a.actionAimId,blocked:phase!=='active'||a.frozenUntil>clock||a.stunUntil>clock||shocked(a)||a.silenceUntil>clock||heldGear(a)!=null,targetId:a.id==='player'?(a.actionAimId??playerTarget()?.id??null):a.actionAimId??null};}
  function makeSpecials(a){
@@ -575,7 +595,7 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
   if(name==='move'){movement.move?.(value);return true;}if(name==='run')return movement.run?.()!==false;if(name==='jump')return phase==='active'&&alive(a)&&a.stunUntil<=clock&&!shocked(a)&&a.frozenUntil<=clock&&a.boundUntil<=clock&&!a.cast&&movement.jump?.()!==false;return false;}
  let profile;
  async function ready(){if(readyPromise)return readyPromise;readyPromise=(async()=>{
-  const [staff,blade]=await Promise.all([loader.loadAsync(new URL('../assets/models/rune-staff-vinish.glb',import.meta.url).href),loader.loadAsync(new URL('../assets/models/khopesh-vinish.glb',import.meta.url).href)]);staff.scene.position.y=-.91;const sword=blade.scene.getObjectByName('Sword');if(!sword)throw Error('Khopesh hilt unavailable');const fittedSword=sword.clone();fittedSword.position.set(0,.015,0);fittedSword.rotation.set(0,0,Math.PI/2);gearTemplates.staff=staff.scene;gearTemplates.khopesh=fittedSword;gearTemplates.wax_lump=new T.Mesh(new T.IcosahedronGeometry(.041,2),new T.MeshStandardMaterial({color:0xdcb56c,roughness:.83}));
+  const [staff,blade]=await Promise.all([loader.loadAsync(new URL('../assets/models/rune-staff-vinish.glb',import.meta.url).href),loader.loadAsync(new URL('../assets/models/khopesh-vinish.glb',import.meta.url).href)]);staff.scene.position.y=-.91;const sword=blade.scene.getObjectByName('Sword');if(!sword)throw Error('Khopesh hilt unavailable');const fittedSword=sword.clone();fittedSword.position.set(0,.015,0);fittedSword.rotation.set(0,0,Math.PI/2);gearTemplates.staff=staff.scene;gearTemplates.khopesh=fittedSword;gearTemplates.wax_lump=new T.Mesh(new T.IcosahedronGeometry(WAX_RADIUS,2),new T.MeshStandardMaterial({color:0xdcb56c,roughness:.83}));
   for(const a of records.values()){makeSpecials(a);makeCompanion(a);a.actor.impactRecoil=createImpactRecoil(T,a.actor);a.lastGearChange=-100;a.wardVisual=createLocalizedContactWard({THREE:T,parent:root,halfAngle:WARD_HALF});equip(a,a.profile.classId==='necromancy'||a.profile.classId==='elemental'&&a.profile.elementId!=='fire'?null:'staff');}
   await Promise.all([circleVisual.ready,...[...records.values()].map(a=>a.wardVisual.ready)]);
   await player().wardVisual.prepareGpu(renderer,camera);

@@ -1,8 +1,9 @@
+import {fitStaffWrist} from './mage-staff-wrist.mjs?v=cdv-unified-20261229-28';
 // HA-DI is cast from an actual right-hand staff grip, not the left-hand
 // casting animation with an independently rotated shaft through the waist.
 // Keep the approved frontal recoil and native timing underneath this overlay.
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
-const GRIP=[0,.072,.041];
+const GRIP=[0,.072,-.041];
 export function createHadiStaffPose(T,{actor,mage,target,releaseAt,total}){
  const b=n=>mage.socket(actor,n),upper=b('upperarm_r'),lower=b('lowerarm_r'),wrist=b('hand_r');
  if(!upper||!lower||!wrist)return null;
@@ -20,7 +21,7 @@ export function createHadiStaffPose(T,{actor,mage,target,releaseAt,total}){
   const k=(l1*l1-l2*l2+d*d)/(2*d);
   // Downward/outboard elbow lets the forearm rise into a natural fist grip,
   // while the rear half of the shaft stays beside rather than through torso.
-  const pole=side.clone().multiplyScalar(.32).addScaledVector(up,-1);pole.addScaledVector(v,-pole.dot(v)).normalize();
+  const pole=side.clone().multiplyScalar(.69).addScaledVector(up,.075);pole.addScaledVector(v,-pole.dot(v)).normalize();
   const E=A.clone().addScaledVector(v,k).addScaledVector(pole,Math.sqrt(Math.max(0,l1*l1-k*k))),W=A.clone().addScaledVector(v,d);
   aimBone(upper,lower,E,w);aimBone(lower,wrist,W,w);
  }
@@ -33,17 +34,20 @@ export function createHadiStaffPose(T,{actor,mage,target,releaseAt,total}){
   // The left hand should not look like it launches the right-hand staff spell.
   const leftWeight=smooth(age/.13)*(1-smooth((age-(total-.17))/.17));
   for(const {bone,q} of left){remember(bone);bone.quaternion.slerp(q,leftWeight).normalize();}update();
-  const goal=shoulder.clone().addScaledVector(dir,len*.56).addScaledVector(side,len*.36).addScaledVector(up,-len*.18);
+  const goal=shoulder.clone().addScaledVector(dir,len*.59).addScaledVector(side,len*.36).addScaledVector(up,-len*.40);
   solveArm(point(wrist).lerp(goal,w),side,Math.max(.08,w));
-  const readyAxis=dir.clone().addScaledVector(up,.27).addScaledVector(side,.07).normalize(),aim=t.clone().sub(grip()).normalize(),shaft=readyAxis.lerp(aim,w).normalize();
-  // Make the bone itself carry the physical staff axis. A projected forearm
-  // vector establishes the roll, avoiding any independent object pivot.
-  const hx=shaft.clone().negate(),fore=point(wrist).sub(point(lower)).normalize();
-  let hy=fore.clone().addScaledVector(hx,-fore.dot(hx));if(hy.lengthSq()<.025)hy=up.clone().addScaledVector(hx,-up.dot(hx));hy.normalize();
-  const hz=hx.clone().cross(hy).normalize();worldSet(wrist,new T.Quaternion().setFromRotationMatrix(basis.makeBasis(hx,hy,hz)),1);
+  const readyAxis=dir.clone().addScaledVector(up,.27).addScaledVector(side,.07).normalize();
+  let fitted=null;
+  // The hand's grip center moves slightly when the forearm adjusts, so
+  // iterate the exact target socket rather than use a pre-correction origin.
+  for(let i=0;i<3;i++){
+   const aim=t.clone().sub(grip()).normalize(),shaft=readyAxis.clone().lerp(aim,w).normalize();
+   fitted=fitStaffWrist(T,{lower,wrist,shaft,worldSet:(b,q)=>worldSet(b,q,1),prefer:up.clone().negate(),maxBend:16*Math.PI/180});
+  }
+  const fore=fitted.forearm,hy=fitted.hand;
   // Articulated hand geometry owns the real finger grip.
   update();
-  diag={age,releaseAt,grip:grip().toArray(),axis:axis().toArray(),target:t.toArray(),aimDot:axis().dot(t.clone().sub(grip()).normalize()),forearm:fore.toArray(),wristBend:Math.acos(Math.max(-1,Math.min(1,hy.dot(fore)))),rightShoulder:shoulder.toArray(),leftWeight,fingerCount:actor.hands?.rig.r.fingers.length??0};
+  diag={age,releaseAt,grip:grip().toArray(),axis:axis().toArray(),target:t.toArray(),aimDot:axis().dot(t.clone().sub(grip()).normalize()),forearm:fore.toArray(),wristBend:fitted.angle,rightShoulder:shoulder.toArray(),leftWeight,fingerCount:actor.hands?.rig.r.fingers.length??0};
   return true;
  }
  return {restore,apply,setAge:t=>{age=t;},grip,axis,inspect:()=>diag};

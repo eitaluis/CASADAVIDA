@@ -1,7 +1,9 @@
 // A fitted palm and five independently skinned fingers for the Tripo mage.
 // Legacy mesh digits had zero finger weights; removing only their rigid
 // distal triangles preserves the approved torso, skin atlas, cuff and rig.
-export const GRIP_PALM=Object.freeze([0,.072,.041]);
+export const GRIP_PALM=Object.freeze([0,.072,-.041]);
+export const WAX_FIST=Object.freeze([0,.078,-.045]);
+export const WAX_RADIUS=.032;
 const HAND_GEOMETRIES=new Map();let skinMaterial=null;
 const DIGITS=[
  {name:'index',x:-.026,y:.062,z:.002,l:[.034,.029,.026],r:.0094},
@@ -89,7 +91,7 @@ export function createArticulatedHands(T,actor){
    // Neutral finger joint chain. All new skin vertices now have true bone
    // weights; the model is no longer one rigid sculpted hand.
    const x=d.x*sign,bs=[],ids=[],rest=[];
-   for(let k=0;k<3;k++){const b=new T.Bone();b.name='Fitted_'+d.name+'_'+k+'_'+side;b.position.set(k===0?x:0,k===0?d.y:d.l[k-1],k===0?d.z:0);(k===0?root:bs[k-1]).add(b);ids.push(bones.length);bones.push(b);bs.push(b);rest.push(b.quaternion.clone());}
+   for(let k=0;k<3;k++){const b=new T.Bone();b.name='Fitted_'+d.name+'_'+k+'_'+side;b.position.set(k===0?x:0,k===0?d.y:d.l[k-1],k===0?-d.z:0);(k===0?root:bs[k-1]).add(b);ids.push(bones.length);bones.push(b);bs.push(b);rest.push(b.quaternion.clone());}
    const len=d.l.reduce((s,v)=>s+v,0),ends=[0,d.l[0],d.l[0]+d.l[1],len];
    const radii=d.name==='thumb'?[1.03,1,.86,.72]:[1.04,1,.84,.72];
    let old=[];
@@ -109,6 +111,12 @@ export function createArticulatedHands(T,actor){
    }
    fingers.push({...d,x,bs,ids});
   }
+  // Chirality: in the original rig the radial/thumb side of the right
+  // wrist is -X (left is +X). The palmar surface must therefore be -Z.
+  // Reflect the fitted mesh and its bind joints, retaining face winding.
+  // No negative runtime scale, and no swapping left/right labels.
+  for(let i=2;i<positions.length;i+=3){positions[i]*=-1;normals[i]*=-1;}
+  for(let i=0;i<indices.length;i+=3){const n=indices[i+1];indices[i+1]=indices[i+2];indices[i+2]=n;}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('normal',new T.Float32BufferAttribute(normals,3));geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));geo.setIndex(indices);geo.computeVertexNormals();geo.computeBoundingSphere();
   const shared=HAND_GEOMETRIES.get(side);if(!shared)HAND_GEOMETRIES.set(side,geo);else geo.dispose();
   const mesh=new T.SkinnedMesh(shared??geo,material);mesh.name='FittedHand_'+side;mesh.add(root);mesh.bind(new T.Skeleton(bones));wrist.add(mesh);mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;
@@ -127,7 +135,7 @@ export function createArticulatedHands(T,actor){
    if((hold||wax)&&f.name!=='thumb'){
     // Intersect each phalanx length with a safe circle around real handle.
     // A chord may lie inside the circle, so include skin thickness + sagitta.
-    const gy=wax?.066:GRIP_PALM[1],gz=wax?.058:GRIP_PALM[2],R=wax?Math.sqrt(Math.max(.018**2,.041**2-f.x*f.x))+f.r+.003:grip+f.r+.002;
+    const gy=wax?WAX_FIST[1]:GRIP_PALM[1],gz=wax?-WAX_FIST[2]:-GRIP_PALM[2],R=wax?Math.sqrt(Math.max(.017**2,WAX_RADIUS**2-f.x*f.x))+f.r+.002:grip+f.r+.002;
     let y=f.y,z=f.z,absolute=0;
     angles=f.l.map((l,i)=>{
      const dy=y-gy,dz=z-gz,d=Math.hypot(dy,dz),a=Math.atan2(dz,dy),rr=R-(i===2?.002:0);
@@ -141,7 +149,7 @@ export function createArticulatedHands(T,actor){
     // Three joint targets on the outside of the handle, opposite the curled
     // fingers. Compute the thumb trajectory in palm space, then convert each
     // target segment to its real local rotation.
-    const d=hold?(mode==='khopesh'?[[-.040,.045,.021],[-.049,.043,.043],[-.032,.053,.063]]:[[-.043,.041,.025],[-.051,.037,.047],[-.035,.051,.068]]):wax?[[-.047,.042,.027],[-.058,.047,.051],[-.038,.066,.075]]:[[-.042,.050,.014],[-.046,.072,.021],[-.049,.090,.022]];
+    const d=hold?(mode==='khopesh'?[[-.040,.045,.021],[-.049,.043,.043],[-.032,.053,.063]]:[[-.043,.041,.025],[-.051,.037,.047],[-.035,.051,.068]]):wax?[[-.041,.048,.025],[-.045,.060,.048],[-.024,.076,.072]]:[[-.042,.050,.014],[-.046,.072,.021],[-.049,.090,.022]];
     const p=V(f.x,f.y,f.z),parentQ=new T.Quaternion();
     for(let i=0;i<3;i++){
      const q=V(d[i][0]*r.sign,d[i][1],d[i][2]).sub(p).normalize(),worldQ=new T.Quaternion().setFromUnitVectors(Y,q);
@@ -152,7 +160,11 @@ export function createArticulatedHands(T,actor){
     f.bs[0].quaternion.premultiply(new T.Quaternion().setFromAxisAngle(Z,-r.sign*spread));
    }
   }
-  const nodes=r.fingers.flatMap(f=>f.bs);r.target=nodes.map(b=>b.quaternion.clone());
+  const nodes=r.fingers.flatMap(f=>f.bs);
+  // Convert the solved design-space flexion through the same reflection as
+  // the actual skin/bind geometry: S*R*S for S=diag(1,1,-1).
+  // Thumb now opposes the four fingers on the anatomically correct side.
+  r.target=nodes.map(b=>new T.Quaternion(-b.quaternion.x,-b.quaternion.y,b.quaternion.z,b.quaternion.w).normalize());
   nodes.forEach((b,i)=>b.quaternion.copy(previous[i]));
   }
   const blend=dt===Infinity?1:1-Math.exp(-24*Math.max(0,dt));
@@ -160,9 +172,9 @@ export function createArticulatedHands(T,actor){
   r.mesh.updateMatrixWorld(true);
  }
  function set(right='relaxed',left='relaxed',dt=0){if(rig.r)pose(rig.r,right,1,dt);if(rig.l)pose(rig.l,left,1,dt);}
- function gripPosition(mode){return mode==='wax_lump'?V(0,.066,.058):V(...GRIP_PALM);}
+ function gripPosition(mode){return mode==='wax_lump'?V(...WAX_FIST):V(...GRIP_PALM);}
  function audit(prop,mode){
-  const r=rig.r;if(!r||!prop)return null;const c=prop.getWorldPosition(V()),axis=V(0,1,0).applyQuaternion(prop.getWorldQuaternion(new T.Quaternion())).normalize(),radius=mode==='staff'?.0236:mode==='khopesh'?.016:.041;
+  const r=rig.r;if(!r||!prop)return null;const c=prop.getWorldPosition(V()),axis=V(0,1,0).applyQuaternion(prop.getWorldQuaternion(new T.Quaternion())).normalize(),radius=mode==='staff'?.0236:mode==='khopesh'?.016:WAX_RADIUS;
   let min=Infinity,max=0,near=0,inside=0,total=0;
   const p=V(),q=V();r.mesh.updateWorldMatrix(true,true);r.mesh.skeleton.update();
   for(const f of r.fingers)for(let i=0;i<r.mesh.geometry.attributes.position.count;i++){

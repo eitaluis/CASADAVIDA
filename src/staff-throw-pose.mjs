@@ -14,7 +14,7 @@ export function staffThrowShaftDirection(T,forward,age,releaseAt,zone='first-nom
 export function createStaffThrowPose(T,{actor,mage,gripAxisLocal,forward,releaseAt,zone='first-nome'}){
  const saved=new Map(),up=new T.Vector3(0,1,0),dir=forward.clone().setY(0).normalize();
  const b=name=>mage.socket(actor,name),pelvis=b('pelvis'),spine=b('spine_01'),neck=b('neck_01'),L=b('clavicle_l')??b('upperarm_l'),R=b('clavicle_r')??b('upperarm_r'),upper=b('upperarm_r'),lower=b('lowerarm_r'),wrist=b('hand_r');
- const side=new T.Vector3().crossVectors(up,dir).normalize(),localGrip=gripAxisLocal?.clone()??new T.Vector3(1,0,0),palmOffset=new T.Vector3(0,.072,.041);
+ const side=new T.Vector3().crossVectors(up,dir).normalize(),localGrip=gripAxisLocal?.clone()??new T.Vector3(1,0,0),palmOffset=new T.Vector3(0,.072,-.041);
  const q=new T.Quaternion(),world=new T.Quaternion(),parentQ=new T.Quaternion();
  const point=n=>n.getWorldPosition(new T.Vector3());
  const update=()=>actor.group.updateWorldMatrix(true,true);
