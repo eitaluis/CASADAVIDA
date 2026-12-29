@@ -1,13 +1,14 @@
+import {createDrainPeripheralWind} from '../src/drain-peripheral-wind.mjs?v=cdv-unified-20261229-48';
 import {createDuatFilm} from '../src/duat-film.mjs';
-import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261229-47';
-import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261229-47';
+import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261229-48';
+import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261229-48';
 
 import * as T from 'three';
-import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261229-47';
-import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261229-47';
-import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261229-47';
-import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261229-47';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261229-47';
+import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261229-48';
+import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261229-48';
+import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261229-48';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261229-48';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261229-48';
 export async function bootArena({match,loading}){
 const visualMatch=match;
 loading.begin('renderer');const scene=new T.Scene();scene.background=new T.Color(0x9ec7d4);scene.fog=new T.Fog(0xddd5bd,45,115);
@@ -31,13 +32,14 @@ let mage;try{const ids=['player','rival1',...(visualMatch.mode==='2v2'?['ally','
 const camera=new T.PerspectiveCamera(innerWidth<innerHeight?72:53,innerWidth/innerHeight,.12,150);
 const lightV=new T.Vector3(),lightTargetV=new T.Vector3();let hudStudy=null,runtime=null,shadowFrame=0;
 const movement=createMovementPreview(T,{mage,camera,playBounds:FIRST_NOME.playBounds,colliders,onJump:()=>hudStudy?.refresh(),getMovementForward:out=>out.copy(followTarget).sub(followPosition)});
-let fxAge=1,fxStrength=0,fxZoom=0,stormShake=0,stormClock=0,stormDark=0,quakeShake=0,solarDark=0,solarWide=0,solarFlash=0,solarFallShake=0,solarLastFrame=null;const flash=document.createElement('div');flash.style.cssText='position:fixed;inset:0;pointer-events:none;background:#fff;opacity:0;z-index:3';document.body.append(flash);
+let fxAge=1,fxStrength=0,fxZoom=0,stormShake=0,stormClock=0,stormDark=0,quakeShake=0,solarDark=0,drainDark=0,drainFrameLift=0,drainShake=0,solarWide=0,solarFlash=0,solarFallShake=0,solarLastFrame=null;const flash=document.createElement('div');flash.style.cssText='position:fixed;inset:0;pointer-events:none;background:#fff;opacity:0;z-index:3';document.body.append(flash);
  const onCamera=e=>{if(e.type==='portal-cross')return;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;if(e.type==='solar-impact'){fxAge=0;fxStrength=.94;fxZoom=1.35;solarFlash=.74;flash.style.opacity=String(.74);return;}if(e.type==='storm-ground'){fxAge=0;fxStrength=Math.max(fxStrength*.55,.055+.115*(e.amount??0));fxZoom=0;flash.style.opacity=String(Math.max(Number(flash.style.opacity)||0,.045*(e.amount??0)));return;}const receiver=e.role==='recipient',impact=e.type==='hit',blocked=e.type==='blocked',amount=Math.max(0,e.amount??0);const strength=receiver?(impact?Math.min(.22,.105+amount*.004):blocked?.08:.055):impact?Math.min(.14,.05+amount*.003):e.type==='cast'?.065:.04;const zoom=receiver&&impact?Math.min(2.1,1.0+amount*.05):impact?1.1:.60;const glow=impact&&e.spell==='alyssa-earth'?(receiver?.26:.16):receiver?(impact?.13:blocked?.05:.025):impact?.055:e.type==='cast'?.024:.018;
   // Coalesce simultaneous 2x2 impacts; a lesser event cannot erase stronger
   // local feedback, and reduced-motion users receive no shake/flash.
   if(fxAge<.10&&strength<fxStrength*.75)return;fxAge=0;fxStrength=Math.max(strength,fxStrength*.30);fxZoom=zoom;flash.style.opacity=String(Math.max(Number(flash.style.opacity)||0,glow));};
  let duatRecovery=null;const normalNear=camera.near,duatFilm=createDuatFilm(T,render);let duatFilmStrength=0,duatFilmAge=0;
- let airFrame=0;const followPosition=new T.Vector3(),followTarget=new T.Vector3(),targetPosition=new T.Vector3(),targetLook=new T.Vector3(),stormLook=new T.Vector3(),gale=new T.Vector3(),stormSky=new T.Color(0x657c91);
+ const drainPeripheral=createDrainPeripheralWind(T,render,{mobile:matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0,reduced:()=>matchMedia('(prefers-reduced-motion: reduce)').matches});
+ let airFrame=0;const followPosition=new T.Vector3(),followTarget=new T.Vector3(),targetPosition=new T.Vector3(),targetLook=new T.Vector3(),stormLook=new T.Vector3(),gale=new T.Vector3(),stormSky=new T.Color(0x657c91),solarSky=new T.Color(0x332b28),drainSky=new T.Color(0x241c3b),drainFog=new T.Color(0x3e3052);
  const cameraOrbit=createDuelCameraOrbit(T,{camera,canvas:render.domElement,getPose:()=>({player:mage.player.group.position,position:followPosition,look:followTarget,airFrame}),getReady:()=>runtime?.cameraReady?.()===true,setLocked:v=>runtime?.setCameraLocked(v),selectAt:(x,y)=>{const box=render.domElement.getBoundingClientRect(),u=(x-box.left)/box.width*2-1,v=1-(y-box.top)/box.height*2,dir=camera.getWorldDirection(new T.Vector3());const picks=(runtime?.targetCandidates?.()??[]).flatMap(t=>{if(t.chest.clone().sub(camera.position).dot(dir)<=0)return [];const p=t.chest.clone().project(camera),d=Math.hypot((p.x-u)*box.width*.5,(p.y-v)*box.height*.5);return d<Math.min(65,Math.max(30,box.height*.10))?[{id:t.id,d}]:[];}).sort((a,b)=>a.d-b.d);if(picks.length)runtime.command('target',picks[0].id);}});
 
 function renderFrame({skipActorUpdate=false}={}){
@@ -46,7 +48,7 @@ function renderFrame({skipActorUpdate=false}={}){
  if(!skipActorUpdate){mage.updateActors(0,camera);runtime?.syncMovingGear?.();}
  const vis=()=>mage.actors.map(a=>({a,visible:a.group.visible}));let actorVis=null;
  runtime?.renderDuatPortal?.(camera,{renderView:cam=>wardPass.renderPortal(scene,cam),prepareView:portalCamera=>{actorVis=vis();for(const {a} of actorVis)a.group.visible=a!==mage.player;arena.visibility?.update(portalCamera,{lightDirection:dir});},restoreView:main=>{for(const {a,visible} of actorVis??[])a.group.visible=visible;arena.visibility?.update(main,{lightDirection:dir});}});
- mage.syncHoverWorld?.();if(!skipActorUpdate||shadowFrame++%3===0)render.shadowMap.needsUpdate=true;wardPass.render(scene,camera);duatFilm.render(duatFilmStrength,duatFilmAge);
+ mage.syncHoverWorld?.();if(!skipActorUpdate||shadowFrame++%3===0)render.shadowMap.needsUpdate=true;wardPass.render(scene,camera);duatFilm.render(duatFilmStrength,duatFilmAge);drainPeripheral.render();
 }
 function frame({dt=0,snap=true,advanceActors=true}={}){
  const isDuo=visualMatch.mode==='2v2',portrait=innerWidth<innerHeight;
@@ -68,6 +70,14 @@ function frame({dt=0,snap=true,advanceActors=true}={}){
  // Frame the actual sun and its caster after either lock/free orbit and Air
  // camera adjustments. Retain the last wide rig on release, easing back to
  // the ordinary shoulder camera rather than dropping the override abruptly.
+ const dFrame=snapData?.drainFrame;
+ drainFrameLift+=((dFrame?.lift??0)-drainFrameLift)*(1-Math.exp(-8*Math.max(0,dt)));
+ // Preserve the shoulder camera and free orbit. Rising and a modest retreat
+ // keep both the elevated mage and the grounded rival in frame. Solar is
+ // applied below and retains precedence over this temporary framing.
+ const drainBack=gale.copy(targetPosition).sub(targetLook).setY(0).normalize();
+ targetPosition.addScaledVector(drainBack,drainFrameLift*.31);
+ targetPosition.y+=drainFrameLift*.42;targetLook.y+=drainFrameLift*.52;
  const solar=snapData?.solarFrame;
  if(solar)solarLastFrame={point:solar.point.clone(),caster:solar.caster.clone()};
  const solarK=1-Math.exp(-(solar?6.5:7.4)*Math.max(0,dt));
@@ -90,10 +100,22 @@ function frame({dt=0,snap=true,advanceActors=true}={}){
  }else if(!solar)solarLastFrame=null;
 
  if(snap&&!freeCamera){followPosition.copy(targetPosition);followTarget.copy(targetLook);}else{const k=1-Math.exp(-(freeCamera?10:6)*dt);smoothDuelOrbit(followPosition,targetPosition,mage.player.group.position,k);smoothDuelOrbit(followTarget,targetLook,mage.player.group.position,k);}
- camera.position.copy(followPosition);stormLook.copy(followTarget);if(dt>0){const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,w=snapData?.stormCamera??0;stormClock+=dt;stormShake+=( (reduced?0:w)-stormShake)*(1-Math.exp(-5*dt));stormDark+=(w-stormDark)*(1-Math.exp(-1.9*dt));solarDark+=((snapData?.solarExposure??0)-solarDark)*(1-Math.exp(-3.8*dt));const solarPulse=snapData?.solarImpactPulse??0;sky.intensity=(2.4-stormDark*.85)*(1-solarDark*.72)+solarPulse*.78;light.intensity=(2.9-stormDark*1.48)*(1-solarDark*.78)+solarPulse*1.55;scene.background.setHex(0x9ec7d4).lerp(stormSky,stormDark*.68).lerp(new T.Color(0x332b28),solarDark*.72);gale.set(Math.sin(stormClock*29)*.025*stormShake,Math.sin(stormClock*37+1)*.018*stormShake,Math.sin(stormClock*21)*.014*stormShake);camera.position.add(gale);stormLook.add(gale);quakeShake+=((reduced?0:snapData?.quakeCamera??0)-quakeShake)*(1-Math.exp(-9*dt));gale.set(Math.sin(stormClock*28)*.045*quakeShake,Math.sin(stormClock*39+1)*.063*quakeShake,Math.sin(stormClock*19)*.023*quakeShake);camera.position.add(gale);stormLook.add(gale);solarFallShake+=((reduced?0:snapData?.solarFallShake??0)-solarFallShake)*(1-Math.exp(-18*dt));gale.set((Math.sin(stormClock*49)+.35*Math.sin(stormClock*71))*.82*solarFallShake,Math.sin(stormClock*41+.3)*.51*solarFallShake,Math.cos(stormClock*39)*.24*solarFallShake);camera.position.add(gale);stormLook.addScaledVector(gale,.25);fxAge+=dt;const a=Math.max(0,1-fxAge/.30);camera.position.x+=Math.sin(fxAge*61)*fxStrength*a;camera.position.y+=Math.cos(fxAge*47)*fxStrength*.35*a;camera.fov=(innerWidth<innerHeight?72:53)-fxZoom*a;camera.updateProjectionMatrix();if(solarFlash>0){solarFlash=Math.max(0,solarFlash-dt*6.0);flash.style.opacity=String(solarFlash);}else flash.style.opacity=String(Math.max(0,Number(flash.style.opacity)-dt*.8));}const approach=runtime?.duatCameraApproach?.();duatFilmStrength=0;duatFilmAge+=dt;if(approach&&approach.weight>0){duatFilmStrength=approach.weight>.94?.40*T.MathUtils.smoothstep(approach.weight,.94,1):0;camera.position.lerp(approach.position,approach.weight);stormLook.lerp(approach.look,approach.weight);camera.near=.012;camera.updateProjectionMatrix();}
+ camera.position.copy(followPosition);stormLook.copy(followTarget);if(dt>0){const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,w=snapData?.stormCamera??0;stormClock+=dt;stormShake+=( (reduced?0:w)-stormShake)*(1-Math.exp(-5*dt));stormDark+=(w-stormDark)*(1-Math.exp(-1.9*dt));solarDark+=((snapData?.solarExposure??0)-solarDark)*(1-Math.exp(-3.8*dt));const solarPulse=snapData?.solarImpactPulse??0;
+ // Solar retains priority over scene grading; do not compound unrelated exposure effects.
+ drainDark+=((snapData?.drainExposure??0)-drainDark)*(1-Math.exp(-(reduced?12:5.6)*dt));
+ const drain=drainDark*(1-T.MathUtils.smoothstep(Math.max(solarDark,solarPulse),.02,.45));
+ sky.intensity=(2.4-stormDark*.85)*(1-solarDark*.72)*(1-drain*.87)+solarPulse*.78;
+ light.intensity=(2.9-stormDark*1.48)*(1-solarDark*.78)*(1-drain*.92)+solarPulse*1.55;
+ sky.color.setHex(0xfff6de).lerp(drainSky,drain*.38);sky.groundColor.setHex(0x9b907c).lerp(drainFog,drain*.5);
+ scene.background.setHex(0x9ec7d4).lerp(stormSky,stormDark*.68).lerp(solarSky,solarDark*.72).lerp(drainSky,drain*.94);
+ scene.fog.color.setHex(0xddd5bd).lerp(drainFog,drain*.85);
+ drainShake+=((reduced?0:drain)-drainShake)*(1-Math.exp(-8*dt));
+ if(drainShake>.0001){gale.set((Math.sin(stormClock*15.2)+.28*Math.sin(stormClock*23.1))*.036*drainShake,Math.sin(stormClock*13.3+.4)*.025*drainShake,Math.cos(stormClock*11.2)*.018*drainShake);camera.position.add(gale);stormLook.addScaledVector(gale,.28);}
+ gale.set(Math.sin(stormClock*29)*.025*stormShake,Math.sin(stormClock*37+1)*.018*stormShake,Math.sin(stormClock*21)*.014*stormShake);camera.position.add(gale);stormLook.add(gale);quakeShake+=((reduced?0:snapData?.quakeCamera??0)-quakeShake)*(1-Math.exp(-9*dt));gale.set(Math.sin(stormClock*28)*.045*quakeShake,Math.sin(stormClock*39+1)*.063*quakeShake,Math.sin(stormClock*19)*.023*quakeShake);camera.position.add(gale);stormLook.add(gale);solarFallShake+=((reduced?0:snapData?.solarFallShake??0)-solarFallShake)*(1-Math.exp(-18*dt));gale.set((Math.sin(stormClock*49)+.35*Math.sin(stormClock*71))*.82*solarFallShake,Math.sin(stormClock*41+.3)*.51*solarFallShake,Math.cos(stormClock*39)*.24*solarFallShake);camera.position.add(gale);stormLook.addScaledVector(gale,.25);fxAge+=dt;const a=Math.max(0,1-fxAge/.30);camera.position.x+=Math.sin(fxAge*61)*fxStrength*a;camera.position.y+=Math.cos(fxAge*47)*fxStrength*.35*a;camera.fov=(innerWidth<innerHeight?72:53)-fxZoom*a;camera.updateProjectionMatrix();if(solarFlash>0){solarFlash=Math.max(0,solarFlash-dt*6.0);flash.style.opacity=String(solarFlash);}else flash.style.opacity=String(Math.max(0,Number(flash.style.opacity)-dt*.8));}const approach=runtime?.duatCameraApproach?.();duatFilmStrength=0;duatFilmAge+=dt;if(approach&&approach.weight>0){duatFilmStrength=approach.weight>.94?.40*T.MathUtils.smoothstep(approach.weight,.94,1):0;camera.position.lerp(approach.position,approach.weight);stormLook.lerp(approach.look,approach.weight);camera.near=.012;camera.updateProjectionMatrix();}
  else if(duatRecovery){duatRecovery.age+=dt;duatFilmStrength=Math.max(0,1-duatRecovery.age/.27)*.86;const t=Math.min(1,duatRecovery.age/.70),k=t*t*(3-2*t);camera.position.lerpVectors(duatRecovery.position,camera.position,k);stormLook.lerpVectors(duatRecovery.look,stormLook,k);camera.near=.012+(normalNear-.012)*k;camera.updateProjectionMatrix();if(t>=1)duatRecovery=null;}
  else if(camera.near!==normalNear){camera.near=normalNear;camera.updateProjectionMatrix();}
  camera.lookAt(stormLook);camera.updateMatrixWorld();
+ drainPeripheral.update(dt,snapData?.drainExposure??0,dFrame?.point,camera,{suppressed:duatFilmStrength>.001||solarDark>.16||solarFlash>.01});
  if(dt>0&&advanceActors)mage.updateActors(dt,camera);
  if(snapData)for(const {team,ring} of rings){const st=snapData.circles?.find(c=>c.team===team);ring.present({hits:st?.hits??0,flash:st?.flash??0});}
  renderFrame({skipActorUpdate:dt>0});

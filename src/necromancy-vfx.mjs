@@ -1,20 +1,22 @@
+import {createDrainSuction} from './drain-suction-vfx.mjs?v=cdv-unified-20261229-46';
 // Original authored Three.js visual reconstruction; no external models, textures or protected art.
 // Authoritative events only. No damage, HP, cooldown or targeting changes here.
 // Clone positions and contact timing come solely from authority's clone-pose event.
-import {createGhostKnightPool} from './shadow-ghost-knight.mjs?v=cdv-unified-20261229-47';
+import {createGhostKnightPool} from './shadow-ghost-knight.mjs?v=cdv-unified-20261229-48';
 import {createArticulatedHands,GRIP_PALM} from './mage-articulated-hands.mjs';
 export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,camera=null,necromancerCount=1,loader=new T.TextureLoader()}){
  const root=new T.Group();root.name='Necromancy effects';scene.add(root);
- const jobs=new Map(),max=Math.max(mobile?3:5,necromancerCount),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),v=()=>new T.Vector3();
+ const jobs=new Map(),settlingDrain=new Map(),max=Math.max(mobile?3:5,necromancerCount),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),v=()=>new T.Vector3();
  const actorPos=id=>mage.getActor(id)?.group?.position;
  const point=(id,fallback)=>actorPos(id)?.clone()??(fallback?.clone?.()??new T.Vector3(fallback?.x||0,fallback?.y||0,fallback?.z||0));
  const temp=new T.Object3D(),axis=new T.Vector3(0,1,0),dir=v();
  const ghostPool=createGhostKnightPool(T,{root,mobile,count:necromancerCount}),cloneVisualPool=[];
  const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
  const sparkGeo=new T.IcosahedronGeometry(.055,0),portalGeo=new T.PlaneGeometry(1,1);
- const prisonPool=[],prisonCap=mobile?2:4;
+ const prisonPool=[],prisonCap=mobile?2:4,drainPool=[];
+ const reduced=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  const sparkMat=new T.MeshBasicMaterial({color:0x9852e5,transparent:true,opacity:.95,depthWrite:false,blending:T.AdditiveBlending,vertexColors:false});
- const atlases={},urls={portal:'necromancy-abyss-pool-floor.png',smoke:'necromancy-wraith-smoke.png',...(necromancerCount>0?{step:'necromancy-shadow-step.png'}:{})};
+ const atlases={},urls={portal:'necromancy-abyss-pool-floor.png',smoke:'necromancy-wraith-smoke.png',...(necromancerCount>0?{step:'necromancy-shadow-step.png',wind:'smoke.webp'}:{})};
  let atlasReady=false,gpuWarm=false;
  const loaded=Promise.all(Object.entries(urls).map(([k,file])=>new Promise(resolve=>{
   const texture=loader.load(new URL('../assets/vfx/divine/'+file,import.meta.url).href,()=>resolve(true),undefined,()=>resolve(false));texture.colorSpace=T.SRGBColorSpace;texture.generateMipmaps=false;texture.magFilter=texture.minFilter=T.LinearFilter;atlases[k]=texture;
@@ -55,6 +57,45 @@ export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,cam
   const p=prisonPool.find(r=>!r.used)??(prisonPool.length<prisonCap?makePrison():null);if(p){p.used=true;p.group.visible=true;p.mat.opacity=0;for(const h of p.hands)h.model.visible=false;p.portal.visible=false;for(const m of p.smoke)m.visible=false;}return p;
  }
  function freePrison(p){if(!p)return;p.used=false;p.group.visible=false;}
+ // Licensed Wraith Smoke Loop is shared with the prison; only the placement,
+ // size, playback and opacity are authored here. Lights are persistent and
+ // shadowless so active channels cannot increase shader light count.
+ function makeDrainRealm(){
+  const group=new T.Group();group.name='Duat · névoa e luz violeta';root.add(group);group.visible=false;
+  const smoke=Array.from({length:2},()=>Array.from({length:mobile?3:5},()=>atlasSprite(group,'smoke')));
+  const lights=Array.from({length:2},()=>{const l=new T.PointLight(0xa94dff,0,5.5,2);l.castShadow=false;l.name='Drenagem · luz violeta dinâmica';root.add(l);return l;});
+  const suction=createDrainSuction(T,group,atlases.wind,{mobile,reduced});
+  const d={group,smoke,lights,suction,used:false,weight:0};drainPool.push(d);return d;
+ }
+ function borrowDrain(){const d=drainPool.find(r=>!r.used);if(d){d.used=true;d.group.visible=true;}return d;}
+ function freeDrain(d){if(!d)return;d.used=false;d.weight=0;d.group.visible=false;d.suction.hide();for(const row of d.smoke)for(const m of row)m.visible=false;for(const l of d.lights)l.intensity=0;}
+ function realmFrame(j,a,b,t,fade,camera){
+  const d=j.realm;if(!d)return;const weight=smooth(j.age/.46)*fade;d.weight=weight;
+  const still=reduced(),age=still?.7:t,lift=mage.getActor(j.actor)?.drainHover?.lift??0;
+  d.suction.update(a,b,t,weight,lift,camera);
+  for(let i=0;i<2;i++){
+   const center=i?b:a,l=d.lights[i];
+   l.position.copy(center).y+=.78+(i?0:lift*.62);l.intensity=weight*(i?9:12+lift*3.8);
+   for(let k=0;k<d.smoke[i].length;k++){
+    const m=d.smoke[i][k],f=k/d.smoke[i].length,theta=f*6.283+age*.24+i*1.8;
+    const radius=k===0?.36:.72+Math.sin(k*2.39)*.16;
+    const y=.62+(i?0:lift*.60)+(k%3)*.23+(still?0:.09*Math.sin(age*1.9+k));
+    m.position.copy(center).add(new T.Vector3(Math.cos(theta)*radius,y,Math.sin(theta)*radius));
+    m.scale.set(1.95+(k%2)*.43,2.1+(k%3)*.30,1);
+    if(camera)m.quaternion.copy(camera.quaternion);
+    m.material.uniforms.alpha.value=weight*(k===0?.47:.33);
+    m.material.uniforms.frame.value=Math.floor(age*22+k*13+i*9)%64;
+    m.visible=atlasReady&&weight>.01;
+   }
+  }
+ }
+ function frame(id){
+  for(const j of jobs.values())if(j.realm&&(j.actor===id||j.target===id)){const lift=mage.getActor(j.actor)?.drainHover?.lift??0;return {weight:j.realm.weight,lift,point:point(j.actor,j.origin).add(new T.Vector3(0,lift+.90,0))};}
+  // Wind/beam finish sooner than the graceful return to ground. Keep the
+  // view following the physical-looking descent, without prolonging VFX.
+  for(const [actor,d] of settlingDrain){const lift=mage.getActor(actor)?.drainHover?.lift??0;if(lift<.001){settlingDrain.delete(actor);continue;}if(actor===id||d.target===id)return {weight:0,lift,point:point(actor).add(new T.Vector3(0,lift+.90,0))};}return null;
+ }
+ function exposure(id){let e=0;for(const j of jobs.values())if(j.realm&&(j.actor===id||j.target===id))e=Math.max(e,j.realm.weight);return e;}
  function spawn(e){
   if(jobs.size>=max)return null;
   const group=new T.Group();group.name=e.id;root.add(group);
@@ -65,6 +106,7 @@ export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,cam
   }else if(e.spell==='necromancy-shadow-prison'){
    j.prison=borrowPrison();j.hands=j.prison?.hands??[];j.ankles=[];j.bound=false;
   }else if(e.spell==='necromancy-life-drain'){
+   j.realm=borrowDrain();
    j.sparks=new T.InstancedMesh(sparkGeo,sparkMat,mobile?44:84);group.add(j.sparks);j.sparks.frustumCulled=false;j.sparks.count=0;
    // two uninterrupted, tapered particle streams; surrounding violet sparks retain the direction target→hands.
    j.lines=[];
@@ -133,7 +175,7 @@ export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,cam
   for(let i=0;i<2;i++){const l=j.lines[i];l.material.opacity=.36*fade*active;const arr=l.geometry.attributes.position;for(let k=0;k<24;k++){const p=curve(k/23,i,i*1.4);arr.setXYZ(k,p.x,p.y,p.z);}arr.needsUpdate=true;}
   putParticles(j,j.sparks.instanceMatrix.count,(i,n)=>{const q=((i/n)+t*(.92+(i%3)*.06))%1,phase=i*2.399,hand=i%2,p=curve(q,hand,phase);p.x+=Math.sin(phase+t*5)*.16*Math.sin(q*Math.PI);p.z+=Math.cos(phase+t*4)*.16*Math.sin(q*Math.PI);const s=active*fade*(.45+.5*Math.sin(q*Math.PI))*(1+(i%5)*.1);return [p,s,1.9];});
  }
- function remove(j){root.remove(j.group);j.group.traverse(o=>{if(o.isLine){o.geometry.dispose();o.material.dispose();}});freePrison(j.prison);freeClones(j.cloneVisual);j.sparks?.dispose?.();jobs.delete(j.id);}
+ function remove(j){if(j.realm)settlingDrain.set(j.actor,{target:j.target});root.remove(j.group);j.group.traverse(o=>{if(o.isLine){o.geometry.dispose();o.material.dispose();}});freePrison(j.prison);freeClones(j.cloneVisual);freeDrain(j.realm);j.sparks?.dispose?.();jobs.delete(j.id);}
  function update(dt,camera=null){
   dt=Math.max(0,Math.min(.15,Number(dt)||0));
   for(const j of [...jobs.values()]){
@@ -142,21 +184,22 @@ export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,cam
    const a=point(j.actor,j.origin),b=point(j.target,j.point);
    if(j.figures&&j.released)cloneFrame(j,a,b,t,fade,camera);
    else if(j.prison)handFrame(j,b,t,fade,camera);
-   else if(j.lines)beamFrame(j,a,b,t,fade);
+   else if(j.lines){beamFrame(j,a,b,t,fade);realmFrame(j,a,b,t,fade,camera);}
   }
  }
- function clear(){for(const j of [...jobs.values()])remove(j);}
+ function clear(){for(const j of [...jobs.values()])remove(j);settlingDrain.clear();}
  async function prepareGpu(){
-  while(prisonPool.length<prisonCap)makePrison();if(!await loaded)return false;
+  while(prisonPool.length<prisonCap)makePrison();while(drainPool.length<necromancerCount)makeDrainRealm();if(!await loaded)return false;
   if(necromancerCount>0){if(!await ghostPool.prepare())return false;while(cloneVisualPool.length<necromancerCount)makeCloneVisual();}
   if(renderer&&camera){for(const tex of Object.values(atlases))renderer.initTexture?.(tex);
    const p=prisonPool[0],stage=new T.Scene();let main=root;while(main.parent)main=main.parent;
    stage.add(p.group);p.group.visible=true;p.portal.visible=true;for(const m of p.smoke)m.visible=true;for(const h of p.hands)h.model.visible=true;
+   const dv=drainPool[0];if(dv){stage.add(dv.group);dv.group.visible=true;for(const row of dv.smoke)for(const m of row)m.visible=true;dv.suction.mesh.visible=true;}
    const g=ghostPool.pool[0],cv=cloneVisualPool[0];if(g){stage.add(g.model);g.model.visible=true;for(const b of g.blur){stage.add(b.mesh);b.mesh.visible=true;}}if(cv){stage.add(cv.group);cv.group.visible=true;for(const f of cv.figures)for(const m of [f.birth,f.trail,f.glint,f.vanish])m.visible=true;}
-   try{if(renderer.compileAsync)await renderer.compileAsync(stage,camera,main.isScene?main:undefined);else renderer.compile?.(stage,camera,main.isScene?main:undefined);gpuWarm=true;}finally{root.add(p.group);freePrison(p);if(g){root.add(g.model);for(const b of g.blur)root.add(b.mesh);ghostPool.release(g);}if(cv){root.add(cv.group);freeClones(cv);}}
+   try{if(renderer.compileAsync)await renderer.compileAsync(stage,camera,main.isScene?main:undefined);else renderer.compile?.(stage,camera,main.isScene?main:undefined);gpuWarm=true;}finally{root.add(p.group);freePrison(p);if(dv){root.add(dv.group);freeDrain(dv);}if(g){root.add(g.model);for(const b of g.blur)root.add(b.mesh);ghostPool.release(g);}if(cv){root.add(cv.group);freeClones(cv);}}
   }
   return true;
  }
- function destroy(){clear();scene.remove(root);for(const p of prisonPool){p.mat.dispose();p.portal.material.dispose();for(const m of p.smoke)m.material.dispose();p.group.removeFromParent();}for(const tex of Object.values(atlases))tex.dispose();[sparkGeo,portalGeo].forEach(g=>g.dispose());sparkMat.dispose();ghostPool.destroy();for(const c of cloneVisualPool){c.group.traverse(o=>{if(o.isMesh)o.material.dispose();});c.group.removeFromParent();}}
- return {event,update,clear,destroy,prepareGpu,inspect:()=>({effects:jobs.size,atlasReady,gpuWarm,ghostReady:ghostPool.ready,ghostPool:ghostPool.pool.length,pool:prisonPool.length,data:[...jobs.values()].map(j=>({id:j.id,spell:j.spell,age:j.age,particles:j.sparks?.count||0,hands:j.hands?.length||0,ankles:j.ankles??[],bound:j.bound??false,portal:j.prison?.portal.visible??false,smoke:j.prison?.smoke.filter(m=>m.visible).length??0,clones:j.figures?.length||0,cloneAudit:j.cloneAudit??[]}))})};
+ function destroy(){clear();scene.remove(root);for(const p of prisonPool){p.mat.dispose();p.portal.material.dispose();for(const m of p.smoke)m.material.dispose();p.group.removeFromParent();}for(const d of drainPool){d.suction.dispose();for(const row of d.smoke)for(const m of row)m.material.dispose();for(const l of d.lights)l.removeFromParent();d.group.removeFromParent();}for(const tex of Object.values(atlases))tex.dispose();[sparkGeo,portalGeo].forEach(g=>g.dispose());sparkMat.dispose();ghostPool.destroy();for(const c of cloneVisualPool){c.group.traverse(o=>{if(o.isMesh)o.material.dispose();});c.group.removeFromParent();}}
+ return {event,update,clear,destroy,prepareGpu,exposure,frame,inspect:()=>({effects:jobs.size,atlasReady,gpuWarm,ghostReady:ghostPool.ready,ghostPool:ghostPool.pool.length,pool:prisonPool.length,data:[...jobs.values()].map(j=>({id:j.id,spell:j.spell,age:j.age,particles:j.sparks?.count||0,realm:j.realm?{weight:j.realm.weight,lights:j.realm.lights.map(l=>({intensity:l.intensity,position:l.position.toArray()})),mist:j.realm.smoke.map(row=>row.filter(m=>m.visible).length),suction:j.realm.suction.inspect()}:null,hands:j.hands?.length||0,ankles:j.ankles??[],bound:j.bound??false,portal:j.prison?.portal.visible??false,smoke:j.prison?.smoke.filter(m=>m.visible).length??0,clones:j.figures?.length||0,cloneAudit:j.cloneAudit??[]}))})};
 }

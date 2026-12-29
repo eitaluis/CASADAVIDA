@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import * as T from '../vendor/three.module.js';
+import {createDrainPeripheralWind} from '../src/drain-peripheral-wind.mjs';
+const cam=new T.PerspectiveCamera(53,844/390,.12,150);cam.position.set(0,2,5);cam.lookAt(0,1.6,0);cam.updateMatrixWorld();
+let draws=0,reduced=false;
+const renderer={autoClear:true,render(scene){draws++;assert.equal(this.autoClear,false);assert.equal(scene.children.length,1);}};
+const fx=createDrainPeripheralWind(T,renderer,{mobile:true,reduced:()=>reduced});
+const target=new T.Vector3(.8,2,0);
+for(let i=0;i<60;i++)fx.update(1/60,1,target,cam);
+fx.render();assert.equal(draws,1);assert.equal(fx.inspect().streaks,8);
+const expected=target.clone().project(cam);assert.ok(Math.abs(fx.inspect().target[0]-expected.x)<1e-6);
+assert.equal(renderer.autoClear,true);
+fx.update(.1,1,target,cam,{suppressed:true});fx.render();assert.equal(draws,1);
+reduced=true;fx.update(.2,1,target,cam);fx.render();assert.equal(draws,1);assert.equal(fx.inspect().active,false);
+reduced=false;fx.update(.3,1,target,cam);fx.render();assert.equal(draws,2);
+for(let i=0;i<50;i++)fx.update(.03,0,null,cam);
+fx.render();assert.equal(draws,2);assert.equal(fx.inspect().active,false);
+fx.dispose();console.log('Peripheral wind: one pooled draw; live caster projection; solar/reduced-motion suppression; smooth cleanup.');

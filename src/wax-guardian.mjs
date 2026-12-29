@@ -2,7 +2,7 @@ import {createSummonHitVisual} from './summon-hit-visual.mjs?v=approved-20261227
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {makeWaxSaGlyph} from './wax-sa-glyph.mjs?v=approved-20261227-01';
-import {createGuardianCombat,GUARDIAN_CLIMB_RATE} from './wax-guardian-combat.mjs?v=cdv-unified-20261229-47';
+import {createGuardianCombat,GUARDIAN_CLIMB_RATE} from './wax-guardian-combat.mjs?v=cdv-unified-20261229-48';
 const animatedAsset=new URL('../assets/guardians/wax-guardian-animated.glb',import.meta.url).href;
 const restAsset=new URL('../assets/guardians/wax-guardian-rest-motion.glb',import.meta.url).href;
 const SIZE=.20,WRAP=.667,REST=2.45,TRANSFORM=.45,MAX_HEALTH=3;
