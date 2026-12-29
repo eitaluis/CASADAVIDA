@@ -10,7 +10,7 @@ export function circleRippleEnvelope(clock,phase=0){
 // The selected CC0 Simple Energy Shield rim is preserved exactly. Water
 // waves are rendered ON the dome / cylinder surface, never sampling or
 // distorting the scene. Finite-width concentric crests and their soft wake
-// expand down from the dome's crown; the circle keeps actual boundary contacts.
+// expand down from the dome's crown; the circle emits rings only from actual boundary contacts.
 export const WARD_CYLINDER_HEIGHT=22;
 export function cylinderOpacityAt(height){
  const h=Math.max(0,height),v=h/WARD_CYLINDER_HEIGHT,t=Math.max(0,Math.min(1,(v-.60)/.40));
@@ -54,10 +54,9 @@ const fs=`varying vec2 vUv;varying vec3 vNormal;varying vec3 vEye;varying vec3 v
  float rimAlpha=rim_light/3.14159265359*amount*profile;
  vec2 wave;
  if(mode>.5){
-  // Circumferential arc lengths in meters, including UV seam wrap. Two
-  // natural quiet ripples start as the circle briefly materializes.
-  wave=max(waves(cylinderDistance(vUv,vec2(.035,.048)),rippleAge,5.7),
-           waves(cylinderDistance(vUv,vec2(.54,.092)),rippleAge-.12,4.8));
+  // Periodic shimmer alone is a plain luminous curtain, not a pretend
+  // impact. Water rings are driven solely by actual boundary contacts below.
+  wave=vec2(0.);
   // White glass curtain strengthens near the floor and fades continuously
   // into the sky. No top geometry, no top highlight or hard terminating band.
   rimAlpha=(.16+.26*rim_light+.09*exp(-h*.85))*amount*profile;
