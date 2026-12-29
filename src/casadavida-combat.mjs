@@ -1,47 +1,47 @@
-import {hovering} from './air-hover.mjs?v=cdv-unified-20261229-39';
-import {createEarthBasicVfx} from './earth-basic-vfx.mjs?v=cdv-unified-20261229-39';
-import {EARTH_THROW_CLIP,EARTH_THROW_MARKS,EARTH_RISE_LEAD,EARTH_THROW_DURATION} from './mage-earth-triple-throw.mjs?v=cdv-unified-20261229-39';
-import {fitStaffWrist} from './mage-staff-wrist.mjs?v=cdv-unified-20261229-39';
-import {WAX_RADIUS} from './mage-articulated-hands.mjs?v=cdv-unified-20261229-39';
-import {createHadiStaffPose} from './mage-hadi-staff-pose.mjs?v=cdv-unified-20261229-39';
-import {createFrontalDischargePose} from './mage-frontal-discharge.mjs?v=cdv-unified-20261229-39';
-import {createPalmHieroglyphs,glyphCastAxis,PALM_GLYPH_DEPTH,hasPalmGlyph} from './palm-hieroglyph-vfx.mjs?v=cdv-unified-20261229-39';
-import {createAmaxTwoHandPose} from './mage-amax-two-hand.mjs?v=cdv-unified-20261229-39';
-import {HUMAN_RUN_STAFF,RUN_CARRY_PALM,RUN_CARRY_AXIS} from './mage-native-run.mjs?v=cdv-unified-20261229-39';
-import {LIGHTNING_RELEASE} from './mage-lightning-clip.mjs?v=cdv-unified-20261229-39';
+import {hovering} from './air-hover.mjs?v=cdv-unified-20261229-40';
+import {createEarthBasicVfx} from './earth-basic-vfx.mjs?v=cdv-unified-20261229-40';
+import {EARTH_THROW_CLIP,EARTH_THROW_MARKS,EARTH_RISE_LEAD,EARTH_THROW_DURATION} from './mage-earth-triple-throw.mjs?v=cdv-unified-20261229-40';
+import {fitStaffWrist} from './mage-staff-wrist.mjs?v=cdv-unified-20261229-40';
+import {WAX_RADIUS} from './mage-articulated-hands.mjs?v=cdv-unified-20261229-40';
+import {createHadiHandPose} from './mage-hadi-hand-pose.mjs?v=cdv-unified-20261229-40';
+import {createFrontalDischargePose} from './mage-frontal-discharge.mjs?v=cdv-unified-20261229-40';
+import {createPalmHieroglyphs,glyphCastAxis,PALM_GLYPH_DEPTH,hasPalmGlyph} from './palm-hieroglyph-vfx.mjs?v=cdv-unified-20261229-40';
+import {createAmaxTwoHandPose} from './mage-amax-two-hand.mjs?v=cdv-unified-20261229-40';
+import {HUMAN_RUN_STAFF,RUN_CARRY_PALM,RUN_CARRY_AXIS} from './mage-native-run.mjs?v=cdv-unified-20261229-40';
+import {LIGHTNING_RELEASE} from './mage-lightning-clip.mjs?v=cdv-unified-20261229-40';
 
 
 import {createImpactRecoil} from './ward-recoil.mjs';
 import {retimeActionSeconds} from './mage-action-timing.mjs';
 import {circleProtectionSurface} from './circle-protection-surface.mjs';
-import {DUEL_RING_RADIUS,DUEL_RING_PROTECTION_RADIUS,duelTeamCircles} from './first-nome-arena.mjs?v=cdv-unified-20261229-39';
-import {createArenaShabtis,SHABTI_RULES,canAwakenShabti} from './arena-shabtis.mjs?v=cdv-unified-20261229-39';
-import {createNecromancyAuthority,NECROMANCY} from './necromancy-authority.mjs?v=cdv-unified-20261229-39';
-import {createNecromancyVfx} from './necromancy-vfx.mjs?v=cdv-unified-20261229-39';
+import {DUEL_RING_RADIUS,DUEL_RING_PROTECTION_RADIUS,duelTeamCircles} from './first-nome-arena.mjs?v=cdv-unified-20261229-40';
+import {createArenaShabtis,SHABTI_RULES,canAwakenShabti} from './arena-shabtis.mjs?v=cdv-unified-20261229-40';
+import {createNecromancyAuthority,NECROMANCY} from './necromancy-authority.mjs?v=cdv-unified-20261229-40';
+import {createNecromancyVfx} from './necromancy-vfx.mjs?v=cdv-unified-20261229-40';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import {profileFromCustomSave} from './custom-player-save.mjs';
 import {ALL_CDV_SPELLS,CORE_SPELLS,CDV_PENDING,classLegal,allowedGear,castCatalog} from './casadavida-combat-registry.mjs';
-import {createElementalSpecials} from './elemental-specials.mjs?v=cdv-unified-20261229-39';
+import {createElementalSpecials} from './elemental-specials.mjs?v=cdv-unified-20261229-40';
 import {createFireSpecials} from './fire-specials.mjs';
-import {createElementalSpecialVfx} from './elemental-special-vfx.mjs?v=cdv-unified-20261229-39';
+import {createElementalSpecialVfx} from './elemental-special-vfx.mjs?v=cdv-unified-20261229-40';
 import {createWaterSpecialVfx,isWaterSpell} from './water-special-vfx.mjs';
-import {createFireSpecialVfx} from './fire-special-vfx.mjs?v=cdv-unified-20261229-39';
-import {createUnityAmaxVfx} from './amax-unity-vfx.mjs?v=cdv-unified-20261229-39';
-import {createHawiPulseVfx} from './hawi-pulse-vfx.mjs?v=cdv-unified-20261229-39';
-import {createHaDiBurst} from './hadi-burst-vfx.mjs?v=cdv-unified-20261229-39';
-import {createImpactKnockback,stepImpactKnockback} from './impact-knockback.mjs?v=cdv-unified-20261229-39';
-import {makeHaDiMark,haDiTargetInMark,HA_DI} from './hadi-impact.mjs?v=cdv-unified-20261229-39';
-import {frontWardSurface} from './ward-front-hex.mjs';
-import {createLocalizedContactWard} from './ward-contact-impact.mjs?v=cdv-unified-20261229-39';
-import {createSpellImpactResidue} from './spell-impact-residue.mjs?v=cdv-unified-20261229-39';
-import {createStaffLeopard} from './staff-leopard.js?v=cdv-unified-20261229-39';
-import {createStaffThrowPose} from './staff-throw-pose.mjs?v=cdv-unified-20261229-39';
+import {createFireSpecialVfx} from './fire-special-vfx.mjs?v=cdv-unified-20261229-40';
+import {createUnityAmaxVfx} from './amax-unity-vfx.mjs?v=cdv-unified-20261229-40';
+import {createHawiPulseVfx} from './hawi-pulse-vfx.mjs?v=cdv-unified-20261229-40';
+import {createHaDiBurst} from './hadi-burst-vfx.mjs?v=cdv-unified-20261229-40';
+import {createImpactKnockback,stepImpactKnockback} from './impact-knockback.mjs?v=cdv-unified-20261229-40';
+import {makeHaDiMark,haDiTargetInMark,HA_DI} from './hadi-impact.mjs?v=cdv-unified-20261229-40';
+import {wardIncomingSurface} from './ward-any-direction.mjs?v=cdv-unified-20261229-40';
+import {createLocalizedContactWard} from './ward-contact-impact.mjs?v=cdv-unified-20261229-40';
+import {createSpellImpactResidue} from './spell-impact-residue.mjs?v=cdv-unified-20261229-40';
+import {createStaffLeopard} from './staff-leopard.js?v=cdv-unified-20261229-40';
+import {createStaffThrowPose} from './staff-throw-pose.mjs?v=cdv-unified-20261229-40';
 import {createStaffShaftAim} from './staff-shaft-axis.mjs';
 import {createStaffGiantKite} from './staff-giant-kite.js';
-import {createWaxGuardian} from './wax-guardian.mjs?v=cdv-unified-20261229-39';
+import {createWaxGuardian} from './wax-guardian.mjs?v=cdv-unified-20261229-40';
 import {createWaltSkeletons} from './walt-skeletons.mjs';
-import {createHorusHandGlow} from './horus-fist-skin-glow.mjs?v=cdv-unified-20261229-39';
+import {createHorusHandGlow} from './horus-fist-skin-glow.mjs?v=cdv-unified-20261229-40';
 import {createHorusAvatarMesh} from './horus-avatar.mjs?v=cdv-avatar-c-anatomy-1';
 
 const ZONE='first-nome',CAP=140,EXPIRE=14,WARD_HALF=53*Math.PI/180,SCALE=.65;
@@ -54,7 +54,7 @@ const DURATION=180;
 const spellStaff=s=>s?.staff===true;const heldGear=a=>a.staffAway?null:a.gear;
 const className=p=>p?.classId==='elemental'?'elemental':p?.classId==='divine-words'?'divine-words':p?.classId==='necromancy'?'necromancy':'combat';
 const EARTH_BASIC=Object.freeze({id:'earth-basic',damage:6,cost:3,range:20,speed:21});
-export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,match,playBounds,colliders=[],onResult=()=>{},onFeedback=()=>{},onCamera=()=>{},mobile=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches,necromancyFactory=createNecromancyAuthority,necromancyVfxFactory=createNecromancyVfx,necromancySpecs=Object.fromEntries(Object.entries(NECROMANCY).map(([id,s])=>[id,{...s,classId:'necromancy',kind:'necro',name:({'necromancy-life-drain':'DRENAGEM VITAL','necromancy-shadow-prison':'PRISÃO SOMBRIA','necromancy-shadow-clones':'CLONES SOMBRIOS'})[id],desc:'Especialidade necromântica',theme:'bone'}]))}={}){
+export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,match,playBounds,colliders=[],wardPass=null,onResult=()=>{},onFeedback=()=>{},onCamera=()=>{},mobile=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches,necromancyFactory=createNecromancyAuthority,necromancyVfxFactory=createNecromancyVfx,necromancySpecs=Object.fromEntries(Object.entries(NECROMANCY).map(([id,s])=>[id,{...s,classId:'necromancy',kind:'necro',name:({'necromancy-life-drain':'DRENAGEM VITAL','necromancy-shadow-prison':'PRISÃO SOMBRIA','necromancy-shadow-clones':'CLONES SOMBRIOS'})[id],desc:'Especialidade necromântica',theme:'bone'}]))}={}){
  const root=new T.Group();root.name='Casa da Vida · combate real';scene.add(root);
  const throwShaft=createStaffShaftAim(T),staffPalmOffset=new T.Vector3(0,.055,0);
  const loader=new GLTFLoader(),texLoader=new T.TextureLoader(),tex={};const texturesReady=[];
@@ -64,8 +64,8 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
  vf.earth=createEarthBasicVfx({T,root,camera,loader,texLoader,renderer,mobile});
  const floor=mage.player?.ground??mage.player?.group?.position?.y??16.875,bounds=playBounds??[-48.05,-4.05,-26,26],boundsObject={min:{x:bounds[0],z:bounds[2]},max:{x:bounds[1],z:bounds[3]}};
  let shabtis=null;
- const circleVisual=createLocalizedContactWard({THREE:T,parent:root,halfAngle:WARD_HALF,worldSpace:true,circleRadius:DUEL_RING_RADIUS,maxHits:6});
- const overheadWard=createLocalizedContactWard({THREE:T,parent:root,halfAngle:WARD_HALF,worldSpace:true,circleRadius:1.8,maxHits:4,scale:1.35});
+ const circleVisual=createLocalizedContactWard({THREE:T,parent:root,halfAngle:WARD_HALF,worldSpace:true,circleRadius:DUEL_RING_RADIUS,maxHits:6,pass:wardPass});
+ const overheadWard=createLocalizedContactWard({THREE:T,parent:root,halfAngle:WARD_HALF,worldSpace:true,circleRadius:1.8,maxHits:4,scale:1.35,spherical:true,pass:wardPass});
  const teamCircles=new Map(duelTeamCircles().map(r=>[r.team,{team:r.team,center:new T.Vector3(r.center.x,r.center.y,r.center.z),hits:4,until:EXPIRE,flashAt:-Infinity}]));
  const records=new Map(),gearTemplates={},flights=[],effects=[],catalogCaps=new Set(),recent=[];let clock=0,phase='loading',modal=false,lock=true,targetId='rival1',serial=0,outcome=null,readyPromise=null,loadout=[],started=false,dirtyResult=false;
  const actorList=mage.actors instanceof Map?[...mage.actors.values()]:Array.isArray(mage.actors)?mage.actors:Object.values(mage.actors??{});
@@ -75,7 +75,7 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
   records.set(actor.id,{id:actor.id,team:actor.team,actor,group:actor.group,profile,index:i+1,health:CAP,energy:100,regenAfter:0,circle:teamCircles.get(actor.team),avatarHP:0,avatarUntil:0,avatar:null,fistUntil:0,fistGlow:null,peaceUntil:0,sanctuary:null,repairFocus:null,gear:null,gearGroup:null,staff:null,tip:null,wax:null,companion:null,skeleton:null,cast:null,cooldowns:new Map(),wardUntil:0,wardStart:0,wardHit:0,veilUntil:0,boundUntil:0,frozenUntil:0,silenceUntil:0,stunUntil:0,knockdownUntil:0,shockSources:new Map(),quakeSources:new Map(),prison:null,nextAi:.98+i*.25,nextDodge:2+i*.22,dodgeSecondAt:null,hitSerial:0,shots:0,damageDone:0,avatarContacts:[]});
  }
  const shocked=a=>(a?.shockSources?.size??0)>0;
- const palmGlyphs=createPalmHieroglyphs({T,root,camera,loader:texLoader,renderer,ids:[...records.keys()],readPalm:(id,side)=>side==='staff-center'?amaxPalm(records.get(id)):side==='staff'?gearTip(records.get(id)):mage.worldSocket?.(records.get(id).actor,side==='left'?'hand_l':'hand_r',staffPalmOffset),readDirection:(id,spell,p)=>visibleGlyphDirection(records.get(id),spell,p)});
+ const palmGlyphs=createPalmHieroglyphs({T,root,camera,loader:texLoader,renderer,ids:[...records.keys()],readPalm:(id,side)=>side==='staff-center'?amaxPalm(records.get(id)):side==='staff'?gearTip(records.get(id)):side==='hadi-left'?(records.get(id).actor.hadiHandPose?.gesture()??mage.worldSocket(records.get(id).actor,'hand_l',new T.Vector3(.006,.122,-.003))):mage.worldSocket?.(records.get(id).actor,side==='left'?'hand_l':'hand_r',staffPalmOffset),readDirection:(id,spell,p)=>visibleGlyphDirection(records.get(id),spell,p)});
  function syncPalmGlyphs(){
   if(phase!=='active'){palmGlyphs.clearAll();return;}
   for(const a of records.values()){
@@ -97,6 +97,11 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
  const forward=a=>mage.forward?.(a.actor)??new T.Vector3(Math.sin(a.actor.group.rotation.y),0,Math.cos(a.actor.group.rotation.y));
  const hand=(a,side='hand_r')=>{const p=mage.worldSocket?.(a.actor,side);return point(p)?p:null;};
  const chest=a=>a.avatarHP>0&&point(a.avatar?.center)?a.avatar.center.clone():pos(a).clone().add(new T.Vector3(0,1.04,0));
+ function personalWardSurface(tar,origin,impact){
+  const avatar=tar.avatarHP>0?tar.avatar?.diagnostic:null;
+  return wardIncomingSurface(T,{position:pos(tar),origin,impact,avatarHeight:avatar?.height??0,avatarWidth:avatar?.width??0,fallback:forward(tar)});
+ }
+
  const clearPoint=(p,r=.28)=>p&&p.x>=bounds[0]+r&&p.x<=bounds[1]-r&&p.z>=bounds[2]+r&&p.z<=bounds[3]-r&&!colliders.some(c=>Number.isFinite(c.minX)&&p.x>c.minX-r&&p.x<c.maxX+r&&p.z>c.minZ-r&&p.z<c.maxZ+r&&p.y<c.maxY&&p.y+1.55>c.minY);
  function lineClear(a,b){if(!a||!b||![a.x,a.y,a.z,b.x,b.y,b.z].every(Number.isFinite))return false;const av=new T.Vector3(a.x,a.y,a.z),bv=new T.Vector3(b.x,b.y,b.z),delta=bv.sub(av);for(const c of colliders){
   if(![c.minX,c.maxX,c.minY,c.maxY,c.minZ,c.maxZ].every(Number.isFinite))continue;let lo=0,hi=1;for(const axis of ['x','y','z']){const d=delta[axis],p=a[axis],n=c['min'+axis.toUpperCase()],m=c['max'+axis.toUpperCase()];if(Math.abs(d)<1e-7){if(p<n||p>m){lo=2;break;}}else {const x=(n-p)/d,y=(m-p)/d;lo=Math.max(lo,Math.min(x,y));hi=Math.min(hi,Math.max(x,y));if(lo>hi)break;}}if(lo<=hi&&hi>.03&&lo<.98)return false;}return true;}
@@ -223,8 +228,15 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
    emit('blocked',{actor:from.id,target:tar.id,spell:req.spell,point:q,protection:'circle',surface:surface?.kind});
    return {damage:0,blocked:true,kind:'blocked',point:q,normal:n,localizedWard:true};
   }
-  if(tar.wardUntil>clock&&forward(tar).dot(origin.clone().sub(pos(tar)).setY(0).normalize())>=Math.cos(WARD_HALF)){
-   tar.wardHit=clock;tar.actor.impactRecoil?.trigger({kind:'block',direction:origin.clone().sub(pos(tar))});const impactHeight=clamp(p.y-pos(tar).y-1.12,-.60,.60);const surf=frontWardSurface(pos(tar),tar.actor.group.rotation.y,origin,WARD_HALF,1,impactHeight);const q=surf?new T.Vector3(surf.point.x,surf.point.y,surf.point.z):p;tar.wardAngle=surf?.angle;tar.wardVisual?.step({yaw:tar.actor.group.rotation.y,position:pos(tar),clock});tar.wardVisual?.impact(surf?.angle??0,impactHeight,clock);emit('blocked',{actor:from.id,target:tar.id,spell:req.spell,point:q,protection:'ward'});return {damage:0,blocked:true,kind:'blocked',point:q,normal:forward(tar),localizedWard:true};
+  if(tar.wardUntil>clock){
+   tar.wardHit=clock;
+   const surf=personalWardSurface(tar,origin,p),q=surf?.point??p,n=surf?.normal??origin.clone().sub(chest(tar)).normalize();
+   // A single transparent patch at the actual incoming side. No dependence on
+   // current actor yaw, no always-visible bubble; keep the approved hit window.
+   tar.actor.impactRecoil?.trigger({kind:'block',direction:n});
+   tar.wardVisual?.impactWorld({point:q,normal:n,clock,scale:surf?.scale??1,follow:()=>pos(tar)});
+   emit('blocked',{actor:from.id,target:tar.id,spell:req.spell,point:q,protection:'ward',surface:'localized'});
+   return {damage:0,blocked:true,kind:'blocked',point:q,normal:n,localizedWard:true};
   }
   const sourceDamage=Math.max(0,Number(req.damage)||0),scaled=req.necroExact||req.spell==='animate-shabti'?sourceDamage:sourceDamage*SCALE;
   if(scaled<=0)return {damage:0,kind:'impact',point:p};
@@ -252,14 +264,13 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
  function checkResult(){if(phase!=='active')return;const yours=[...records.values()].some(a=>a.team==='ally'&&alive(a)),rivals=[...records.values()].some(a=>a.team==='rival'&&alive(a));if(!yours||!rivals)finish(yours?'victory':rivals?'defeat':'draw');}
  function finish(result){if(phase!=='active')return;phase='resolved';outcome=result;dirtyResult=true;for(const c of teamCircles.values())c.hits=0;for(const a of records.values()){cancelCast(a,'end');if(a.actor.impactKnockback){a.actor.impactKnockback=null;mage.groundForKnockdown(a.actor);}mage.setStormWind?.(a.actor,false);mage.setShadowPrisonStruggle?.(a.actor,false);a.elemental?.cancel?.('end');a.fire?.cancel?.('end');a.prison=null;a.veilUntil=0;a.boundUntil=0;a.frozenUntil=0;a.wardUntil=0;a.avatarHP=0;mage.setAvatarActive?.(a.actor,false);a.fistGlow?.set(false,clock,0);a.fistUntil=0;a.sanctuary=null;a.skeleton?.reset?.();a.companion?.reset?.();a.wax?.dismiss?.();a.avatar?.update?.({active:false,size:9,reveal:0,immediate:true});a.wardVisual?.hide?.();a.shockSources.clear();a.quakeSources.clear();a.actor.quakeBrace?.restore();mage.setQuakeSurfaceLift?.(a.actor,0,1);a.actor.lightningShock?.clear?.();a.actor.impactRecoil?.clear();a.actor.model.visible=true;}flights.length=0;circleVisual.hide();overheadWard.hide();vf.hawi.clear();vf.earth.clear();vf.hadi.update(0,false);vf.amax.cancelCharges();palmGlyphs.clearAll();for(const a of records.values())vf.amax.cancel(a.id);vf.elemental.clear();vf.fire.clear();vf.water.update(0,'ended');vf.residue.update(0,'ended');vf.amax.update(0,'ended');for(const e of effects.splice(0)){e.m.removeFromParent();e.m.material.dispose();e.m.geometry.dispose();e.tex?.dispose();}necromancy?.clear?.();necromancyVfx?.clear?.();shabtis?.reset?.();movement.setBlocked?.({movement:true,jump:true});movement.clear?.();onResult({outcome:result,detail:result==='victory'?'Todos os rivais foram derrotados.':result==='defeat'?'Seu time ficou sem vitalidade.':'O duelo terminou sem vencedor.'});}
  function clearStaffThrow(a){a.actor.staffThrowPose?.restore?.();a.actor.staffThrowPose=null;}
- function clearAmaxAim(a){a.actor.amaxAimPose?.restore?.();a.actor.amaxAimPose=null;a.actor.hadiStaffPose?.restore?.();a.actor.hadiStaffPose=null;a.actor.frontalDischarge?.restore?.();a.actor.frontalDischarge=null;}
+ function clearAmaxAim(a){a.actor.amaxAimPose?.restore?.();a.actor.amaxAimPose=null;a.actor.hadiHandPose?.restore?.();a.actor.hadiHandPose=null;a.actor.frontalDischarge?.restore?.();a.actor.frontalDischarge=null;}
  function cancelCast(a,reason){vf.earth.cancelOwner(a.id);clearAmaxAim(a);a.actionAimId=null;clearStaffThrow(a);if(a.cast?.s?.kind==='elemental')a.elemental?.cancel?.(reason);if(a.cast?.s?.id==='amos-lightning')mage.releaseShock?.(a.actor);if(a.cast?.s?.kind==='fire')a.fire?.cancel?.(reason);a.cast=null;if(reason==='end'||reason==='defeated')vf.amax.cancel(a.id);else vf.amax.cancelCharge(a.id);}
  function projectileBarrier(r){
   const tar=records.get(r.target);if(!alive(tar)||chest(tar).distanceTo(r.point)>(tar.avatarHP>0?Math.max(1.48,(tar.avatar?.diagnostic?.width??4.1)*.36):.68)||!lineClear(r.origin,r.point))return null;
   if(circleActive(tar))return circleSurface(tar,r.origin,r.point)?.point??null;
-  if(tar.wardUntil<=clock||forward(tar).dot(r.origin.clone().sub(pos(tar)).setY(0).normalize())<Math.cos(WARD_HALF))return null;
-  const h=clamp(r.point.y-pos(tar).y-1.12,-.60,.60),surf=frontWardSurface(pos(tar),tar.actor.group.rotation.y,r.origin,WARD_HALF,1,h);
-  return surf?new T.Vector3(surf.point.x,surf.point.y,surf.point.z):null;
+  if(tar.wardUntil<=clock)return null;
+  return personalWardSurface(tar,r.origin,r.point)?.point??null;
  }
  const projectile=(a,s,t,origin,point,duration,id)=>{
   const r={id:id??++serial,actor:a.id,target:t?.id??null,spell:s.id,origin:origin.clone(),point:point.clone(),age:0,duration,s};flights.push(r);
@@ -328,11 +339,11 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
   }
   return false;
  }
- function updateFlights(dt){for(let i=flights.length-1;i>=0;i--){const r=flights[i];r.age+=dt;if(r.spell===EARTH_BASIC.id){if(stepEarthFlight(r,dt))flights.splice(i,1);continue;}if(r.age<r.duration)continue;flights.splice(i,1);const a=records.get(r.actor);if(!alive(a))continue;const t=targets(a).find(q=>q.id===r.target);const eligible=t&&(r.s.id==='ha-di'?haDiTargetInMark(t,r.mark)&&lineClear(r.origin,t.chest):t.chest.distanceTo(r.point)<=(r.s.id==='ha-wi'?(t.radius??.85):Math.max(1.10,t.radius??0)))&&lineClear(r.origin,r.point);
+ function updateFlights(dt){for(let i=flights.length-1;i>=0;i--){const r=flights[i];r.age+=dt;if(r.spell===EARTH_BASIC.id){if(stepEarthFlight(r,dt))flights.splice(i,1);continue;}if(r.age<r.duration)continue;flights.splice(i,1);const a=records.get(r.actor);if(!alive(a)){if(r.spell==='ha-di')vf.hadi.clearCharge(r.id);continue;}const t=targets(a).find(q=>q.id===r.target);const eligible=t&&(r.s.id==='ha-di'?haDiTargetInMark(t,r.mark)&&lineClear(r.origin,t.chest):t.chest.distanceTo(r.point)<=(r.s.id==='ha-wi'?(t.radius??.85):Math.max(1.10,t.radius??0)))&&lineClear(r.origin,r.point);
   const res=eligible?hit({actor:r.actor,target:r.target,spell:r.spell,damage:r.s.damage,origin:r.origin,point:r.s.id==='ha-di'?t.chest:r.point,push:r.s.id==='ha-wi'?.22:r.s.id==='ha-di'?HA_DI.push:.64,kind:r.s.id==='ha-di'?'hadi':'projectile'}):{kind:'miss',point:r.point};
   if(r.spell==='a-max')vf.amax.resolve(r.actor,res.kind==='impact'?'hit':res.kind,res.point,ZONE,res.normal,res.localizedWard===true);else if(r.spell==='ha-wi')vf.hawi.event(res.kind,{id:r.id,point:res.point,normal:res.normal,localizedWard:res.localizedWard===true});else if(r.spell==='ha-di'){
-   if(res.kind==='blocked'){vf.hadi.impact(res.point,'blocked');}
-   else {const blast=r.mark.clone().setY(floor+.04);vf.hadi.impact(blast,res.kind==='impact'?'hit':'ground');vf.residue.hit({point:blast,zone:ZONE,spell:'ha-di',floor,kind:'solid'});emit('impact',{actor:r.actor,spell:r.spell,point:blast});}
+   if(res.kind==='blocked'){vf.hadi.impact(res.point,'blocked',r.id);}
+   else {const blast=r.mark.clone().setY(floor+.04);vf.hadi.impact(blast,res.kind==='impact'?'hit':'ground',r.id);vf.residue.hit({point:blast,zone:ZONE,spell:'ha-di',floor,kind:'solid'});emit('impact',{actor:r.actor,spell:r.spell,point:blast});}
   }}}
  function followGear(a,dt=0){a.actor.carryStaff=a.gear==='staff'&&!a.staffAway;
   const held=heldGear(a),r0=a.cast,spell=r0?.s?.id,open=!!r0&&r0.mode!=='attack'&&r0.mode!=='avatar-ground';
@@ -340,9 +351,9 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
   const carryingWax=!!waxPhase&&['shaping','settling','placing','recalling'].includes(waxPhase)&&!(spell==='wax-place'&&r0.released);
   const placing=held==='wax_lump'&&!!waxPhase&&!carryingWax;
   const powerFists=a.fistUntil>clock&&!held&&!open;
-  const right=held&&!placing?held:open?'open':r0?.mode==='attack'||powerFists?'fist':'relaxed';
+  const right=held&&!placing?held:spell==='ha-di'?'relaxed':open?'open':r0?.mode==='attack'||powerFists?'fist':'relaxed';
   const two=spell==='a-max'&&held==='staff'?a.actor.amaxAimPose?.pose:null;
-  const left=two&&two.weight>.75?'staff':spell==='ha-di'?'relaxed':open?'open':r0?.mode==='attack'||powerFists?'fist':'relaxed';
+  const left=two&&two.weight>.75?'staff':spell==='ha-di'?'hadi':open?'open':r0?.mode==='attack'||powerFists?'fist':'relaxed';
   a.actor.hands?.set(right,left,dt);
   if(!a.gearGroup||a.staffAway)return;
   // Amax uses its own bilateral fitted shaft constraint; do not reorient either wrist independently.
@@ -363,11 +374,12 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
     a.staffFlipGrip=(a.staffGripAxisLocal??new T.Vector3(...RUN_CARRY_AXIS)).clone();
   }
   if(!a.actor.carryStaff||(!flipping&&flipWeight<.005))a.staffFlipGrip=null;
-  const hadiPose=a.cast?.s.id==='ha-di'?a.actor.hadiStaffPose:null;
+
+  const hadiPose=a.cast?.s.id==='ha-di'?a.actor.hadiHandPose:null;
   const palm=carryWeight>0?staffPalmOffset.clone().lerp(new T.Vector3(...RUN_CARRY_PALM),carryWeight):staffPalmOffset;
   const p=mage.worldSocket?.(a.actor,'hand_r',a.actor.hands?.gripPosition(a.gear)??palm)??hand(a);if(!p){a.gearGroup.visible=false;return;}a.gearGroup.visible=!!a.gear&&alive(a)&&!(a.gear==='wax_lump'&&a.wax?.active);a.gearGroup.position.copy(p);const aim=forward(a);
-  if(a.gear==='staff'){const casting=!!(a.cast&&a.cast.s?.id==='ha-di');// B low guard holds the long staff diagonally to the side, not vertical past the floor.
-  const readyAxis=aim.clone().add(new T.Vector3(0,.27,0)).addScaledVector(new T.Vector3().crossVectors(aim,new T.Vector3(0,1,0)),.07).normalize(),b=mage.socket?.(a.actor,'hand_r');
+  if(a.gear==='staff'){// B low guard holds the long staff diagonally to the side, not vertical past the floor.
+  const readyAxis=spell==='ha-di'?new T.Vector3(0,1,0).addScaledVector(new T.Vector3().crossVectors(aim,new T.Vector3(0,1,0)).normalize(),.28).addScaledVector(aim,.06).normalize():aim.clone().add(new T.Vector3(0,.27,0)).addScaledVector(new T.Vector3().crossVectors(aim,new T.Vector3(0,1,0)),.07).normalize(),b=mage.socket?.(a.actor,'hand_r');
 
   if(carryWeight>0&&b){const axis=new T.Vector3(...RUN_CARRY_AXIS).applyQuaternion(b.getWorldQuaternion(new T.Quaternion())).normalize();readyAxis.lerp(axis,carryWeight).normalize();}
   if(a.staffFlipGrip&&b&&flipWeight>0){
@@ -377,7 +389,7 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
     const turn=new T.Quaternion().setFromUnitVectors(readyAxis,axis);
     readyAxis.applyQuaternion(new T.Quaternion().slerp(turn,flipWeight)).normalize();
   }
-  const d=throwPose?throwPose.axis(r.poseAge??r.age):hadiPose?hadiPose.axis():casting?aim.clone().add(new T.Vector3(0,.07,0)).normalize():readyAxis;if(throwPose&&r.released&&!r.releasing)d.lerp(readyAxis,clamp(((r.poseAge??r.age)-r.releaseAt)/retimeActionSeconds('ThrowStaff',.28),0,1)).normalize();a.gearGroup.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d);if(!throwPose&&!a.cast){const b=mage.socket?.(a.actor,'hand_r');if(b)a.staffGripAxisLocal=d.clone().applyQuaternion(b.getWorldQuaternion(new T.Quaternion()).invert());}if(a.cast?.mode==='attack'&&a.equipHandRest){const b=mage.socket?.(a.actor,'hand_r');if(b){const q=a.actor.group.getWorldQuaternion(new T.Quaternion()),local=q.clone().invert().multiply(b.getWorldQuaternion(new T.Quaternion())),delta=local.multiply(a.equipHandRest.clone().invert());a.gearGroup.quaternion.premultiply(q.clone().multiply(delta).multiply(q.invert()));}}}
+  const d=throwPose?throwPose.axis(r.poseAge??r.age):readyAxis;if(throwPose&&r.released&&!r.releasing)d.lerp(readyAxis,clamp(((r.poseAge??r.age)-r.releaseAt)/retimeActionSeconds('ThrowStaff',.28),0,1)).normalize();a.gearGroup.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d);if(!throwPose&&!a.cast){const b=mage.socket?.(a.actor,'hand_r');if(b)a.staffGripAxisLocal=d.clone().applyQuaternion(b.getWorldQuaternion(new T.Quaternion()).invert());}if(a.cast?.mode==='attack'&&a.equipHandRest){const b=mage.socket?.(a.actor,'hand_r');if(b){const q=a.actor.group.getWorldQuaternion(new T.Quaternion()),local=q.clone().invert().multiply(b.getWorldQuaternion(new T.Quaternion())),delta=local.multiply(a.equipHandRest.clone().invert());a.gearGroup.quaternion.premultiply(q.clone().multiply(delta).multiply(q.invert()));}}}
   else if(a.gear==='khopesh'){
    // Vinish's native blade runs along +X; the fixed hilt is the prop origin.
    // Follow the animated wrist so the sword swings with the strike, including
@@ -430,7 +442,7 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
    a.gearGroup.position.copy(wrist.localToWorld(a.actor.hands.gripPosition(a.gear)));
    // Keep idle/carry grip on the same physical staff midpoint as Amax.
    // Explicit throw, HA-DI and swing marker poses retain their authored pivots.
-   if(a.gear==='staff'&&(!a.cast||spell==='a-max'))a.gearGroup.position.addScaledVector(new T.Vector3(0,1,0).applyQuaternion(a.gearGroup.quaternion),.056258);
+   if(a.gear==='staff'&&(!a.cast||spell==='a-max'||spell==='ha-di'))a.gearGroup.position.addScaledVector(new T.Vector3(0,1,0).applyQuaternion(a.gearGroup.quaternion),.056258);
    if(a.gear==='wax_lump')a.gearGroup.quaternion.copy(wrist.getWorldQuaternion(new T.Quaternion()));
   }
   a.gearGroup.updateMatrixWorld(true);
@@ -453,7 +465,7 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
  function lightningPalms(a){const offset=new T.Vector3(0,.055,0),l=mage.worldSocket?.(a.actor,'hand_l',offset),r=mage.worldSocket?.(a.actor,'hand_r',offset);return point(l)&&point(r)?[l,r]:null;}
  function caster(a){return {...read(a),grounded:read(a).grounded||hovering(a.actor),forward:a.id==='player'&&a.actionAimId?aimForward(a):forward(a),strictTarget:a.id==='player'&&!!a.actionAimId,blocked:phase!=='active'||a.frozenUntil>clock||a.stunUntil>clock||shocked(a)||a.silenceUntil>clock||heldGear(a)!=null,targetId:a.id==='player'?(a.actionAimId??playerTarget()?.id??null):a.actionAimId??null};}
  function makeSpecials(a){
-  const base={T,readCaster:()=>caster(a),readTargets:()=>targets(a),readFloor:()=>floor,readCeiling:()=>Infinity,readRoomBounds:()=>boundsObject,isGroundOccupied:p=>!clearPoint(p,.75),lineClear,canSpend:cost=>canSpend(a,cost),spend:(cost,_c,s)=>{if(!spend(a,cost))return false;setCooldown(a,s);return true;},beginMotion:(s,cb)=>playCast(a,s,cb,{ground:['earth-palm','earth-quake','ice-trail'].includes(s.motion)}),stopMotion:()=>{a.cast=null;},resolveContact:req=>hit({...req,damage:req.damage,push:ALL_CDV_SPELLS[req.spell]?.push,freezeDuration:ALL_CDV_SPELLS[req.spell]?.freezeDuration}),previewContact:({spell,actor,target,origin,point:p})=>{if(spell!=='amos-lightning'&&spell!=='alyssa-quake'&&spell!=='alyssa-earth')return null;const tar=records.get(target);if(!tar||!alive(tar))return null;if(circleActive(tar))return circleSurface(tar,origin,p);if(tar.wardUntil>clock&&forward(tar).dot(origin.clone().sub(pos(tar)).setY(0).normalize())>=Math.cos(WARD_HALF)){const h=clamp(p.y-pos(tar).y-1.12,-.60,.60),surf=frontWardSurface(pos(tar),tar.actor.group.rotation.y,origin,WARD_HALF,1,h);return surf?{point:new T.Vector3(surf.point.x,surf.point.y,surf.point.z)}:null;}return null;}};
+  const base={T,readCaster:()=>caster(a),readTargets:()=>targets(a),readFloor:()=>floor,readCeiling:()=>Infinity,readRoomBounds:()=>boundsObject,isGroundOccupied:p=>!clearPoint(p,.75),lineClear,canSpend:cost=>canSpend(a,cost),spend:(cost,_c,s)=>{if(!spend(a,cost))return false;setCooldown(a,s);return true;},beginMotion:(s,cb)=>playCast(a,s,cb,{ground:['earth-palm','earth-quake','ice-trail'].includes(s.motion)}),stopMotion:()=>{a.cast=null;},resolveContact:req=>hit({...req,damage:req.damage,push:ALL_CDV_SPELLS[req.spell]?.push,freezeDuration:ALL_CDV_SPELLS[req.spell]?.freezeDuration}),previewContact:({spell,actor,target,origin,point:p})=>{if(spell!=='amos-lightning'&&spell!=='alyssa-quake'&&spell!=='alyssa-earth')return null;const tar=records.get(target);if(!tar||!alive(tar))return null;if(circleActive(tar))return circleSurface(tar,origin,p);if(tar.wardUntil>clock)return personalWardSurface(tar,origin,p);return null;}};
   a.elemental=createElementalSpecials({...base,canUseSpell:(_c,s)=>classLegal(a.profile,ALL_CDV_SPELLS[s.id]),onGroundStrike:d=>{vf.elemental.groundStrike(d.point);const distance=flat(pos(player()),d.point);if(distance<=9)onCamera({type:'storm-ground',spell:d.spell,point:d.point,amount:Math.max(0,1-distance/9),role:'environment'});},onBalance:({target,active,duration,castId})=>{const v=records.get(target);if(!v)return;const key=a.id+':'+castId;
    if(active&&alive(v)){const fresh=!quakeBalancing(v);v.quakeSources.set(key,clock+(duration??8.8));if(fresh){if(v.cast?.released&&v.cast.s.id!=='amos-lightning'){clearAmaxAim(v);clearStaffThrow(v);v.cast=null;v.actionAimId=null;}else cancelCast(v,'quake');if(!shocked(v)&&v.knockdownUntil<=clock){lockMotion(v,'QuakeBalance',duration+.04);}}}
    else{v.quakeSources.delete(key);if(!quakeBalancing(v)&&v.actor.current==='QuakeBalance'){v.actor.quakeBrace?.restore();v.actor.lock=0;v.actor.quakeAge=0;mage.play(v.actor,v.actor.idleClip,{fade:.16});}}},readLightningHands:()=>lightningPalms(a),onShock:({target,active,castId,duration})=>{const v=records.get(target);if(!v)return;const key=a.id+':'+castId;if(active&&alive(v)){const fresh=!shocked(v);v.shockSources.set(key,clock+(duration??3));if(fresh){if(v.cast?.released&&v.cast.s.id!=='amos-lightning'){v.cast=null;v.actionAimId=null;}else cancelCast(v,'electrified');v.actor.lightningShock?.play(duration);lockMotion(v,'LightningShockC',duration);}else{v.actor.lightningShock?.play(duration);v.actor.lock=Math.max(v.actor.lock,duration);} }else{v.shockSources.delete(key);if(!shocked(v)){v.actor.lightningShock?.clear?.();if(alive(v))mage.releaseShock?.(v.actor);}}},onEffect:(phase,d)=>{const event={...d,id:a.index*100000+d.id};if(d.spell==='amos-lightning'){if(phase==='release'){const h=lightningPalms(a);if(h){const center=h[0].clone().lerp(h[1],.5);palmGlyphs.captureRelease(a.id,d.spell,lineGlyphPose(a,d.spell,center,d.point));}event.hands=lightningVisualHands(a,d.point);event.readHands=(endpoint)=>a.cast?.s.id==='amos-lightning'&&a.actor.current==='LightningDoubleMirrored'?lightningVisualHands(a,endpoint):null;}if(phase==='lightning-follow')event.hands=lightningVisualHands(a,d.point);if(phase==='end'&&a.cast?.s.id==='amos-lightning'&&d.reason!=='complete'){mage.releaseShock?.(a.actor);a.cast=null;a.actionAimId=null;}}(isWaterSpell(d.spell)?vf.water:vf.elemental).event(phase,event);if(phase==='release')emit('cast',{actor:a.id,spell:d.spell,point:d.origin});}});
@@ -477,7 +489,7 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
   const ok=playCast(a,s,()=>{if(!canSpend(a,s.cost))return false;const current=t&&targets(a).find(q=>q.id===t.id);
     if(s.kind==='amax')return releaseProjectile(a,s,current);
     if(s.kind==='hadi'){
-      const origin=gearTip(a);if(!origin||!current)return false;const mark=makeHaDiMark(pos(a),current.position);if(!mark||!lineClear(origin,current.chest)||!spend(a,s.cost))return false;setCooldown(a,s);const p=new T.Vector3(mark.x,floor,mark.z),handOrigin=a.actor.hadiStaffPose?.grip()??mage.worldSocket(a.actor,'hand_r',staffPalmOffset),hp=lineGlyphPose(a,id,origin,current.chest);palmGlyphs.captureRelease(a.id,id,hp);a.lastHadiRelease={glyph:hp?.center.toArray(),glyphHand:handOrigin?.toArray(),glyphAnchor:origin.toArray(),gripPose:a.actor.hadiStaffPose?.inspect(),shaft:throwShaft.measure(a.gearGroup,current.chest.clone().sub(a.actor.hadiStaffPose?.grip()??origin)),origin:origin.toArray(),tip:gearTip(a)?.toArray(),marker:a.cast?.releaseAt,frontal:a.actor.frontalDischarge?.inspect(),target:current.chest.toArray()};flights.push({id:++serial,actor:a.id,target:current.id,spell:id,s,origin,point:current.chest.clone(),mark:p,age:0,duration:.35});showSigil(p,0xffc45b,1.6,.35);emit('cast',{actor:a.id,spell:id,point:origin});return true;
+      const origin=a.actor.hadiHandPose?.gesture()??mage.worldSocket(a.actor,'hand_l',new T.Vector3(.006,.122,-.003));if(!origin||!current)return false;const mark=makeHaDiMark(pos(a),current.position);if(!mark||!lineClear(origin,current.chest)||!spend(a,s.cost))return false;setCooldown(a,s);const p=new T.Vector3(mark.x,floor,mark.z),hp=lineGlyphPose(a,id,origin,current.chest);palmGlyphs.captureRelease(a.id,id,hp);a.lastHadiRelease={glyph:hp?.center.toArray(),glyphHand:origin.toArray(),glyphAnchor:origin.toArray(),leftGesture:a.actor.hadiHandPose?.inspect(),origin:origin.toArray(),tip:gearTip(a)?.toArray(),marker:a.cast?.releaseAt,frontal:a.actor.frontalDischarge?.inspect(),target:current.chest.toArray()};const flightId=++serial;flights.push({id:flightId,actor:a.id,target:current.id,spell:id,s,origin,point:current.chest.clone(),mark:p,age:0,duration:.35});vf.hadi.charge(flightId,p,.35);emit('cast',{actor:a.id,spell:id,point:origin});return true;
     }
     if(!spend(a,s.cost))return false;setCooldown(a,s);
     if(s.kind==='veil'){a.veilUntil=clock+s.duration;showSigil(pos(a),0x8d72dc,1.25,.45);}
@@ -487,7 +499,7 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
     if(s.kind==='avatar'){a.avatarHP=AVATAR.hp;mage.setAvatarActive?.(a.actor,true);a.avatarUntil=clock+AVATAR.duration;showSigil(pos(a),0xffc368,2.3,.65);}
     if(s.kind==='silence'||s.kind==='bind'||s.kind==='pacify'){if(s.kind==='pacify'&&current?.kind==='shabti'&&shabtis.pacify(current.id,s.duration)){showSigil(current.position,0xffd9a0,1.45,.65);emit('cast',{actor:a.id,spell:id,point:current.position});return true;}const victim=records.get(current?.id);if(!victim||!lineClear(chest(a),chest(victim)))return false;const r=hit({actor:a.id,target:victim.id,spell:id,damage:s.damage??0,origin:chest(a),point:chest(victim)});if(r.kind==='impact'){if(s.kind==='silence'){victim.silenceUntil=clock+s.duration;cancelCast(victim,'silenced');}if(s.kind==='bind')victim.boundUntil=clock+s.duration;if(s.kind==='pacify'){victim.peaceUntil=clock+s.duration;cancelCast(victim,'pacified');}showSigil(pos(victim),s.kind==='silence'?0xb9dbfd:0xffcb69,1.05,.65);}}
     emit('cast',{actor:a.id,spell:id,point:pos(a)});return true;
-  });if(ok&&s.kind==='hadi')a.actor.hadiStaffPose=createHadiStaffPose(T,{actor:a.actor,mage,target:()=>targets(a).find(q=>q.id===t?.id)?.chest??null,releaseAt:a.cast.releaseAt,total:a.cast.total});if(ok&&['amax','hadi'].includes(s.kind))a.actor.frontalDischarge=createFrontalDischargePose(T,{actor:a.actor,mage,releaseAt:a.cast.releaseAt,total:a.cast.total});if(s.kind==='amax'){if(ok){a.actor.amaxAimPose=createAmaxTwoHandPose(T,{actor:a.actor,mage,target:()=>targets(a).find(q=>q.id===t?.id)?.chest??null,releaseAt:a.cast.releaseAt,total:a.cast.total});vf.amax.charge(a.id,()=>{const p=amaxPalm(a);return p?amaxVisualStart(a,p,targets(a).find(q=>q.id===t?.id)?.chest):null;},ZONE,a.cast.releaseAt);}else vf.amax.cancel(a.id);}return ok;}
+  });if(ok&&s.kind==='hadi')a.actor.hadiHandPose=createHadiHandPose(T,{actor:a.actor,mage,held:()=>heldGear(a),target:()=>targets(a).find(q=>q.id===t?.id)?.chest??null,releaseAt:a.cast.releaseAt,total:a.cast.total});if(ok&&['amax','hadi'].includes(s.kind))a.actor.frontalDischarge=createFrontalDischargePose(T,{actor:a.actor,mage,releaseAt:a.cast.releaseAt,total:a.cast.total});if(s.kind==='amax'){if(ok){a.actor.amaxAimPose=createAmaxTwoHandPose(T,{actor:a.actor,mage,target:()=>targets(a).find(q=>q.id===t?.id)?.chest??null,releaseAt:a.cast.releaseAt,total:a.cast.total});vf.amax.charge(a.id,()=>{const p=amaxPalm(a);return p?amaxVisualStart(a,p,targets(a).find(q=>q.id===t?.id)?.chest):null;},ZONE,a.cast.releaseAt);}else vf.amax.cancel(a.id);}return ok;}
  function showTyet(p,life){const cn=document.createElement('canvas');cn.width=cn.height=192;const c=cn.getContext('2d');c.translate(96,96);c.strokeStyle='white';c.lineWidth=5;c.shadowBlur=12;c.shadowColor='#e671cd';c.beginPath();c.moveTo(0,12);c.bezierCurveTo(-41,-20,-34,-61,0,-67);c.bezierCurveTo(34,-61,41,-20,0,12);c.bezierCurveTo(-58,27,-69,67,-78,53);c.moveTo(0,12);c.bezierCurveTo(58,27,69,67,78,53);c.moveTo(-12,22);c.bezierCurveTo(-31,89,31,89,12,22);c.stroke();const tex=new T.CanvasTexture(cn),m=new T.Mesh(new T.PlaneGeometry(3.15,3.15),new T.MeshBasicMaterial({map:tex,color:0xf292d8,transparent:true,opacity:.72,depthWrite:false,blending:T.AdditiveBlending}));m.rotation.x=-Math.PI/2;m.position.copy(p).setY(floor+.06);root.add(m);effects.push({m,age:0,life,size:3.15,tex});showSigil(p,0xe869c8,2.53,life);}
  function showSigil(p,color,size,life){const m=new T.Mesh(new T.RingGeometry(.86,1,48),new T.MeshBasicMaterial({color,transparent:true,opacity:.85,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.copy(p).setY(floor+.045);m.scale.setScalar(size);root.add(m);effects.push({m,age:0,life,size});}
  function attack(a){if(!canAct(a)||a.cast||a.peaceUntil>clock)return false;const t=actionTarget(a);if(t&&a.id!=='player')mage.face?.(a.actor,t.position,1);
@@ -497,12 +509,12 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
  function sampleContact(a,clip,seconds){
   if(a.actor.amaxAimPose&&a.cast?.s.id==='a-max')a.actor.amaxAimPose.setAge(clip==='Cast'?a.cast.enter+seconds:seconds);
   if(a.actor.frontalDischarge&&a.cast)a.actor.frontalDischarge.setAge(clip==='Cast'?a.cast.enter+seconds:seconds);
-  if(a.actor.hadiStaffPose&&a.cast)a.actor.hadiStaffPose.setAge(clip==='Cast'?a.cast.enter+seconds:seconds);
+  if(a.actor.hadiHandPose&&a.cast)a.actor.hadiHandPose.setAge(clip==='Cast'?a.cast.enter+seconds:seconds);
   const ok=mage.sampleActionAt?.(a.actor,clip,seconds)===true;
   if(ok&&a.avatarHP>0&&a.avatar?.ready)a.avatar.update({active:true,size:9,dt:0,weapon:heldGear(a)==='khopesh'?'khopesh':'none',reveal:clamp((clock-(a.avatarUntil-AVATAR.duration))/.8,0,1)});
   if(ok)followGear(a);return ok;
  }
- function updateCast(a,dt){const r=a.cast;if(!r)return;const previous=r.age;r.age+=dt;a.actor.amaxAimPose?.setAge(r.age);a.actor.frontalDischarge?.setAge(r.age);a.actor.hadiStaffPose?.setAge(r.age);
+ function updateCast(a,dt){const r=a.cast;if(!r)return;const previous=r.age;r.age+=dt;a.actor.amaxAimPose?.setAge(r.age);a.actor.frontalDischarge?.setAge(r.age);a.actor.hadiHandPose?.setAge(r.age);
   if(r.mode==='earth-basic'){stepEarthCast(a,r);return;}
   // A hit reaction can interrupt a strike. Never resolve a later contact
   // against the wrong animation; already released projectiles remain live.
@@ -758,7 +770,7 @@ if(a.dodgeSecondAt!=null&&clock>=a.dodgeSecondAt){a.dodgeSecondAt=null;if(!jump.
  let profile;
  async function ready(){if(readyPromise)return readyPromise;readyPromise=(async()=>{
   const [staff,blade]=await Promise.all([loader.loadAsync(new URL('../assets/models/rune-staff-vinish.glb',import.meta.url).href),loader.loadAsync(new URL('../assets/models/khopesh-vinish.glb',import.meta.url).href)]);staff.scene.position.y=-.91;const sword=blade.scene.getObjectByName('Sword');if(!sword)throw Error('Khopesh hilt unavailable');const fittedSword=sword.clone();fittedSword.position.set(0,.015,0);fittedSword.rotation.set(0,0,Math.PI/2);gearTemplates.staff=staff.scene;gearTemplates.khopesh=fittedSword;gearTemplates.wax_lump=new T.Mesh(new T.IcosahedronGeometry(WAX_RADIUS,2),new T.MeshStandardMaterial({color:0xdcb56c,roughness:.83}));
-  for(const a of records.values()){makeSpecials(a);makeCompanion(a);a.actor.impactRecoil=createImpactRecoil(T,a.actor);a.lastGearChange=-100;a.wardVisual=createLocalizedContactWard({THREE:T,parent:root,halfAngle:WARD_HALF});equip(a,a.profile.classId==='necromancy'||a.profile.classId==='elemental'&&a.profile.elementId!=='fire'?null:'staff');}
+  for(const a of records.values()){makeSpecials(a);makeCompanion(a);a.actor.impactRecoil=createImpactRecoil(T,a.actor);a.lastGearChange=-100;a.wardVisual=createLocalizedContactWard({THREE:T,parent:root,halfAngle:WARD_HALF,worldSpace:true,circleRadius:1.25,spherical:true,pass:wardPass});equip(a,a.profile.classId==='necromancy'||a.profile.classId==='elemental'&&a.profile.elementId!=='fire'?null:'staff');}
   await Promise.all([circleVisual.ready,overheadWard.ready,...[...records.values()].map(a=>a.wardVisual.ready)]);
   await player().wardVisual.prepareGpu(renderer,camera);await overheadWard.prepareGpu(renderer,camera);
   shabtis=createArenaShabtis({T,root,scene:root,loader,readActors:()=>[...records.values()].map(read),lineClear,canWalk:clearPoint,damageActor:req=>hit(req),groundImpact:e=>{const p=new T.Vector3(e.point.x,e.point.y,e.point.z);showSigil(p,0xffda76,1.45,.32);vf.residue.hit({point:p,zone:ZONE,spell:'ha-di',floor,kind:'hit'});emit('impact',{actor:e.actor,spell:'animate-shabti',point:p});},onEvent:e=>{if(e.actor==='player')onFeedback(e.type??'Shabti');}});await shabtis.ready;for(const c of shabtis.pedestals?.()??[])colliders.push(c);
@@ -778,5 +790,5 @@ if(a.dodgeSecondAt!=null&&clock>=a.dodgeSecondAt){a.dodgeSecondAt=null;if(!jump.
   await palmGlyphs.prepareGpu();await vf.elemental.prepareLightningGpu(renderer);vf.elemental.prepare('amos-storm');if(!await vf.amax.prepareGpu())throw Error('Não foi possível carregar o efeito visual de A’MAX. Tente novamente.');await vf.hawi.prepareGpu();await vf.hadi.prepareGpu();if(!await vf.fire.prepareGpu())throw Error("Não foi possível carregar a parede de fogo. Tente novamente.");if(necromancyVfx?.prepareGpu&&!await necromancyVfx.prepareGpu())throw Error('Não foi possível carregar o portal sombrio. Tente novamente.');return true;
  })();return readyPromise;}
  function setLoadout(ids){const a=player(),legal=new Set(registeredFor(a).map(s=>s.id));if(!Array.isArray(ids)||ids.length!==4||ids.some(id=>id!=null&&!legal.has(id))||new Set(ids.filter(Boolean)).size!==ids.filter(Boolean).length)return false;loadout=ids.slice();return true;}
- return {ready,cameraReady:()=>phase==='active'&&!modal&&alive(player()),setCameraLocked(v){if(phase!=='active'||modal||!alive(player()))return false;lock=!!v;return true;},targetCandidates:()=>targets(player()),start(){if(!profile||started)return false;phase='active';started=true;return true;},command,update,snapshot,syncMovingGear(){if(phase==='active'&&alive(player())){followGear(player());vf.amax.syncCharge?.(player().id);syncPalmGlyphs();}},setModal(v){modal=!!v;movement.setModal?.(modal);if(modal)movement.clear?.();},setLoadout,get registered(){return registeredFor(player());},get profile(){return profile;},get loadout(){return loadout.slice();},get itemCatalog(){return [{id:'staff',label:'Cajado',icon:'staff'},{id:'none',label:'Mãos livres',icon:'fist'},{id:'wax_lump',label:'Massa de cera',icon:'wax-guardian'},...(player().profile.classId==='combat'?[{id:'khopesh',label:'Khopesh',icon:'sword'}]:[])];},inspect:()=>({phase,clock,actors:[...records.values()].map(a=>({...stat(a),gear:a.gear,cast:a.cast?.s.id,knockdownRemaining:Math.max(0,a.knockdownUntil-clock),knockback:a.lastKnockback??null,shockSources:[...a.shockSources.keys()],shock:a.actor.lightningShock?.inspect(),lightningHandAudit:a.cast?.s?.id==='amos-lightning'?(()=>{const palms=lightningPalms(a),t=glyphDirection(a,'amos-lightning',palms?.[0]).target,starts=lightningVisualHands(a,t);return palms&&starts?{palms:palms.map(p=>p.toArray()),starts:starts.map(p=>p.toArray()),distances:starts.map((p,i)=>p.distanceTo(palms[i])),forwardDots:starts.map((p,i)=>p.clone().sub(palms[i]).normalize().dot(t?t.clone().sub(palms[i]).normalize():forward(a)))}:null;})():null,peaceRemaining:Math.max(0,a.peaceUntil-clock),sanctuaryRemaining:Math.max(0,(a.sanctuary?.until??0)-clock),fistRemaining:Math.max(0,a.fistUntil-clock),fistGlow:a.fistGlow?.inspect(),jump:mage.jumpStatus?.(a.actor),avatarContacts:a.avatarContacts,shots:a.shots,damageDone:a.damageDone,staffThrow:a.lastStaffThrow,amaxRelease:a.lastAmaxRelease,hadiRelease:a.lastHadiRelease,hadiGrip:a.actor.hadiStaffPose?.inspect(),frontalDischarge:a.actor.frontalDischarge?.inspect(),amaxPalm:a.cast?.s.id==='a-max'?amaxPalm(a)?.toArray():null,amaxTwoHand:a.actor.amaxAimPose?.inspect?.(),amaxActualGrip:amaxGripAudit(a),impactRecoil:a.actor.impactRecoil?.inspect(),wardContact:a.wardVisual?.inspect(),companion:a.companion?.status,wax:a.wax?.status(),waxPlacement:a.lastWaxPlace,avatar:a.avatar?.diagnostic})),flights:flights.map(f=>({id:f.id,spell:f.spell,target:f.target,age:f.age,duration:f.duration})),recent:recent.slice(-18),pending:CDV_PENDING.filter(id=>!catalogCaps.has(id)&&!['staff-leopard','wax-guardian'].includes(id)),shabtis:shabtis?.snapshot(),vfx:{palmGlyphs:palmGlyphs.inspect(),circle:circleVisual.inspect(),overhead:overheadWard.inspect(),hadi:vf.hadi.status(),hawi:vf.hawi.snapshot(),earthBasic:vf.earth.inspect(),amax:vf.amax.status(),elemental:vf.elemental.status(),fire:vf.fire.status()}}),dispose(){if(phase==='active')finish('interrupted');for(const a of records.values()){a.wardVisual?.dispose();a.actor.impactRecoil?.clear();a.wax?.dismiss();if(a.staffAway)a.companion?.pickupInteractable?.onInteract?.();a.avatar?.dispose?.();a.fistGlow?.dispose?.();a.companion?.dispose?.();a.skeleton?.reset();}shabtis?.dispose?.();necromancyVfx?.destroy?.();circleVisual.dispose();overheadWard.dispose();vf.hadi.dispose();vf.amax.dispose();vf.fire.dispose();vf.hawi.release();vf.earth.dispose();palmGlyphs.dispose();root.removeFromParent();}};
+ return {ready,cameraReady:()=>phase==='active'&&!modal&&alive(player()),setCameraLocked(v){if(phase!=='active'||modal||!alive(player()))return false;lock=!!v;return true;},targetCandidates:()=>targets(player()),start(){if(!profile||started)return false;phase='active';started=true;return true;},command,update,snapshot,syncMovingGear(){if(phase==='active'&&alive(player())){followGear(player());vf.amax.syncCharge?.(player().id);syncPalmGlyphs();}},setModal(v){modal=!!v;movement.setModal?.(modal);if(modal)movement.clear?.();},setLoadout,get registered(){return registeredFor(player());},get profile(){return profile;},get loadout(){return loadout.slice();},get itemCatalog(){return [{id:'staff',label:'Cajado',icon:'staff'},{id:'none',label:'Mãos livres',icon:'fist'},{id:'wax_lump',label:'Massa de cera',icon:'wax-guardian'},...(player().profile.classId==='combat'?[{id:'khopesh',label:'Khopesh',icon:'sword'}]:[])];},inspect:()=>({phase,clock,actors:[...records.values()].map(a=>({...stat(a),gear:a.gear,cast:a.cast?.s.id,knockdownRemaining:Math.max(0,a.knockdownUntil-clock),knockback:a.lastKnockback??null,shockSources:[...a.shockSources.keys()],shock:a.actor.lightningShock?.inspect(),lightningHandAudit:a.cast?.s?.id==='amos-lightning'?(()=>{const palms=lightningPalms(a),t=glyphDirection(a,'amos-lightning',palms?.[0]).target,starts=lightningVisualHands(a,t);return palms&&starts?{palms:palms.map(p=>p.toArray()),starts:starts.map(p=>p.toArray()),distances:starts.map((p,i)=>p.distanceTo(palms[i])),forwardDots:starts.map((p,i)=>p.clone().sub(palms[i]).normalize().dot(t?t.clone().sub(palms[i]).normalize():forward(a)))}:null;})():null,peaceRemaining:Math.max(0,a.peaceUntil-clock),sanctuaryRemaining:Math.max(0,(a.sanctuary?.until??0)-clock),fistRemaining:Math.max(0,a.fistUntil-clock),fistGlow:a.fistGlow?.inspect(),jump:mage.jumpStatus?.(a.actor),avatarContacts:a.avatarContacts,shots:a.shots,damageDone:a.damageDone,staffThrow:a.lastStaffThrow,amaxRelease:a.lastAmaxRelease,hadiRelease:a.lastHadiRelease,hadiGrip:a.actor.hadiHandPose?.inspect(),frontalDischarge:a.actor.frontalDischarge?.inspect(),amaxPalm:a.cast?.s.id==='a-max'?amaxPalm(a)?.toArray():null,amaxTwoHand:a.actor.amaxAimPose?.inspect?.(),amaxActualGrip:amaxGripAudit(a),impactRecoil:a.actor.impactRecoil?.inspect(),wardContact:a.wardVisual?.inspect(),companion:a.companion?.status,wax:a.wax?.status(),waxPlacement:a.lastWaxPlace,avatar:a.avatar?.diagnostic})),flights:flights.map(f=>({id:f.id,spell:f.spell,target:f.target,age:f.age,duration:f.duration})),recent:recent.slice(-18),pending:CDV_PENDING.filter(id=>!catalogCaps.has(id)&&!['staff-leopard','wax-guardian'].includes(id)),shabtis:shabtis?.snapshot(),vfx:{wardRefraction:wardPass?.inspect(),palmGlyphs:palmGlyphs.inspect(),circle:circleVisual.inspect(),overhead:overheadWard.inspect(),hadi:vf.hadi.status(),hadiCharge:vf.hadi.chargeStatus(),hawi:vf.hawi.snapshot(),earthBasic:vf.earth.inspect(),amax:vf.amax.status(),elemental:vf.elemental.status(),fire:vf.fire.status()}}),dispose(){if(phase==='active')finish('interrupted');for(const a of records.values()){a.wardVisual?.dispose();a.actor.impactRecoil?.clear();a.wax?.dismiss();if(a.staffAway)a.companion?.pickupInteractable?.onInteract?.();a.avatar?.dispose?.();a.fistGlow?.dispose?.();a.companion?.dispose?.();a.skeleton?.reset();}shabtis?.dispose?.();necromancyVfx?.destroy?.();circleVisual.dispose();overheadWard.dispose();vf.hadi.dispose();vf.amax.dispose();vf.fire.dispose();vf.hawi.release();vf.earth.dispose();palmGlyphs.dispose();root.removeFromParent();}};
 }

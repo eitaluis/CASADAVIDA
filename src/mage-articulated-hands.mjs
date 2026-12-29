@@ -4,6 +4,7 @@
 export const GRIP_PALM=Object.freeze([0,.072,-.041]);
 export const WAX_FIST=Object.freeze([0,.078,-.045]);
 export const WAX_RADIUS=.032;
+const HADI_GESTURE_STYLE='B';
 const HAND_GEOMETRIES=new Map();let skinMaterial=null;
 const DIGITS=[
  {name:'index',x:-.026,y:.062,z:.002,l:[.034,.029,.026],r:.0094},
@@ -129,9 +130,9 @@ export function createArticulatedHands(T,actor){
   if(changed){
   const previous=r.fingers.flatMap(f=>f.bs.map(b=>b.quaternion.clone()));
   r.mode=mode;r.level=level;
-  const wax=mode==='wax_lump',hold=mode==='staff'||mode==='khopesh',grip=mode==='khopesh'?.016:.0236;
+  const hadi=mode==='hadi',wax=mode==='wax_lump',hold=mode==='staff'||mode==='khopesh',grip=mode==='khopesh'?.016:.0236;
   for(const f of r.fingers){
-   let angles=f.name==='thumb'?(hold?[.35,.94,.82]:wax?[.28,.45,.40]:[.08,.13,.08]):hold?[.53,1.03,1.11]:wax?[.10,.38,.52]:mode==='fist'?[1.00,1.22,1.02]:mode==='open'?[.04,.05,.04]:[.19,.30,.27];
+   let angles=f.name==='thumb'?(hold?[.35,.94,.82]:wax?[.28,.45,.40]:[.08,.13,.08]):hold?[.53,1.03,1.11]:wax?[.10,.38,.52]:hadi?(f.name==='index'||f.name==='middle'?(HADI_GESTURE_STYLE==='A'?[.06,.04,.025]:[.11,.07,.03]):[1.04,1.34,1.16]):mode==='fist'?[1.00,1.22,1.02]:mode==='open'?[.04,.05,.04]:[.19,.30,.27];
    if((hold||wax)&&f.name!=='thumb'){
     // Intersect each phalanx length with a safe circle around real handle.
     // A chord may lie inside the circle, so include skin thickness + sagitta.
@@ -149,14 +150,14 @@ export function createArticulatedHands(T,actor){
     // Three joint targets on the outside of the handle, opposite the curled
     // fingers. Compute the thumb trajectory in palm space, then convert each
     // target segment to its real local rotation.
-    const d=hold?(mode==='khopesh'?[[-.040,.045,.021],[-.049,.043,.043],[-.032,.053,.063]]:[[-.043,.041,.025],[-.051,.037,.047],[-.035,.051,.068]]):wax?[[-.041,.048,.025],[-.045,.060,.048],[-.024,.076,.072]]:[[-.042,.050,.014],[-.046,.072,.021],[-.049,.090,.022]];
+    const d=hadi?(HADI_GESTURE_STYLE==='A'?[[-.045,.046,.013],[-.060,.064,.017],[-.069,.083,.019]]:[[-.044,.043,.018],[-.061,.057,.029],[-.068,.073,.039]]):hold?(mode==='khopesh'?[[-.040,.045,.021],[-.049,.043,.043],[-.032,.053,.063]]:[[-.043,.041,.025],[-.051,.037,.047],[-.035,.051,.068]]):wax?[[-.041,.048,.025],[-.045,.060,.048],[-.024,.076,.072]]:[[-.042,.050,.014],[-.046,.072,.021],[-.049,.090,.022]];
     const p=V(f.x,f.y,f.z),parentQ=new T.Quaternion();
     for(let i=0;i<3;i++){
      const q=V(d[i][0]*r.sign,d[i][1],d[i][2]).sub(p).normalize(),worldQ=new T.Quaternion().setFromUnitVectors(Y,q);
      f.bs[i].quaternion.copy(parentQ.clone().invert().multiply(worldQ));parentQ.copy(worldQ);p.addScaledVector(q,f.l[i]);
     }
    }else {
-    const spread=(f.x*r.sign/.028)*(.06+(mode==='open'?.09:0));
+    const spread=hadi&&(f.name==='index'||f.name==='middle')?(f.name==='index'?.028:-.020):(f.x*r.sign/.028)*(.06+(mode==='open'?.09:0));
     f.bs[0].quaternion.premultiply(new T.Quaternion().setFromAxisAngle(Z,-r.sign*spread));
    }
   }

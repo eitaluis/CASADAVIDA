@@ -1,12 +1,12 @@
-import {ELEMENTAL_SPELLS} from './elemental-specials.mjs?v=cdv-unified-20261229-39';
+import {ELEMENTAL_SPELLS} from './elemental-specials.mjs?v=cdv-unified-20261229-40';
 import {FIRE_SPECIALS} from './fire-specials.mjs';
-import {HA_DI} from './hadi-impact.mjs?v=cdv-unified-20261229-39';
+import {HA_DI} from './hadi-impact.mjs?v=cdv-unified-20261229-40';
 // Original Casa Brooklyn gameplay values; new class adaptations are explicitly marked.
 export const CORE_SPELLS=Object.freeze({
  'ha-wi':{id:'ha-wi',name:'HA-WI',desc:'Pulso único',cost:4,damage:6,range:20,cooldown:.42,staff:true,kind:'pulse',theme:'ward'},
- 'ha-di':{id:'ha-di',name:'HA-DI',desc:'Repelir',cost:HA_DI.cost,damage:28,range:HA_DI.maxRange,cooldown:HA_DI.recover,staff:true,kind:'hadi',theme:'gold'},
+ 'ha-di':{id:'ha-di',name:'HA-DI',desc:'Repelir · gesto da mão esquerda',cost:HA_DI.cost,damage:28,range:HA_DI.maxRange,cooldown:HA_DI.recover,staff:false,kind:'hadi',theme:'gold'},
  'a-max':{id:'a-max',name:'A’MAX',desc:'Bola de fogo pela mão',cost:17,damage:24,range:20,cooldown:2.1,staff:false,kind:'amax',classId:'elemental',elementId:'fire',theme:'fire'},
- ndah:{id:'ndah',name:'N’DAH',desc:'Proteção frontal',cost:18,duration:.82,cooldown:1.30,kind:'ward',theme:'ward'},
+ ndah:{id:'ndah',name:'N’DAH',desc:'Proteção localizada em qualquer direção',cost:18,duration:.82,cooldown:1.30,kind:'ward',theme:'ward'},
  'l-mun':{id:'l-mun',name:'L’MUN',desc:'Ocultar',cost:14,duration:10,cooldown:18,kind:'veil',theme:'veil'},
  'basic-heal':{id:'basic-heal',name:'CURA BÁSICA',desc:'Recuperar até 10 de vida',cost:16,heal:10,cooldown:8,kind:'heal',theme:'ward'},
  'hah-ri':{id:'hah-ri',name:'HAH-RI',desc:'Silenciar',cost:13,range:8,duration:2.2,cooldown:5.0,kind:'silence',classId:'divine-words',theme:'ward'},

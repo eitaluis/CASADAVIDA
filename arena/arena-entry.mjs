@@ -1,16 +1,18 @@
-import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261229-39';
-import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261229-39';
+import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261229-40';
+import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261229-40';
 
 import * as T from 'three';
-import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261229-39';
-import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261229-39';
-import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261229-39';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261229-39';
+import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261229-40';
+import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261229-40';
+import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261229-40';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261229-40';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261229-40';
 export async function bootArena({match,loading}){
 const visualMatch=match;
 loading.begin('renderer');const scene=new T.Scene();scene.background=new T.Color(0x9ec7d4);scene.fog=new T.Fog(0xddd5bd,45,115);
 const render=new T.WebGLRenderer({antialias:true});render.setSize(innerWidth,innerHeight);render.setPixelRatio(Math.min(devicePixelRatio,1.5));render.toneMapping=T.ACESFilmicToneMapping;render.toneMappingExposure=1.04;render.shadowMap.enabled=true;render.shadowMap.type=T.PCFSoftShadowMap;render.shadowMap.autoUpdate=false;render.shadowMap.needsUpdate=true;document.body.append(render.domElement);
 const sky=new T.HemisphereLight(0xfff6de,0x9b907c,2.4);scene.add(sky);const light=new T.DirectionalLight(0xffe5b3,2.9);light.position.set(-8,45,18);light.target.position.set(-26,16,0);light.castShadow=true;light.shadow.mapSize.set(2048,2048);Object.assign(light.shadow.camera,{left:-44,right:44,top:44,bottom:-44,near:1,far:105});light.shadow.bias=-.0003;light.shadow.radius=4;scene.add(light,light.target);
+const wardPass=createWardRefractionPass(T,render,{variant:'B',scene,reduced:()=>matchMedia('(prefers-reduced-motion: reduce)').matches});
 const root=new T.Group();scene.add(root);const loader=new T.TextureLoader();loading.mark('renderer');
 // Muted texture atlases are derived from the existing approved CC0 maps.
 async function mutedTexture(path,alpha,repeat=1){
@@ -40,7 +42,7 @@ function renderFrame({skipActorUpdate=false}={}){
  light.getWorldPosition(lightV);light.target.getWorldPosition(lightTargetV);const dir=lightTargetV.sub(lightV).normalize();
  arena.visibility?.update(camera,{lightDirection:dir});
  if(!skipActorUpdate){mage.updateActors(0,camera);runtime?.syncMovingGear?.();}
- if(!skipActorUpdate||shadowFrame++%3===0)render.shadowMap.needsUpdate=true;render.render(scene,camera);
+ if(!skipActorUpdate||shadowFrame++%3===0)render.shadowMap.needsUpdate=true;wardPass.render(scene,camera);
 }
 function frame({dt=0,snap=true,advanceActors=true}={}){
  const isDuo=visualMatch.mode==='2v2',portrait=innerWidth<innerHeight;
@@ -60,11 +62,11 @@ function frame({dt=0,snap=true,advanceActors=true}={}){
 }
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?72:53;camera.updateProjectionMatrix();render.setSize(innerWidth,innerHeight);frame();});
 loading.begin('authority');
-runtime=createCasaDaVidaCombat(T,{scene,camera,renderer:render,mage,movement,match:visualMatch,playBounds:FIRST_NOME.playBounds,colliders,onResult:r=>hudStudy?.result(r),onFeedback:m=>hudStudy?.feedback(m),onCamera});await runtime.ready();
+runtime=createCasaDaVidaCombat(T,{scene,camera,renderer:render,mage,movement,wardPass,match:visualMatch,playBounds:FIRST_NOME.playBounds,colliders,onResult:r=>hudStudy?.result(r),onFeedback:m=>hudStudy?.feedback(m),onCamera});await runtime.ready();
 loading.mark('authority');
 loading.begin('hud');
 hudStudy=mountHudLive({runtime});loading.mark('hud');
-loading.begin('prewarm');if(typeof render.compileAsync==='function')await render.compileAsync(scene,camera);frame();await new Promise(resolve=>requestAnimationFrame(resolve));loading.mark('prewarm');
+loading.begin('prewarm');wardPass.prepare();if(typeof render.compileAsync==='function')await render.compileAsync(scene,camera);frame();await new Promise(resolve=>requestAnimationFrame(resolve));loading.mark('prewarm');
 loading.begin('check');if(render.getContext().isContextLost())throw Error('Contexto gráfico perdido');if(mage.actors.length!==(match.mode==='2v2'?4:2))throw Error('Atores ausentes');loading.mark('check');
 function actualStep(dt){mage.updateActors(dt,camera);runtime.update(dt);movement.update(dt);runtime.syncMovingGear?.();}
 return {activate(){hudStudy.activate();let last=performance.now();function tick(now){requestAnimationFrame(tick);const dt=Math.min(.12,Math.max(0,(now-last)/1000));last=now;if(document.hidden||dt===0)return;const steps=Math.ceil(dt/.033);for(let i=0;i<steps;i++)actualStep(dt/steps);frame({dt,snap:false,advanceActors:false});}requestAnimationFrame(tick);}};
