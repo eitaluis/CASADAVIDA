@@ -269,3 +269,7 @@
 .cdv-grimoire .cdv-catalog{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:3px;scrollbar-width:thin;scrollbar-color:#ad8d57 transparent}
 .cdv-grimoire footer{position:static;bottom:auto;background:none;margin-top:8px;padding:3px 0 0}
 @media(max-width:480px) and (orientation:portrait){.cdv-grimoire .cdv-confirm{font-size:13px!important;padding:7px 12px}.cdv-grimoire .cdv-save-status{font-size:10px}}
+
+/* Independent combat fingers: do not let the browser turn the secondary
+   touch into a page/pinch gesture while the joystick owns its pointer. */
+.cdv-duel :is(.cdv-jump,.cdv-attack,.cdv-object,.cdv-interact,.cdv-spell[data-slot]){touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}

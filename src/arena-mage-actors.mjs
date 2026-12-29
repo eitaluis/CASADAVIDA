@@ -3,24 +3,27 @@
 // textures and materials are shared, while skeletons and mixers are distinct.
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
-import {motionMarker} from './mage-motion-markers.mjs?v=cdv-unified-20261229-14';
+import {motionMarker} from './mage-motion-markers.mjs?v=cdv-unified-20261229-15';
 import {retimeActionClip} from './mage-action-timing.mjs';
-import {alignMageNeck} from './mage-neck-posture.mjs?v=cdv-unified-20261229-14';
-import {buildWaxPlaceClip} from './wax-place-clip.mjs?v=cdv-unified-20261229-14';
+import {alignMageNeck} from './mage-neck-posture.mjs?v=cdv-unified-20261229-15';
+import {buildWaxPlaceClip} from './wax-place-clip.mjs?v=cdv-unified-20261229-15';
 import {buildLightningShockClip,createLightningShockReaction} from './lightning-shock-reaction.mjs';
 import {buildMirroredLightningCastClip} from './mage-lightning-clip.mjs';
 import {buildDrainClip} from './mage-drain-clip.mjs';
 import {buildAvatarGroundClips} from './mage-avatar-ground-clips.mjs';
-import {buildDoubleJumpClips,DOUBLE_JUMP_FLIP_DURATION} from './mage-doublejump-clip.mjs?v=cdv-unified-20261229-14';
+import {buildDoubleJumpClips,DOUBLE_JUMP_FLIP_DURATION} from './mage-doublejump-clip.mjs?v=cdv-unified-20261229-15';
 import {createDoubleJumpMotionTrail} from './double-jump-motion-trail.mjs';
 import {createJumpGroundDust} from './jump-ground-dust.mjs';
-import {buildCarterSprint,CARTER_RUN_SPEED,CARTER_CYCLE_PACE} from './carter-sprint.mjs';
-import {analogMovement,fluidYaw,secondFlightPlan,secondFlightAt,flipNativePhase} from './movement-fluidity.mjs?v=cdv-unified-20261229-14';
-const assetURL=new URL('../assets/models/casadavida-mage/cdv-mage-v2-lod.glb?v=cdv-unified-20261229-14',import.meta.url).href;
+import {buildCarterSprint,buildCarterStaffSprint,CARTER_CARRY_RUN,CARTER_RUN_SPEED,CARTER_CYCLE_PACE} from './carter-sprint.mjs?v=cdv-unified-20261229-15';
+import {analogMovement,fluidYaw,secondFlightPlan,secondFlightAt,flipNativePhase} from './movement-fluidity.mjs?v=cdv-unified-20261229-15';
+const assetURL=new URL('../assets/models/casadavida-mage/cdv-mage-v2-lod.glb?v=cdv-unified-20261229-15',import.meta.url).href;
 // Approved Mesh2Motion Push retarget, selected B only. The full braced pose is used
 // while stationary, and the upper-body-only layer follows real grounded running.
-const windMotionURL=new URL('../assets/animations/cdv-wind-resistance-push.json?v=cdv-unified-20261229-14',import.meta.url).href;
+const windMotionURL=new URL('../assets/animations/cdv-wind-resistance-push.json?v=cdv-unified-20261229-15',import.meta.url).href;
 const STORM_WALK_SCALE=.76;
+// A monumental guardian uses the native walk cycle, never the human sprint.
+// Its legs are 4.5× the mage's height: angular speed must be much lower.
+const AVATAR_WALK_SPEED=1.85,AVATAR_WALK_CYCLE_PACE=4.65;
 const exp=(rate,dt)=>1-Math.exp(-rate*dt);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const normAngle=(a)=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -37,7 +40,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   const clips=new Map(gltf.animations.map(c=>[c.name,c]));
   clips.set(windClip.name,windClip);
   clips.set('DrainCast',buildDrainClip(T));
-  clips.set('CarterSprint',buildCarterSprint(T,gltf.scene));
+  const sprint=buildCarterSprint(T,gltf.scene);clips.set('CarterSprint',sprint);clips.set(CARTER_CARRY_RUN,buildCarterStaffSprint(T,gltf.scene,sprint));
   for(const clip of [...buildAvatarGroundClips(T),...buildDoubleJumpClips(T)])clips.set(clip.name,clip);
   for(const [name,clip] of clips)clips.set(name,retimeActionClip(clip));
   clips.set('LightningDoubleMirrored',buildMirroredLightningCastClip(T,gltf.scene,clips,cloneSkeleton));
@@ -67,7 +70,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     }
     const idleClip=role.meta.classId==='combat'&&actions.has('BattleIdle')?'BattleIdle':actions.has('SpellReady')?'SpellReady':'Idle';
     const idle=actions.get(idleClip);idle.reset().play();mixer.update(.45+i*.31);
-    const a={...role,group,model,high,low,mixer,actions,idleClip,current:idleClip,active:idle,lod:0,sleepTime:0,visible:true,ground:r.center.y,movedThisStep:false,runPace:0,runCycleRate:0,runActive:false,runQuiet:0,turnVelocity:0,faceFrame:-1,lock:0,allowMovement:false,onActionComplete:null,autoIdle:true,constraint:{movement:false,jump:false,center:null,radius:null},jumpState:{remaining:2,grounded:true,height:0,velocity:0,flipTime:0,flipDuration:0,flipNativeTime:0,flipPlan:null,landingHold:0,lastFlipLanding:null,onChange:null}};
+    const a={...role,group,model,high,low,mixer,actions,idleClip,current:idleClip,active:idle,lod:0,sleepTime:0,visible:true,ground:r.center.y,movedThisStep:false,runPace:0,runCycleRate:0,runActive:false,runQuiet:0,runPhase:0,runInactive:Infinity,turnVelocity:0,faceFrame:-1,lock:0,allowMovement:false,onActionComplete:null,autoIdle:true,constraint:{movement:false,jump:false,center:null,radius:null},jumpState:{remaining:2,grounded:true,height:0,velocity:0,flipTime:0,flipDuration:0,flipNativeTime:0,flipPlan:null,landingHold:0,lastFlipLanding:null,onChange:null}};
     a.wind={active:false,upper:mixer.clipAction(windUpper),upperWeight:0,upperPlaying:false};
     a.wind.upper.setLoop(T.LoopRepeat,Infinity);
     a.lightningShock=createLightningShockReaction(T,a,shockClip,{reduced:reduceMotion});
@@ -103,15 +106,21 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   }
   function socket(actor,boneName='hand_r'){const b=actor?.model.getObjectByName(boneName);return b?.isBone?b:null;}
   function worldSocket(actor,boneName='hand_r',offset=null){const b=socket(actor,boneName);if(!b)return null;actor.group.updateMatrixWorld(true);return offset?b.localToWorld(offset.clone()):b.getWorldPosition(new T.Vector3());}
-  function face(actor,target,dt=1){const p=target?.group?.position??target?.position??target;if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;const a=actor.group.position,dx=p.x-a.x,dz=p.z-a.z;if(Math.hypot(dx,dz)<.001)return true;const yaw=Math.atan2(dx,dz);if(dt>=.25){actor.group.rotation.y+=normAngle(yaw-actor.group.rotation.y)*exp(18,dt);actor.turnVelocity=0;}else if(actor.faceFrame!==turnFrame){actor.faceFrame=turnFrame;const turn=fluidYaw(actor.group.rotation.y,yaw,actor.turnVelocity,dt);actor.group.rotation.y=turn.yaw;actor.turnVelocity=turn.velocity;}return true;}
+  function face(actor,target,dt=1){const p=target?.group?.position??target?.position??target;if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;const a=actor.group.position,dx=p.x-a.x,dz=p.z-a.z;if(Math.hypot(dx,dz)<.001)return true;const yaw=Math.atan2(dx,dz);if(dt>=.25){actor.group.rotation.y+=normAngle(yaw-actor.group.rotation.y)*exp(18,dt);actor.turnVelocity=0;}else if(actor.faceFrame!==turnFrame){actor.faceFrame=turnFrame;const turn=fluidYaw(actor.group.rotation.y,yaw,actor.turnVelocity,actor.avatarActive?dt*.64:dt);actor.group.rotation.y=turn.yaw;actor.turnVelocity=turn.velocity;}return true;}
   function setStormWind(actor,active){
     if(!actor?.wind)return false;actor.wind.active=!!active;return true;
   }
   function stormSpeed(actor){return actor?.wind?.active&&actor.jumpState?.grounded?STORM_WALK_SCALE:1;}
+  function setAvatarActive(actor,active){if(!actor)return;active=!!active;if(actor.avatarActive===active)return;
+    actor.avatarActive=active;actor.runInactive=Infinity;actor.runPhase=0;
+    // Never inherit the human sprint mixer rate when the body expands.
+    actor.runCycleRate=0;actor.runPace=0;
+  }
+  const walkSpeed=actor=>(actor?.avatarActive?AVATAR_WALK_SPEED:CARTER_RUN_SPEED)*stormSpeed(actor);
   function stormPoseEligible(actor){return !!actor.wind?.active&&actor.jumpState?.grounded&&!actor.jumpState.landingHold&&actor.lock<=0&&!actor.constraint?.movement&&!actor.lightningShock?.inspect().active&&!actor.impactRecoil?.active;}
   function stepWindLayer(actor,dt){
     const w=actor.wind;if(!w)return;
-    const eligible=stormPoseEligible(actor)&&actor.current==='CarterSprint';
+    const eligible=stormPoseEligible(actor)&&(actor.current==='CarterSprint'||actor.current===CARTER_CARRY_RUN);
     const level=eligible ? .92 : 0;
     if(actor.lock>0||!actor.jumpState.grounded||actor.lightningShock?.inspect().active||actor.impactRecoil?.active||actor.constraint?.movement){
       w.upperWeight=0;w.upper.stop();w.upperPlaying=false;return;
@@ -121,12 +130,23 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     if(w.upperPlaying){w.upper.setEffectiveWeight(w.upperWeight);if(!eligible&&w.upperWeight<.005){w.upper.stop();w.upperPlaying=false;w.upperWeight=0;}}
   }
   function locomotion(actor,speed,dt){
-    if(actor.lock>0||!actor.jumpState.grounded||actor.jumpState.landingHold>0)return;
+    if(actor.lock>0||!actor.jumpState.grounded||actor.jumpState.landingHold>0){actor.runInactive=Infinity;return;}
     if(speed>.28){actor.runActive=true;actor.runQuiet=0;}else if(speed<.13){actor.runQuiet+=dt;if(actor.runQuiet>.075)actor.runActive=false;}else actor.runQuiet=0;
-    const target=actor.runActive?clamp(speed/CARTER_CYCLE_PACE,.20,1.58):0;
-    actor.runCycleRate+=(target-actor.runCycleRate)*exp(12,dt);
-    if(actor.runActive)play(actor,'CarterSprint',{fade:.18,scale:Math.max(.20,actor.runCycleRate)});
-    else play(actor,stormPoseEligible(actor)?'WindResistanceB':actor.idleClip,{fade:.21});
+    const giant=actor.avatarActive,cycle=giant?'Walk':actor.carryStaff?CARTER_CARRY_RUN:'CarterSprint';
+    const target=actor.runActive?(giant?clamp(speed/AVATAR_WALK_CYCLE_PACE,.10,.49):clamp(speed/CARTER_CYCLE_PACE,.20,1.22)):0;
+    actor.runCycleRate+=(target-actor.runCycleRate)*exp(10,dt);
+    const sprint=actor.actions.get(cycle);
+    if(actor.runActive){
+      const resume=actor.current===actor.idleClip&&actor.runInactive<.28||actor.current!==cycle&&['CarterSprint',CARTER_CARRY_RUN].includes(actor.current)&&!giant;
+      play(actor,cycle,{fade:giant?.30:.21,scale:Math.max(giant?.10:.20,actor.runCycleRate)});
+      // A tiny release or reversal is not a new footfall. Preserve cycle
+      // phase through the brief idle blend rather than snapping to frame 0.
+      if(resume)sprint.time=actor.runPhase;
+      actor.runPhase=sprint.time;actor.runInactive=0;
+    }else{
+      actor.runInactive+=dt;
+      play(actor,stormPoseEligible(actor)?'WindResistanceB':actor.idleClip,{fade:giant?.30:.24,scale:giant?.58:1});
+    }
   }
   function setActorConstraint(actor,{movement=false,jump=false,center=null,radius=null}={}){if(!actor)return false;actor.constraint={movement:!!movement,jump:!!jump,center:center&&Number.isFinite(center.x)&&Number.isFinite(center.z)?{x:center.x,z:center.z}:null,radius:Number.isFinite(radius)&&radius>0?radius:null};return true;}
   function constrains(actor,x,z){const c=actor.constraint;return Boolean(c?.movement||c?.center&&c?.radius&&Math.hypot(x-c.center.x,z-c.center.z)>c.radius);}
@@ -140,7 +160,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     const t=target?.group?.position??target?.position??target;if(!actor||!t||!Number.isFinite(t.x)||!Number.isFinite(t.z))return {moved:false,distance:Infinity};
     const p=actor.group.position,dx=t.x-p.x,dz=t.z-p.z,d=Math.hypot(dx,dz);face(actor,t,dt);
     if(d<=stopDistance||blocked||actor.constraint?.movement||actor.lock>0&&!actor.allowMovement){actor.runPace*=Math.exp(-18*dt);locomotion(actor,0,dt);return {moved:false,distance:d};}
-    actor.runPace+=(CARTER_RUN_SPEED*stormSpeed(actor)-actor.runPace)*exp(13,dt);
+    actor.runPace+=(walkSpeed(actor)-actor.runPace)*exp(actor.avatarActive?7:13,dt);
     const step=Math.min(Math.max(0,d-stopDistance),actor.runPace*dt);
     const oldX=p.x,oldZ=p.z,nx=p.x+dx/d*step,nz=p.z+dz/d*step;
     if(!actorBlocked(actor,nx,p.z))p.x=nx;if(!actorBlocked(actor,p.x,nz))p.z=nz;
@@ -186,7 +206,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     if(dt>0)turnFrame++;camera.updateMatrixWorld();mat.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(mat);
     for(const a of actors){
       if(dt>0){a.staffThrowPose?.restore?.();a.impactRecoil?.restore?.();a.jumpState.landingHold=Math.max(0,a.jumpState.landingHold-dt);}
-      if(a.id!=='player'){stepJumpActor(a,dt);if(dt>0){if(!a.movedThisStep){a.runPace*=Math.exp(-18*dt);if(a.lock<=0&&a.jumpState.grounded&&(a.current==='CarterSprint'||a.current==='DoubleJumpFlip'||a.current==='Jump'||a.current==='WindResistanceB'||a.current===a.idleClip))locomotion(a,0,dt);}a.movedThisStep=false;}}
+      if(a.id!=='player'){stepJumpActor(a,dt);if(dt>0){if(!a.movedThisStep){a.runPace*=Math.exp(-18*dt);if(a.lock<=0&&a.jumpState.grounded&&(a.current==='CarterSprint'||a.current===CARTER_CARRY_RUN||a.current==='Walk'||a.current==='DoubleJumpFlip'||a.current==='Jump'||a.current==='WindResistanceB'||a.current===a.idleClip))locomotion(a,0,dt);}a.movedThisStep=false;}}
       if(a.lock>0&&dt>0){a.lock=Math.max(0,a.lock-dt);if(a.lock===0){const cb=a.onActionComplete;a.onActionComplete=null;cb?.(a);if(a.lock===0&&a.autoIdle&&a.jumpState.grounded){if(a.id!=='player')locomotion(a,a.movedThisStep?a.runPace:0,dt);}}}
       const distance=camera.position.distanceTo(a.group.position);
       const desired=a.lod===0?(distance>24?1:0):(distance<20?0:1);
@@ -211,12 +231,12 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
         }
       }
       for(const b of a.high.skeleton.bones)bones.add(b);
-      return {id:a.id,team:a.team,name:a.meta.name,classId:a.meta.classId,elementId:a.meta.elementId,position:a.group.position.toArray(),yaw:a.group.rotation.y,lod:a.lod,visible:a.visible,clip:a.current,time:a.active.time,lock:a.lock,idleClip:a.idleClip,jump:jumpStatus(a),flipBlur:a.flipTrail?.inspect(),lightningShock:a.lightningShock?.inspect(),stormWind:{active:a.wind.active,speedScale:stormSpeed(a),upperWeight:a.wind.upperWeight},
+      return {id:a.id,team:a.team,name:a.meta.name,classId:a.meta.classId,elementId:a.meta.elementId,position:a.group.position.toArray(),yaw:a.group.rotation.y,runCycleRate:a.runCycleRate,lod:a.lod,visible:a.visible,clip:a.current,time:a.active.time,lock:a.lock,idleClip:a.idleClip,jump:jumpStatus(a),flipBlur:a.flipTrail?.inspect(),lightningShock:a.lightningShock?.inspect(),stormWind:{active:a.wind.active,speedScale:stormSpeed(a),upperWeight:a.wind.upperWeight},
         skinBones:a.high.skeleton.bones.length,highTri:a.high.geometry.index.count/3,lowTri:a.low.geometry.index.count/3};
     });
     return {actors:info,jumpDust:jumpDust.inspect(),geometryObjects:gs.size,materialObjects:ms.size,textureObjects:tex.size,uniqueBones:bones.size,mixerCount:mixers.size,assetLoads:1,activeTriangles:info.filter(a=>a.visible).reduce((s,a)=>s+(a.lod?a.lowTri:a.highTri),0)};
   }
-  return {actors,sampleActionAt,locomotion,player:actors[0],rival:actors[1],play,playAction,actionDuration,motionMarker,setReady,getActor,face,approach,socket,worldSocket,forward,setActorConstraint,setStormWind,stormSpeed,constrains,jumpActor,stepJumpActor,jumpStatus,updateActors,inspect};
+  return {actors,sampleActionAt,locomotion,player:actors[0],rival:actors[1],play,playAction,actionDuration,motionMarker,setReady,getActor,face,approach,socket,worldSocket,forward,setActorConstraint,setStormWind,stormSpeed,setAvatarActive,walkSpeed,constrains,jumpActor,stepJumpActor,jumpStatus,updateActors,inspect};
 }
 
 export function createMovementPreview(T,{mage,camera,playBounds,colliders=[],onJump=()=>{}}){
@@ -254,14 +274,14 @@ export function createMovementPreview(T,{mage,camera,playBounds,colliders=[],onJ
     const stick=analogMovement(x,y);x=stick.x;y=stick.y;const n=stick.strength;
     // Screen-relative movement, in the camera's horizontal plane.
     camera.getWorldDirection(forward);forward.y=0;if(forward.lengthSq()<.0001)forward.set(0,0,-1);else forward.normalize();
-    right.set(-forward.z,0,forward.x);const speed=CARTER_RUN_SPEED*(mage.stormSpeed?.(player)??1);
+    right.set(-forward.z,0,forward.x);const speed=mage.walkSpeed(player);
     desired.copy(forward).multiplyScalar(y*speed).addScaledVector(right,x*speed);
-    velocity.lerp(desired,exp(n>.02?13:18,dt));
+    velocity.lerp(desired,exp(player.avatarActive?(n>.02?7:10):(n>.02?13:18),dt));
     const p=player.group.position,px=p.x+velocity.x*dt,pz=p.z+velocity.z*dt;
     if(!blocked(px,p.z))p.x=px;else velocity.x=0;
     if(!blocked(p.x,pz))p.z=pz;else velocity.z=0;
     const s=velocity.length();
-    if(s>.28){const yaw=Math.atan2(velocity.x,velocity.z),turn=fluidYaw(player.group.rotation.y,yaw,player.turnVelocity,dt);player.group.rotation.y=turn.yaw;player.turnVelocity=turn.velocity;}else player.turnVelocity*=Math.exp(-18*dt);
+    if(s>.28){const yaw=Math.atan2(velocity.x,velocity.z),turn=fluidYaw(player.group.rotation.y,yaw,player.turnVelocity,player.avatarActive?dt*.64:dt);player.group.rotation.y=turn.yaw;player.turnVelocity=turn.velocity;}else player.turnVelocity*=Math.exp(-18*dt);
     mage.stepJumpActor(player,dt);
     p.y=player.ground+Math.max(0,state.height);
     mage.locomotion(player,s,dt);

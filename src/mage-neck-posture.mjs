@@ -9,6 +9,7 @@ const POSTURE=Object.freeze({
   SpellReady:[-11,7],
   StaffReady:[-17,12],
   CarterSprint:[-27,12],
+  CarterSprintStaff:[-27,12],
   Run:[-23,11],
   Walk:[-17,9],
   AttackMelee:[-9,4],

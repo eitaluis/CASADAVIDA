@@ -1,11 +1,11 @@
-import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261229-14';
-import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261229-14';
+import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261229-15';
+import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261229-15';
 
 import * as T from 'three';
-import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261229-14';
-import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261229-14';
-import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261229-14';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261229-14';
+import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261229-15';
+import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261229-15';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261229-15';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261229-15';
 export async function bootArena({match,loading}){
 const visualMatch=match;
 loading.begin('renderer');const scene=new T.Scene();scene.background=new T.Color(0x9ec7d4);scene.fog=new T.Fog(0xddd5bd,45,115);
@@ -66,6 +66,6 @@ loading.begin('hud');
 hudStudy=mountHudLive({runtime});loading.mark('hud');
 loading.begin('prewarm');if(typeof render.compileAsync==='function')await render.compileAsync(scene,camera);frame();await new Promise(resolve=>requestAnimationFrame(resolve));loading.mark('prewarm');
 loading.begin('check');if(render.getContext().isContextLost())throw Error('Contexto gráfico perdido');if(mage.actors.length!==(match.mode==='2v2'?4:2))throw Error('Atores ausentes');loading.mark('check');
-function actualStep(dt){mage.updateActors(dt,camera);runtime.update(dt);movement.update(dt);}
+function actualStep(dt){mage.updateActors(dt,camera);runtime.update(dt);movement.update(dt);runtime.syncMovingGear?.();}
 return {activate(){hudStudy.activate();let last=performance.now();function tick(now){requestAnimationFrame(tick);const dt=Math.min(.12,Math.max(0,(now-last)/1000));last=now;if(document.hidden||dt===0)return;const steps=Math.ceil(dt/.033);for(let i=0;i<steps;i++)actualStep(dt/steps);frame({dt,snap:false,advanceActors:false});}requestAnimationFrame(tick);}};
 }

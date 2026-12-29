@@ -1,3 +1,4 @@
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 // Conservative, engine-local static visibility foundation for Casa da Vida.
 // Never receives dynamic actors, combat effects, collision authority or DOM.
 // Occlusion is only against explicitly supplied opaque convex boxes, not a
@@ -68,7 +69,7 @@ export function createStaticArenaVisibility(T,{root,occluders=[],exclude=[],lodS
    if(!m.isInstancedMesh&&!m.userData.visibilityOccluder){if(!batches.has(id))batches.set(id,[]);batches.get(id).push(m);}else owned.push(m);
   }
   for(const list of batches.values()){
-   if(list.length<3){owned.push(...list);continue;}
+   if(list.length<2){owned.push(...list);continue;}
    const initial=list[0],batch=new T.InstancedMesh(initial.geometry,initial.material,list.length);
    batch.name=initial.name+' (instâncias '+list.length+')';batch.castShadow=initial.castShadow;batch.receiveShadow=initial.receiveShadow;batch.frustumCulled=true;
    for(let i=0;i<list.length;i++){list[i].updateMatrix();batch.setMatrixAt(i,list[i].matrix);root.remove(list[i]);}
@@ -78,6 +79,22 @@ export function createStaticArenaVisibility(T,{root,occluders=[],exclude=[],lodS
    // (closest/largest) projected radius across the whole batch.
    const spec=lodSpecs.get(initial);if(spec){lodSpecs.set(batch,{...spec,radius:Math.max(...list.map(m=>lodSpecs.get(m).radius))});}
    owned.push(batch);batchedInstances+=list.length;batchedDrawsSaved+=list.length-1;
+  }
+  // Collapse remaining static decorations with the same exact material
+  // and shadow flags. Keep active radial LODs and explicit occluders separate.
+  // World-space bounds, collisions, and original transforms are unchanged.
+  const staticByMat=new Map();
+  for(const m of owned){if(m.isInstancedMesh||m.userData.visibilityOccluder||lodSpecs.has(m)||m.isSkinnedMesh)continue;
+   const key=[m.material.uuid,m.castShadow,m.receiveShadow].join('|');if(!staticByMat.has(key))staticByMat.set(key,[]);staticByMat.get(key).push(m);}
+  for(const list of staticByMat.values()){
+   if(list.length<2)continue;
+   const first=list[0],copies=list.map(m=>{m.updateMatrix();return m.geometry.clone().applyMatrix4(m.matrix);});
+   let merged=null;try{merged=mergeGeometries(copies,false);}catch{}finally{copies.forEach(g=>g.dispose());}
+   if(!merged)continue;
+   merged.computeBoundingBox();merged.computeBoundingSphere();geometries.add(merged);
+   const mesh=new T.Mesh(merged,first.material);mesh.name='Arena decoration batch';mesh.castShadow=first.castShadow;mesh.receiveShadow=first.receiveShadow;
+   for(const m of list){root.remove(m);const index=owned.indexOf(m);if(index>=0)owned.splice(index,1);}owned.push(mesh);
+   batchedDrawsSaved+=list.length-1;batchedInstances+=list.length;
   }
   for(const m of owned){group.add(m);m.frustumCulled=true;const spec=lodSpecs.get(m);if(spec){const bb=m.isInstancedMesh?(m.boundingBox??m.computeBoundingBox()??m.boundingBox)?.clone():boundsFor(m).clone();if(m.isInstancedMesh&&bb)bb.applyMatrix4(root.matrixWorld);eligible.push({mesh:m,spec,box:bb??b.clone(),level:0});}}
   group.updateMatrixWorld(true);b.expandByScalar(.12);

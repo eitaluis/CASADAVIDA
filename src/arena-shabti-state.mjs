@@ -3,7 +3,7 @@
 export const SHABTI_AWAKEN_ID='animate-shabti';
 export const SHABTI_RULES=Object.freeze({hp:72,cost:0,range:2.15,cooldown:5,awakeSeconds:1.16,descendSeconds:2.25,rebuildSeconds:null,maxPerCaster:1,walkSpeed:1.15,reach:2.20,jabDamage:12,kickDamage:15});
 export const SHABTI_HEIGHT=4.78;
-export const SHABTI_PEDESTAL=Object.freeze({height:.84,width:1.72,depth:1.40,stepHeight:.38,stepDepth:.64,stepCenter:1.02,exitDistance:2.65});
+export const SHABTI_PEDESTAL=Object.freeze({height:.84,width:1.04,depth:1.02,stepHeight:.38,stepDepth:.48,stepCenter:.68,exitDistance:2.65});
 const Y=16.875;
 // Outside the starting circles and central lane; no permanent obstacle in court.
 export const ARENA_SHABTI_POSITIONS=Object.freeze([
@@ -51,10 +51,14 @@ export function createArenaShabtiState({positions=ARENA_SHABTI_POSITIONS,readAct
   if(resolveContact)return resolveContact(s,a);
   return {x:s.position.x+dx/r*.35,y:a.position.y+1.201,z:s.position.z+dz/r*.35};
  }
+ function canSelect(id,caster){
+  const s=byId(id),a=typeof caster==='string'?actorById(caster):caster;
+  return Boolean(s?.state==='stone'&&s.hp>0&&usable(a)&&canAwakenShabti(a.profile??a)
+   &&records.filter(r=>r.owner===a.id&&active(r)&&r.state!=='stone').length<SHABTI_RULES.maxPerCaster);
+ }
  function canAwaken(id,caster){
   const s=byId(id),a=typeof caster==='string'?actorById(caster):caster;
-  return Boolean(s?.state==='stone'&&s.hp>0&&usable(a)&&canAwakenShabti(a.profile??a)&&gap(a.position,s.position)<=SHABTI_RULES.range&&Math.abs(a.position.y-s.home.y)<=1.0&&(()=>{const p=contactPoint(id,a);return finite(p)&&lineClear({...a.position,y:a.position.y+1.20},p,a,s);})()
-   &&records.filter(r=>r.owner===a.id&&active(r)&&r.state!=='stone').length<SHABTI_RULES.maxPerCaster);
+  return Boolean(canSelect(id,a)&&gap(a.position,s.position)<=SHABTI_RULES.range&&Math.abs(a.position.y-s.home.y)<=1.0&&(()=>{const p=contactPoint(id,a);return finite(p)&&lineClear({...a.position,y:a.position.y+1.20},p,a,s);})());
  }
  function awaken(id,caster,{hand}={}){
   const s=byId(id),a=typeof caster==='string'?actorById(caster):caster,target=contactPoint(id,a);
@@ -138,5 +142,5 @@ export function createArenaShabtiState({positions=ARENA_SHABTI_POSITIONS,readAct
  function reset(){
   for(const s of records){Object.assign(s,{position:platformTop(s.home),onPedestal:true,yaw:records.indexOf(s)%2?-Math.PI*.5:Math.PI*.5,hp:SHABTI_RULES.hp,state:'stone',team:null,owner:null,age:0,hitAge:Infinity,hitKind:null,attack:null,moving:false,attacks:0,peaceUntil:0,version:s.version+1});s.seen.clear();}elapsed=0;serial=0;onEvent({type:'reset'});
  }
- return {targets,pacify,remainsTargets,repair,canAwaken,contactPoint,awaken,hit,update,reset,pedestals:()=>records.flatMap(pedestalBounds),snapshot:()=>records.map(brief),elapsed:()=>elapsed};
+ return {targets,pacify,remainsTargets,repair,canSelect,canAwaken,contactPoint,awaken,hit,update,reset,pedestals:()=>records.flatMap(pedestalBounds),snapshot:()=>records.map(brief),elapsed:()=>elapsed};
 }

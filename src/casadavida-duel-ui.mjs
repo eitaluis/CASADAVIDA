@@ -171,7 +171,42 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
  }
  function openGrimoire(){if(!openDialog(grimoire))return false;draft=ids.slice();selected=0;g('.cdv-save-status').textContent='Alterações salvas automaticamente';renderGrimoire();return true;}
  function openInventory(){if(!openDialog(inventory))return false;const list=i('.cdv-items');list.replaceChildren();for(const item of itemCatalog){const b=node(doc,'button','cdv-option');b.type='button';b.dataset.item=item.id;b.innerHTML=icon(item.icon??'bag');b.append(node(doc,'strong','',item.label));b.disabled=Boolean(item.disabled);b.setAttribute('aria-pressed',String(item.id===model.equipped));list.append(b);}return true;}
- listen(root,'click',e=>{const card=e.target.closest('[data-target]');if(card)return command('target',card.dataset.target);const button=e.target.closest('button');if(!button||button.disabled)return;if(button.matches('.cdv-spell-more')){expanded=!expanded;renderWheel();q('.cdv-spell-more')?.focus({preventScroll:true});return;}if(button.matches('.cdv-book'))return openGrimoire();if(button.matches('.cdv-inv'))return openInventory();if(button.matches('.cdv-lock'))return command('lock');if(button.matches('.cdv-attack'))return command('attack');if(button.matches('.cdv-jump'))return command('jump');if(button.matches('.cdv-object'))return command('object');if(button.matches('.cdv-interact'))return command('interact');if(button.dataset.slot!=null){const id=ids[Number(button.dataset.slot)];if(id)command('cast',id);}});
+ // A secondary finger is not guaranteed to synthesize a click on iOS.
+ // Fire combat actions on that finger's own pointerdown, without releasing
+ // the joystick or intercepting the camera's pointer. Mouse/keyboard clicks
+ // and UI menu buttons retain their existing activation semantics.
+ const directActionSelector='.cdv-attack,.cdv-jump,.cdv-object,.cdv-interact,.cdv-spell[data-slot]';
+ const recentTouch=new WeakMap();
+ function directAction(button){
+  if(button.matches('.cdv-attack'))return command('attack');
+  if(button.matches('.cdv-jump'))return command('jump');
+  if(button.matches('.cdv-object'))return command('object');
+  if(button.matches('.cdv-interact'))return command('interact');
+  if(button.dataset.slot!=null){const id=ids[Number(button.dataset.slot)];if(id)return command('cast',id);}
+  return false;
+ }
+ listen(root,'pointerdown',e=>{
+  if(e.pointerType!=='touch'&&e.pointerType!=='pen')return;
+  const button=e.target.closest?.(directActionSelector);if(!button||button.disabled)return;
+  recentTouch.set(button,performance.now());
+  if(e.cancelable)e.preventDefault();
+  directAction(button);
+ },{passive:false});
+ listen(root,'click',e=>{
+  const card=e.target.closest('[data-target]');if(card)return command('target',card.dataset.target);
+  const button=e.target.closest('button');if(!button||button.disabled)return;
+  if(button.matches(directActionSelector)){
+   // Suppress the optional compatibility click for the same touch, including
+   // long presses. Never eat keyboard/accessibility activations (detail=0).
+   const last=recentTouch.get(button);
+   if(last!=null&&(e.pointerType==='touch'||e.pointerType==='pen'||e.sourceCapabilities?.firesTouchEvents||e.detail>0&&performance.now()-last<1300)){recentTouch.delete(button);return;}
+   return directAction(button);
+  }
+  if(button.matches('.cdv-spell-more')){expanded=!expanded;renderWheel();q('.cdv-spell-more')?.focus({preventScroll:true});return;}
+  if(button.matches('.cdv-book'))return openGrimoire();
+  if(button.matches('.cdv-inv'))return openInventory();
+  if(button.matches('.cdv-lock'))return command('lock');
+ });
  listen(grimoire,'click',e=>{const b=e.target.closest('button');if(!b)return;if(b.matches('.cdv-close'))return grimoire.close();if(b.dataset.editSlot!=null){selected=Number(b.dataset.editSlot);renderGrimoire();}if(b.dataset.pick){const next=assignDuelSlot(ids,selected,b.dataset.pick,catalog);if(onLoadout(next.slice())===true){ids=next.slice();draft=ids.slice();if(selected===3)expanded=true;renderWheel();renderGrimoire();g('.cdv-save-status').textContent='✓ '+data.get(b.dataset.pick).name+' no espaço '+(selected+1);}else{g('.cdv-save-status').textContent='Não foi possível salvar. Tente novamente.';}}if(b.matches('.cdv-confirm'))grimoire.close();});
  listen(inventory,'click',e=>{const b=e.target.closest('button');if(!b)return;if(b.matches('.cdv-close'))return inventory.close();if(b.dataset.item&&onCommand('equip',b.dataset.item)===true)inventory.close();});
  for(const d of [grimoire,inventory,result])listen(d,'close',()=>{if(modal===d){modal=null;onModal(false);}});
