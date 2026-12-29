@@ -1,7 +1,7 @@
 // Original authored Three.js visual reconstruction; no external models, textures or protected art.
 // Authoritative events only. No damage, HP, cooldown or targeting changes here.
-import {shadowClonePose,CLONE_DASH_DURATION} from './necromancy-authority.mjs?v=cdv-unified-20261229-37';
-import {createGhostKnightPool} from './shadow-ghost-knight.mjs?v=cdv-unified-20261229-37';
+// Clone positions and contact timing come solely from authority's clone-pose event.
+import {createGhostKnightPool} from './shadow-ghost-knight.mjs?v=cdv-unified-20261229-38';
 import {createArticulatedHands,GRIP_PALM} from './mage-articulated-hands.mjs';
 export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,camera=null,necromancerCount=1,loader=new T.TextureLoader()}){
  const root=new T.Group();root.name='Necromancy effects';scene.add(root);
@@ -60,7 +60,7 @@ export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,cam
   const group=new T.Group();group.name=e.id;root.add(group);
   const j={id:e.id,spell:e.spell,actor:e.actor,target:e.target,origin:e.origin,point:e.point,duration:e.duration||2,windup:e.windup||0,age:0,released:false,finishAt:null,impactAt:-9,impactIndex:0,group};
   if(e.spell==='necromancy-shadow-clones'){
-   j.cloneVisual=acquireClones();j.figures=j.cloneVisual?.figures??[];j.cloneHp=[4,4];j.cloneHits=[-99,-99];j.paths=[null,null];j.contact=[false,false];
+   j.cloneVisual=acquireClones();j.figures=j.cloneVisual?.figures??[];j.cloneHp=[4,4];j.cloneHits=[-99,-99];j.ghostPoses=[null,null];j.contact=[false,false];
    j.sparks=new T.InstancedMesh(sparkGeo,sparkMat,mobile?12:24);group.add(j.sparks);j.sparks.frustumCulled=false;j.sparks.count=0;
   }else if(e.spell==='necromancy-shadow-prison'){
    j.prison=borrowPrison();j.hands=j.prison?.hands??[];j.ankles=[];j.bound=false;
@@ -78,7 +78,7 @@ export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,cam
   if(phase==='start'){if(!jobs.has(e.id))spawn(e);}
   if(phase==='release')release(e);
   const j=jobs.get(e.id);if(!j)return;
-  if(phase==='clone-dash'&&j.paths)j.paths[e.index]=e.path;
+  if(phase==='clone-pose'&&j.ghostPoses)j.ghostPoses[e.index]=e.pose;
   if(phase==='impact'||phase==='tick'){j.impactAt=j.age;j.impactIndex=e.index||0;if(j.contact)j.contact[e.index]=!!e.contact;if(j.hands)j.bound=true;}
   if(phase==='clone-hit'||phase==='clone-defeated'){j.cloneHp[e.index]=e.health;j.cloneHits[e.index]=j.age;}if(phase==='finish')j.finishAt=j.age;
  }
@@ -90,15 +90,15 @@ export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,cam
   const sprite=(m,p,w,h,frame,alpha)=>{m.visible=alpha>.005;m.position.copy(p);m.scale.set(w,h,1);if(camera)m.quaternion.copy(camera.quaternion);m.material.uniforms.frame.value=frame;m.material.uniforms.alpha.value=alpha;};
   j.cloneAudit=[];
   for(let i=0;i<j.figures.length;i++){
-   const f=j.figures[i],path=j.paths[i],p=shadowClonePose(T,path?.a??a,path?.b??b,t,i),q=p.age,dur=CLONE_DASH_DURATION,appear=smooth((t-.18)/.28),decay=1-smooth((q-dur)/.22),dead=j.cloneHp[i]<=0,opacity=p.opacity*fade*(dead?clamp(1-(j.age-j.cloneHits[i])*9,0,1):1);
+   const f=j.figures[i],p=j.ghostPoses[i];if(!p)continue;const q=p.age,appear=smooth((t-.18)/.28),dead=j.cloneHp[i]<=0,opacity=p.opacity*fade*(dead?clamp(1-(j.age-j.cloneHits[i])*9,0,1):1);
    if(f.knight)ghostPool.pose(f.knight,p,t,opacity);
-   const tail=smooth(q/.08)*(1-smooth((q-dur)/.16));
+   const tail=clamp((p.speed??0)/10.5,0,1),vanish=p.status==='fade'?1:0;
    sprite(f.birth,p.start.clone().add(new T.Vector3(0,.60,0)),1.6,1.75,Math.min(63,Math.floor(t*95)),appear*Math.max(0,1-(t-.22)*1.8)*.65*fade*(dead?0:1));
-   sprite(f.trail,p.start.clone().lerp(p.feet,.74).add(new T.Vector3(0,.68,0)),2.45,1.35,Math.floor((t*30+i*14)%64),tail*opacity*.67);
-   sprite(f.vanish,p.end.clone().add(new T.Vector3(0,.63,0)),1.7,1.7,Math.min(63,Math.floor(Math.max(0,q-dur)*180)),smooth((q-dur)/.08)*decay*.9*fade*(dead?0:1));
+   sprite(f.trail,p.feet.clone().addScaledVector(p.direction,-.65).add(new T.Vector3(0,.68,0)),2.45,1.35,Math.floor((t*30+i*14)%64),tail*opacity*.67);
+   sprite(f.vanish,p.feet.clone().add(new T.Vector3(0,.63,0)),1.7,1.7,Math.min(63,Math.floor(q*90)%64),vanish*opacity*.88*fade*(dead?0:1));
    const pulse=j.contact[i]&&j.impactIndex===i?Math.max(0,1-(j.age-j.impactAt)/.10):0;
-   sprite(f.glint,(path?.b??b).clone().add(new T.Vector3(0,.94,0)),1.35,.72,Math.floor(Math.abs(q-dur/2)*150)%64,pulse*.60);
-   j.cloneAudit.push({i,position:p.feet.toArray(),start:p.start.toArray(),end:p.end.toArray(),opacity,native:f.knight?.active??null,contact:j.contact[i],phase:q,blade:f.knight?.bladeAudit??null});
+   sprite(f.glint,b.clone().add(new T.Vector3(0,.94,0)),1.35,.72,Math.floor(Math.abs(q)*150)%64,pulse*.60);
+   j.cloneAudit.push({i,position:p.feet.toArray(),start:p.start.toArray(),end:p.end.toArray(),opacity,native:f.knight?.active??null,contact:j.contact[i],phase:q,slash:p.phase,status:p.status,attempts:p.attempts,moved:p.moved,blade:f.knight?.bladeAudit??null});
   }
   putParticles(j,j.sparks.instanceMatrix.count,(i,n)=>{const q=i/n,theta=q*6.28+t*3,rad=.2+q*.7,flash=j.contact[j.impactIndex]?Math.max(0,1-(j.age-j.impactAt)*5):0;return [b.clone().add(new T.Vector3(Math.sin(theta)*rad,.72+q*.55,Math.cos(theta)*rad)),flash*fade*(.4+q),1];});
  }

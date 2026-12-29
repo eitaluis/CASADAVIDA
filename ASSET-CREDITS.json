@@ -844,7 +844,7 @@
       "license": "CC BY 4.0",
       "licenseSource": "https://vinish.dev/free-3d-models/premium-game-enemies",
       "sourceSHA256": "add124bfa3d8b05d419dd7507553c92eedcef2fd66b42f7fdc6f8b1ee7ae8495",
-      "role": "Approved G Ghost Knight. Original mesh, rig and Hover, Rush, Wide Sword Swing clips retained; removed unused image textures and unused animation entries; spectral material used at runtime.",
+      "role": "Approved G Ghost Knight. Original mesh, rig and Hover, Rush, Wide Sword Swing clips retained; removed unused image textures and unused animation entries; spectral material and reversed native upper-body phase with horizontal wrist/palm fitting used at runtime.",
       "sha256": "7cefecda5300de135ce73837f0157877155370a246f405a4a69a524998233641",
       "bytes": 2673552
     },
