@@ -8,7 +8,7 @@ export const ELEMENTAL_SPELLS=Object.freeze({
  'alyssa-earth':make('alyssa-earth','alyssa','TERRA','Fratura em onda',24,11.2,0xb39761,'Alyssa toca o solo e faz um rastro de terra avançar à sua frente por até 11 metros, respeitando paredes e desníveis.',{motion:'earth-palm',width:.78,speed:8.4,recover:1.95,damage:14}),
  'alyssa-quake':make('alyssa-quake','alyssa','TERREMOTO','Abalo sísmico',44,5.8,0xb39761,'O abalo nasce na mão de Alyssa, atravessa o chão e persiste ao redor do rival.',{motion:'earth-quake',radius:5.2,warning:.32,impact:.48,travelSpeed:7.8,maxTravel:1.25,duration:4.8,cooldown:6.2,recover:2.77,strikes:8,damage:6,knockdown:true}),
  'amos-lightning':make('amos-lightning','amos','RELÂMPAGO','Descarga contínua',27,20,0x94d5ff,'Mantém uma descarga elétrica por três segundos e imobiliza o rival atingido.',{motion:'lightning-cast',travel:.13,recover:3.45,cooldown:7.8,duration:3.0,tickInterval:.50,ticks:6,damage:3.5}),
- 'amos-storm':make('amos-storm','amos','TEMPESTADE','Trovoada',52,9.5,0x94d5ff,'Convoca uma tempestade prolongada, com três relâmpagos ofensivos anunciados e descargas no solo.',{motion:'storm-charge',radius:2.65,windup:.06,interval:3.15,warning:.36,strikes:3,duration:9.2,cooldown:11,recover:1.25,damage:8})
+ 'amos-storm':make('amos-storm','amos','TEMPESTADE','Trovoada',74,20,0x94d5ff,'Invoca uma grande tempestade de longa duração, ventos violentos e descargas que fraturam o solo.',{motion:'storm-charge',radius:16.8,windup:.25,interval:2.65,warning:.45,strikes:5,duration:14.4,cooldown:17,recover:3.6,damage:8})
 });
 export function elementalSpellsFor(profile){const id=typeof profile==='string'?profile:profile?.id;const affinity=profile?.custom&&profile.classId==='elemental'?{earth:'alyssa',air:'amos',water:'water'}[profile.elementId]:null;return Object.values(ELEMENTAL_SPELLS).filter(s=>s.actor===id||Boolean(affinity&&s.actor===affinity));}
 export function canUseElementalSpell(profile,id){return elementalSpellsFor(profile).some(s=>s.id===id);}
@@ -30,7 +30,7 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
  function choose(c,s,origin){
   const all=targets(c).filter(t=>{
    const delta=t.position.clone().sub(c.position).setY(0),d=delta.length();
-   return d>.28&&d<=s.range&&delta.normalize().dot(c.forward)>=.63&&clear(origin,chest(t),c,t);
+   return d>.28&&d<=s.range&&(s.motion==='storm-charge'||delta.normalize().dot(c.forward)>=.63)&&clear(origin,chest(t),c,t);
   });
   // Honor arena lock when it is still a physically valid visible target.
   return all.find(t=>t.id===c.targetId)??(c.strictTarget?null:all.sort((a,b)=>flatDistance(a.position,c.position)-flatDistance(b.position,c.position))[0]??null);
@@ -101,13 +101,14 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
     if(!clear(origin,r.point,c,pick)){let lo=0,hi=1;for(let i=0;i<12;i++){const m=(lo+hi)*.5;if(clear(origin,origin.clone().lerp(r.point,m),c,pick))lo=m;else hi=m;}r.point.lerpVectors(origin,r.point,lo);r.target=null;}
     event('release',r,{travel:s.travel,duration:s.duration,hands:Array.isArray(data.hands)?data.hands.filter(isPoint).slice(0,2).map(p=>p.clone()):[]});
    }else{
-    r.environment=[];r.usedGround=[];r.point=task.stormCenter?.clone()??atFloor(pick?.position??c.position.clone().addScaledVector(c.forward,Math.min(4,s.range)),c)??atFloor(c.position,c);
+    r.environment=[];r.usedGround=[];r.target=task.target??pick?.id??null;r.point=task.stormCenter?.clone()??atFloor(pick?.position??c.position.clone().addScaledVector(c.forward,Math.min(4,s.range)),c)??atFloor(c.position,c);
     if(!r.point){finish(r,'no-ground');return false;}
     event('release',r,{radius:s.radius,strikes:s.strikes,duration:s.duration});
    }
   }
   return true;
  }
+ function stormCenter(c,s,p){const room=readRoomBounds(c.zone),q=atFloor(p,c);if(!q)return null;if(room){const margin=s.radius+1;for(const axis of ['x','z']){const l=room.min[axis]+margin,h=room.max[axis]-margin;q[axis]=l<=h?clamp(q[axis],l,h):(room.min[axis]+room.max[axis])*.5;}}return q;}
  function cast(id){
   const s=ELEMENTAL_SPELLS[id],c=ctx();
   if(!s||!validCaster(c,s)||pending||live.size>=2||[...live.values()].some(r=>r.spec.id===id))return {ok:false,message:'Especialidade indisponível neste momento.'};
@@ -115,7 +116,7 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
   const task={id:++serial,spec:s,zone:c.zone,origin:c.position.clone(),point:c.position.clone(),forward:c.forward.clone(),started:clock,released:false};
   if(s.motion==='storm-charge'){
    const pick=choose(c,s,c.position.clone().add(new T.Vector3(0,1,0)));
-   task.stormCenter=atFloor(pick?.position??c.position.clone().addScaledVector(c.forward,Math.min(4,s.range)),c)??atFloor(c.position,c);
+   task.target=pick?.id??null;task.stormCenter=stormCenter(c,s,pick?.position??c.position.clone().addScaledVector(c.forward,Math.min(4,s.range)))??atFloor(c.position,c);
    if(!task.stormCenter)return {ok:false,message:'Sem superfície para a tempestade.'};
    task.point.copy(task.stormCenter);
   }
@@ -191,23 +192,24 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
   }
   if(r.age>=s.travel+s.duration)finish(r);
  }
- const STORM_GROUND_TIMES=[1.0,2.18,4.05,5.32,7.38,8.48];
+ const STORM_GROUND_TIMES=[.85,1.38,2.03,2.97,3.41,4.32,5.08,5.58,6.65,7.24,8.24,9.13,10.06,10.62,11.60,12.36,13.21,13.77];
  function groundOccupied(p,c){return flatDistance(c.position,p)<1.20||targets(c).some(x=>flatDistance(x.position,p)<1.05)||isGroundOccupied(p,c.zone)===true;}
- function groundValid(q,c,r){if(!q||groundOccupied(q,c))return false;const floorY=floor(q,c);if(floorY==null||Math.abs(floorY-q.y)>.18)return false;return clear(r.origin.clone().setY(q.y+.30),q.clone().setY(q.y+.20),c);}
+ function groundValid(q,c,r,requireEmpty=true){if(!q||flatDistance(q,r.point)>r.spec.radius||isGroundOccupied(q,c.zone)===true||requireEmpty&&groundOccupied(q,c))return false;const floorY=floor(q,c);if(floorY==null||Math.abs(floorY-q.y)>.18)return false;return clear(r.origin.clone().setY(q.y+.30),q.clone().setY(q.y+.20),c);}
  function chooseGround(r,c,i){
   const room=readRoomBounds(c.zone),minX=room?.min?.x??r.point.x-4.2,maxX=room?.max?.x??r.point.x+4.2,minZ=room?.min?.z??r.point.z-4.2,maxZ=room?.max?.z??r.point.z+4.2;
   if(maxX-minX<2.2||maxZ-minZ<2.2)return null;
-  const cx=(minX+maxX)*.5,cz=(minZ+maxZ)*.5,rx=(maxX-minX)*.5-.95,rz=(maxZ-minZ)*.5-.95;
+  const cx=r.point.x,cz=r.point.z,rx=Math.min(r.spec.radius,(maxX-minX)*.5-.95),rz=Math.min(r.spec.radius,(maxZ-minZ)*.5-.95);
   for(let j=0;j<9;j++){
-   const a=(i+j*.45)*2.39996+r.id*.38,rad=.68+(j%3)*.10;
+   const a=(i+j*.45)*2.39996+r.id*.38,rad=.30+((i+j*3)%7)*.095;
    const q=atFloor(new T.Vector3(cx+Math.cos(a)*rx*rad,c.position.y,cz+Math.sin(a)*rz*rad),c);
-   if(q&&groundValid(q,c,r)&&!r.usedGround.some(p=>flatDistance(p,q)<1.65))return q;
+   if(q&&q.x>minX+.8&&q.x<maxX-.8&&q.z>minZ+.8&&q.z<maxZ-.8&&groundValid(q,c,r)&&!r.usedGround.some(p=>flatDistance(p,q)<2.1))return q;
   }
   return null;
  }
  function groundImpact(r,c,id,q){
-  if(!groundValid(q,c,r)){event('ground-skip',r,{strike:id,point:q?.clone()??r.point.clone()});return false;}
-  // Presentation-only: no resolveContact, no damage, no attack ticket.
+  if(!groundValid(q,c,r,false)){event('ground-skip',r,{strike:id,point:q?.clone()??r.point.clone()});return false;}
+  const victim=targets(c).filter(t=>flatDistance(t.position,q)<=1.25&&Math.abs(t.position.y-q.y)<.75&&clear(r.origin,chest(t),c,t)).sort((a,b)=>flatDistance(a.position,q)-flatDistance(b.position,q))[0];
+  if(victim){const impact=settle(r,c,victim,chest(victim),r.origin,id);event('strike',r,{strike:id,point:q.clone(),impact:impact.point.clone(),kind:impact.kind,normal:impact.normal});if(impact.kind==='blocked')return true;}
   const point=q.clone();event('ground-strike',r,{strike:id,point:point.clone(),kind:'ground',environment:true});
   onGroundStrike({zone:r.zone,spell:'amos-storm',kind:'ground',point,groundContact:true,floor:point.y,castId:r.id,strike:id});
   return true;
@@ -217,18 +219,18 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
   for(let i=0;i<s.strikes;i++){
    const markAt=s.windup+i*s.interval;
    if(r.age>=markAt&&!r.marks[i]){
-    const t=targets(c).filter(x=>flatDistance(x.position,r.point)<=s.radius&&clear(r.origin,chest(x),c,x)).sort((a,b)=>flatDistance(a.position,r.point)-flatDistance(b.position,r.point))[0];
+    const t=targets(c).filter(x=>flatDistance(x.position,r.point)<=s.radius&&clear(r.origin,chest(x),c,x)).sort((a,b)=>(a.id===r.target?-1:0)-(b.id===r.target?-1:0)||flatDistance(a.position,r.point)-flatDistance(b.position,r.point))[0];
     const q=t?atFloor(t.position,c):chooseGround(r,c,i);
     r.marks[i]={point:q??null,target:t?.id??null,done:false};
-    if(q)event('warning',r,{strike:i,point:q.clone(),radius:.80,duration:s.warning});
+    if(q)event('warning',r,{strike:i,point:q.clone(),radius:1.25,duration:s.warning});
    }
    const m=r.marks[i];
    if(m&&!m.done&&r.age>=markAt+s.warning){
     m.done=true;if(!m.point)continue;const t=targets(c).find(q=>q.id===m.target);
-    const ok=t&&flatDistance(t.position,m.point)<=.80&&flatDistance(t.position,r.point)<=s.radius&&clear(r.origin,chest(t),c,t);
-    const impact=ok?settle(r,c,t,chest(t),m.point.clone().add(new T.Vector3(0,3,0)),i):{kind:'miss',point:m.point};
+    const ok=t&&flatDistance(t.position,m.point)<=1.25&&Math.abs(t.position.y-m.point.y)<.75&&flatDistance(t.position,r.point)<=s.radius&&clear(r.origin,chest(t),c,t);
+    const impact=ok?settle(r,c,t,chest(t),r.origin,i):{kind:'miss',point:m.point};
     event('strike',r,{strike:i,point:m.point.clone(),impact:impact.point.clone(),kind:impact.kind,normal:impact.normal});
-    if(impact.kind==='miss')groundImpact(r,c,'miss-'+i,m.point);
+    if(impact.kind==='miss')groundImpact(r,c,'miss-'+i,m.point);else if(impact.kind==='impact'&&groundValid(m.point,c,r,false))onGroundStrike({zone:r.zone,spell:s.id,kind:'ground',point:m.point.clone(),groundContact:true,floor:m.point.y,castId:r.id,strike:i});
    }
   }
   // All additional lightning is floor scenery. Space the impacts over the room,
@@ -238,7 +240,7 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
    if(r.age>=when-s.warning&&!r.environment[i]){
     const q=chooseGround(r,c,i+3);
     r.environment[i]={point:q,done:false};
-    if(q){r.usedGround.push(q.clone());event('warning',r,{strike:id,point:q.clone(),radius:.65,duration:s.warning,environment:true});}
+    if(q){r.usedGround.push(q.clone());event('warning',r,{strike:id,point:q.clone(),radius:1.1,duration:s.warning,environment:true});}
    }
    const m=r.environment[i];if(m&&!m.done&&r.age>=when){m.done=true;if(m.point)groundImpact(r,c,id,m.point);}
   }
