@@ -1,6 +1,6 @@
-import {ELEMENTAL_SPELLS} from './elemental-specials.mjs?v=cdv-unified-20261229-30';
+import {ELEMENTAL_SPELLS} from './elemental-specials.mjs?v=cdv-unified-20261229-31';
 import {FIRE_SPECIALS} from './fire-specials.mjs';
-import {HA_DI} from './hadi-impact.mjs?v=cdv-unified-20261229-30';
+import {HA_DI} from './hadi-impact.mjs?v=cdv-unified-20261229-31';
 // Original Casa Brooklyn gameplay values; new class adaptations are explicitly marked.
 export const CORE_SPELLS=Object.freeze({
  'ha-wi':{id:'ha-wi',name:'HA-WI',desc:'Pulso único',cost:4,damage:6,range:20,cooldown:.42,staff:true,kind:'pulse',theme:'ward'},

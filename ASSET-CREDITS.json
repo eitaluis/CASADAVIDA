@@ -703,6 +703,58 @@
       "runtimeImported": true,
       "sha256": "345fabb76c15d53c53f6d27bdb2bb5ae6409a64868b2fe2cae893596f92c7bd5",
       "bytes": 16815
+    },
+    {
+      "id": "earth-basic-model",
+      "path": "assets/vfx/earth-basic/vinish-boulder.glb",
+      "source": "https://vinish.dev/free-3d-models/low-poly-nature",
+      "license": "CC BY 4.0",
+      "author": "Vinish.dev",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "licenses/EARTH-BASIC-CREDITS.md",
+      "bytes": 12476,
+      "sha256": "eada339b12c6bca10f8ca768b908bbfd4f90938ecc2da50ffe42d90b8cf0fe8d",
+      "runtimeImported": true,
+      "role": "Original E2 3D boulder, recolored sandstone and rescaled at runtime."
+    },
+    {
+      "id": "earth-basic-dirt",
+      "path": "assets/vfx/earth-basic/vinish-dirt-clods.webp",
+      "source": "https://vinish.dev/free-vfx/debris-and-destruction",
+      "license": "CC BY 4.0",
+      "author": "Vinish.dev",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "licenses/EARTH-BASIC-CREDITS.md",
+      "bytes": 56164,
+      "sha256": "e5241bb3da665a778c3a09dc3a2b6dde5bfbea1557c34e569e01b7124b4e773f",
+      "runtimeImported": true,
+      "role": "Original Dirt Clod Burst 64 frames, tile-resized 512px WebP lossless."
+    },
+    {
+      "id": "earth-basic-burst",
+      "path": "assets/vfx/earth-basic/vinish-rock-burst.webp",
+      "source": "https://vinish.dev/free-vfx/debris-and-destruction",
+      "license": "CC BY 4.0",
+      "author": "Vinish.dev",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "licenses/EARTH-BASIC-CREDITS.md",
+      "bytes": 74686,
+      "sha256": "83b523a9a5490580a97b647c4da6090dc6e3de4a7abf49f6e2246c1714e5e667",
+      "runtimeImported": true,
+      "role": "Original Rock Debris Burst 64 frames, tile-resized 512px WebP lossless."
+    },
+    {
+      "id": "earth-basic-hit",
+      "path": "assets/animations/cdv-earth-basic-hit-chest.json",
+      "source": "https://github.com/Mesh2Motion/mesh2motion-app/blob/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/human/animations/hit-chest.glb",
+      "license": "CC0-1.0",
+      "author": "Mesh2Motion",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "licenses/EARTH-BASIC-CREDITS.md",
+      "bytes": 176691,
+      "sha256": "072571dac5fe2448b7e51b9daf76dbe62659ec1bab45c335ceded02903e04971",
+      "runtimeImported": true,
+      "role": "HitChest official source animation retargeted to current 66-joint mage; static tracks compacted, source poses retained."
     }
   ]
 }

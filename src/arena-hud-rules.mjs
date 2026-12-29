@@ -6,4 +6,4 @@ export function validDuelLoadout(raw,catalog=[]){
  return next;
 }
 export function assignDuelSlot(slots,index,id,catalog=[]){const next=validDuelLoadout(slots,catalog),data=new Map(catalog.map(s=>[s.id,s]));if(!Number.isInteger(index)||index<0||index>3||!data.has(id))return next;const occupied=next.indexOf(id);if(occupied>=0)next[occupied]=next[index];next[index]=id;return next;}
-export function duelPrimaryAction(equipped){return equipped==='staff'?{kind:'pulse',caption:'Atacar',aria:'Pulso mágico de ataque com cajado'}:equipped==='khopesh'?{kind:'sword',caption:'Atacar',aria:'Atacar com khopesh equipada'}:{kind:'fist',caption:'Atacar',aria:'Ataque corpo a corpo'};}
+export function duelPrimaryAction(equipped,primaryAttack){if(primaryAttack==='earth-basic'&&equipped==null)return {kind:'earth-basic',caption:'Atacar',aria:'Atacar com três fragmentos de terra'};return equipped==='staff'?{kind:'pulse',caption:'Atacar',aria:'Pulso mágico de ataque com cajado'}:equipped==='khopesh'?{kind:'sword',caption:'Atacar',aria:'Atacar com khopesh equipada'}:{kind:'fist',caption:'Atacar',aria:'Ataque corpo a corpo'};}
