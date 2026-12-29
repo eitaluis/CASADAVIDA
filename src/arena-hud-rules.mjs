@@ -1,9 +1,14 @@
 // Pure selection and primary-control logic. Combat authority supplies every legal spell.
-export function validDuelLoadout(raw,catalog=[]){
- const data=new Map(catalog.map(s=>[s.id,s])),defaults=catalog.slice(0,4).map(s=>s.id),next=Array(4).fill(null),seen=new Set();
- if(Array.isArray(raw))for(let i=0;i<4;i++){const id=raw[i];if(data.has(id)&&!seen.has(id)){next[i]=id;seen.add(id);}}
- for(let i=0;i<4;i++)if(next[i]===null){const id=defaults[i]&&!seen.has(defaults[i])?defaults[i]:catalog.find(v=>!seen.has(v.id))?.id??null;next[i]=id;if(id)seen.add(id);}
+const PREPARED={
+ fire:['a-max','fire-prison','fire-comet'],earth:['alyssa-earth','alyssa-quake','ha-di'],air:['amos-lightning','amos-storm','ha-di'],water:['elemental-water-wave','elemental-ice-trail','ha-di'],
+ necromancy:['necromancy-duat-portal','necromancy-shadow-prison','necromancy-life-drain'],combat:['horus-avatar','khefa','ha-di'],'divine-words':['hah-ri','tas','ha-tep']
+};
+export function validDuelLoadout(raw,catalog=[],profile={}){
+ const data=new Map(catalog.map(s=>[s.id,s])),veil=data.has('l-mun'),key=profile.elementId??profile.classId??catalog.find(s=>s.elementId)?.elementId??catalog.find(s=>s.classId)?.classId,defaults=PREPARED[key]??catalog.map(s=>s.id),next=Array(4).fill(null),seen=new Set(veil?['l-mun']:[]);
+ if(veil)next[3]='l-mun';const n=veil?3:4;
+ if(Array.isArray(raw))for(let i=0;i<n;i++){const id=raw[i];if(data.has(id)&&!seen.has(id)){next[i]=id;seen.add(id);}}
+ for(let i=0;i<n;i++)if(next[i]===null){const id=defaults.find(id=>data.has(id)&&!seen.has(id))??catalog.find(v=>!seen.has(v.id))?.id??null;next[i]=id;if(id)seen.add(id);}
  return next;
 }
-export function assignDuelSlot(slots,index,id,catalog=[]){const next=validDuelLoadout(slots,catalog),data=new Map(catalog.map(s=>[s.id,s]));if(!Number.isInteger(index)||index<0||index>3||!data.has(id))return next;const occupied=next.indexOf(id);if(occupied>=0)next[occupied]=next[index];next[index]=id;return next;}
+export function assignDuelSlot(slots,index,id,catalog=[],profile={}){const next=validDuelLoadout(slots,catalog,profile),data=new Map(catalog.map(s=>[s.id,s]));if(!Number.isInteger(index)||index<0||index>3||!data.has(id)||(data.has('l-mun')&&(index===3||id==='l-mun')))return next;const occupied=next.indexOf(id);if(occupied>=0)next[occupied]=next[index];next[index]=id;return next;}
 export function duelPrimaryAction(equipped,primaryAttack){if(primaryAttack==='earth-basic'&&equipped==null)return {kind:'earth-basic',caption:'Atacar',aria:'Atacar com três fragmentos de terra'};return equipped==='staff'?{kind:'pulse',caption:'Atacar',aria:'Pulso mágico de ataque com cajado'}:equipped==='khopesh'?{kind:'sword',caption:'Atacar',aria:'Atacar com khopesh equipada'}:{kind:'fist',caption:'Atacar',aria:'Ataque corpo a corpo'};}

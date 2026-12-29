@@ -1,13 +1,13 @@
 import {createDuatFilm} from '../src/duat-film.mjs';
-import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261229-44';
-import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261229-44';
+import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261229-45';
+import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261229-45';
 
 import * as T from 'three';
-import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261229-44';
-import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261229-44';
-import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261229-44';
-import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261229-44';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261229-44';
+import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261229-45';
+import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261229-45';
+import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261229-45';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261229-45';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261229-45';
 export async function bootArena({match,loading}){
 const visualMatch=match;
 loading.begin('renderer');const scene=new T.Scene();scene.background=new T.Color(0x9ec7d4);scene.fog=new T.Fog(0xddd5bd,45,115);
