@@ -76,3 +76,5 @@ Detalhes e hashes de arquivos em ASSET-CREDITS.json. Consulte também os avisos 
 - Dispersão de partículas no impacto: **VFX by vinish.dev**, [Particle Textures](https://vinish.dev/free-vfx/particle-textures), CC BY 4.0 (Spark, Star Flare, Smoke Wisp, Rock Chunk, Soft Puff e Shard, redimensionados e recoloridos); Kenney Particle Pack 1.1 CC0 reutilizado. Ver licenses/IMPACT-PARTICLES.md.
 
 - **OpenVFX Contributors**, [Fire Flame](https://openvfx.ai/effects/fire/flame/), Zlib. Approved C for small fire basic attacks only: unmodified 24-frame PNG atlas, oriented and scaled along the individual authoritative projectile path. Original source, SHA-256, and license retained under assets/vfx/openvfx. The prior ParticleFX Fire Hit contact visual remains unchanged.
+
+- Golpe alto do Shabti: derivação do punch_jab nativo do próprio Shabti (Quaternius/KinemIQ, CC0), com ajuste anatômico apenas do braço esquerdo para golpear diretamente o torso do mago em voo, preservando tronco e passos.

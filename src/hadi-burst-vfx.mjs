@@ -41,32 +41,33 @@ export function createHaDiBurst({T,root,loader,mobile=false,textures,renderer,ca
   const u=sat(r.age/r.duration),collapse=(1-u)**1.25,radius=1.82*collapse+.045;
   for(let i=0;i<r.count;i++){
    const strand=i%3,k=Math.floor(i/3)/(r.count/3-1),phase=strand*2.0944+k*3.8+u*6.6,rad=radius*(.22+.78*k);
-   r.positions[i*3]=Math.cos(phase)*rad;r.positions[i*3+1]=.60+(.70*k-.28+Math.sin(phase)*.18)*collapse;
+   r.positions[i*3]=Math.cos(phase)*rad;r.positions[i*3+1]=(r.airborne?0:.60)+(.70*k-.28+Math.sin(phase)*.18)*collapse;
    r.positions[i*3+2]=Math.sin(phase)*rad;
   }
   for(let strand=0;strand<3;strand++)for(let k=0;k<14;k++){
-   const f=k/13,phase=strand*2.0944+f*3.8+u*6.6,rad=radius*(.22+.78*f),width=(.035+.085*Math.sin(Math.PI*f))*(.60+.40*collapse),y=.60+(.70*f-.28+Math.sin(phase)*.18)*collapse;
+   const f=k/13,phase=strand*2.0944+f*3.8+u*6.6,rad=radius*(.22+.78*f),width=(.035+.085*Math.sin(Math.PI*f))*(.60+.40*collapse),y=(r.airborne?0:.60)+(.70*f-.28+Math.sin(phase)*.18)*collapse;
    for(let side=0;side<2;side++){const j=(strand*14+k)*2+side,r0=rad+(side?width:-width);r.trailPositions.set([Math.cos(phase)*r0,y,Math.sin(phase)*r0],j*3);r.trailAlpha[j]=Math.sin(Math.PI*f)**.7;}
   }
   r.trailsGeo.attributes.position.needsUpdate=true;r.trailsGeo.attributes.a.needsUpdate=true;r.trails.material.uniforms.gain.value=.78*Math.sin(Math.PI*sat(.08+u*.83));
   r.geo.attributes.position.needsUpdate=true;r.radius=radius;r.points.material.opacity=.92*Math.sin(Math.PI*sat(.12+u*.79));r.points.material.size=.23+.07*u;
-  r.motes.paint({point:new T.Vector3(0,.60,0),progress:u,size:3.25*(.38+.62*collapse),opacity:.90*Math.sin(Math.PI*sat(.09+u*.85)),frame:Math.floor((.22+u*.72)*35)});
-  r.center.position.set(0,.60,0);r.center.scale.setScalar(.10+.52*u*u);r.center.material.opacity=.75*u*u;
+  r.motes.paint({point:new T.Vector3(0,r.airborne?0:.60,0),progress:u,size:3.25*(.38+.62*collapse),opacity:.90*Math.sin(Math.PI*sat(.09+u*.85)),frame:Math.floor((.22+u*.72)*35)});
+  r.center.position.set(0,r.airborne?0:.60,0);r.center.scale.setScalar(.10+.52*u*u);r.center.material.opacity=.75*u*u;
  }
- function charge(id,point,duration=.35){const r=charges.find(r=>!r.group.visible)??charges.reduce((a,b)=>a.age>b.age?a:b);r.id=id;r.point.copy(point);r.age=0;r.duration=duration;r.group.position.copy(point);r.group.visible=true;paintCharge(r);}
+ function charge(id,point,duration=.35,airborne=false){const r=charges.find(r=>!r.group.visible)??charges.reduce((a,b)=>a.age>b.age?a:b);r.id=id;r.airborne=airborne;r.point.copy(point);r.age=0;r.duration=duration;r.group.position.copy(point);r.group.visible=true;paintCharge(r);}
+ function moveCharge(id,point,airborne=false){const r=charges.find(r=>r.group.visible&&r.id===id);if(!r)return; r.airborne=airborne;r.point.copy(point);r.group.position.copy(point);paintCharge(r);}
  function clearCharge(id){for(const r of charges){if(id!=null&&r.id!==id)continue;r.id=null;r.group.visible=false;r.motes.hide();}}
 
- function impact(point,kind='ground',id=null){if(id!=null)clearCharge(id);const r=slots.find(r=>!r.group.visible)??slots.reduce((a,b)=>a.age>b.age?a:b);r.age=0;r.frame=-1;r.kind=kind;r.point.copy(point);r.group.visible=true;r.group.position.copy(point);paint(r);return true;}
+ function impact(point,kind='ground',id=null,airborne=false){if(id!=null)clearCharge(id);const r=slots.find(r=>!r.group.visible)??slots.reduce((a,b)=>a.age>b.age?a:b);r.age=0;r.frame=-1;r.kind=kind;r.airborne=airborne;r.point.copy(point);r.group.visible=true;r.group.position.copy(point);paint(r);return true;}
  function paint(r){const t=r.age,blocked=r.kind==='blocked',s=blocked?.40:1,u=sat(t/.86),rise=Math.sin(Math.PI*sat(t/.36)),fade=1-sat((t-.12)/.9);
   const frame=Math.min(24,Math.floor(t*25));if(frame!==r.frame){r.frame=frame;r.map.offset.set((frame%5)*.2,(4-Math.floor(frame/5))*.2);}
-  r.core.position.set(0,blocked?0:1.15+u*.30,0);r.core.scale.setScalar(s*(2.1+1.8*sat(t/.24)+u*.6));r.core.material.opacity=fade*(blocked?.48:1);
-  r.halo.position.set(0,blocked?0:.85,0);r.halo.renderOrder=61;r.halo.scale.setScalar(s*(2.8+3.7*sat(t/.23)));r.halo.material.opacity=.80*rise;
-  r.ring.visible=!blocked;r.ring.position.set(0,.07,0);r.ring.scale.setScalar(.3+3.55*sat(t/.40));r.ring.material.opacity=.86*(1-sat(t/.52))**1.6;
-  r.mist.forEach((a,i)=>{const k=i*2.39996,rad=s*(.3+2.1*sat(t/.64))*(.7+.3*seed(i));a.position.set(Math.cos(k)*rad,s*(.35+1.55*u+seed(i+4)*.35),Math.sin(k)*rad);a.scale.setScalar(s*(.7+2.0*u));a.material.opacity=.72*fade*sat(t/.10)*(blocked?.35:1);});
-  r.sparks.forEach((a,i)=>{const k=i*2.39996,rad=s*(.15+3.15*u)*(.45+.55*seed(i+8));a.position.set(Math.cos(k)*rad,s*(.25+Math.sin(Math.PI*u)*(.75+2.0*seed(i))),Math.sin(k)*rad);a.material.rotation=k+t*.7;a.scale.set(s*(.12+.11*seed(i)),s*(.35+.45*seed(i+6))*(1-.35*u),1);a.material.opacity=fade*(.58+.42*seed(i));});
+  r.core.position.set(0,blocked||r.airborne?0:1.15+u*.30,0);r.core.scale.setScalar(s*(2.1+1.8*sat(t/.24)+u*.6));r.core.material.opacity=fade*(blocked?.48:1);
+  r.halo.position.set(0,blocked||r.airborne?0:.85,0);r.halo.renderOrder=61;r.halo.scale.setScalar(s*(2.8+3.7*sat(t/.23)));r.halo.material.opacity=.80*rise;
+  r.ring.visible=!blocked&&!r.airborne;r.ring.position.set(0,.07,0);r.ring.scale.setScalar(.3+3.55*sat(t/.40));r.ring.material.opacity=r.airborne?0:.86*(1-sat(t/.52))**1.6;
+  r.mist.forEach((a,i)=>{const k=i*2.39996,rad=s*(.3+2.1*sat(t/.64))*(.7+.3*seed(i));a.position.set(Math.cos(k)*rad,s*(r.airborne?(seed(i+4)-.5)*(1.0+2.0*u):.35+1.55*u+seed(i+4)*.35),Math.sin(k)*rad);a.scale.setScalar(s*(.7+2.0*u));a.material.opacity=.72*fade*sat(t/.10)*(blocked?.35:1);});
+  r.sparks.forEach((a,i)=>{const k=i*2.39996,rad=s*(.15+3.15*u)*(.45+.55*seed(i+8));a.position.set(Math.cos(k)*rad,s*(r.airborne?(seed(i)-.5)*(1.0+3.5*u):.25+Math.sin(Math.PI*u)*(.75+2.0*seed(i))),Math.sin(k)*rad);a.material.rotation=k+t*.7;a.scale.set(s*(.12+.11*seed(i)),s*(.35+.45*seed(i+6))*(1-.35*u),1);a.material.opacity=fade*(.58+.42*seed(i));});
  }
  function update(dt,active=true){for(const r of charges)if(r.group.visible){r.age+=dt;if(!active||r.age>=r.duration)clearCharge(r.id);else paintCharge(r);}for(const r of slots)if(r.group.visible){r.age+=dt;if(!active||r.age>=1.04)r.group.visible=false;else paint(r);}}
  async function prepareGpu(){if(!renderer)return;await Promise.all(charges.map(r=>r.motes.prepareGpu(renderer)));if(renderer.compile){const stage=new T.Scene(),r=charges[0];for(const o of [r.motes.mesh,r.points,r.trails,r.center]){const n=o.clone();n.visible=true;n.frustumCulled=false;stage.add(n);}if(renderer.compileAsync)await renderer.compileAsync(stage,camera);else renderer.compile(stage,camera);stage.clear();}await new Promise(resolve=>{if(atlas.image)resolve();else {const poll=setInterval(()=>{if(atlas.image){clearInterval(poll);resolve();}},20);setTimeout(()=>{clearInterval(poll);resolve();},2400);}});for(const r of slots){r.map.image=atlas.image;r.map.needsUpdate=true;renderer.initTexture?.(r.map);} }
  function dispose(){for(const r of charges){r.motes.dispose();r.geo.dispose();r.points.material.dispose();r.trailsGeo.dispose();r.trails.material.dispose();r.center.material.dispose();r.group.removeFromParent();}for(const r of slots){for(const m of r.group.children){m.material.dispose();if(m===r.ring)m.geometry.dispose();}r.map.dispose();}atlas.dispose();layer.removeFromParent();}
- return {charge,clearCharge,impact,update,prepareGpu,dispose,chargeStatus:()=>charges.filter(r=>r.group.visible).map(r=>({id:r.id,point:r.point.toArray(),age:r.age,radius:r.radius,count:r.count,source:'OpenVFX Arcane Wands / Kenney CC0',atlasReady:r.motes.ready()})),status:()=>slots.filter(r=>r.group.visible).map(r=>({kind:r.kind,point:r.point.toArray(),age:r.age,frame:r.frame,coreOpacity:r.core.material.opacity,ringOpacity:r.ring.material.opacity,purple:r.halo.material.color.getHex()}))};
+ return {charge,moveCharge,clearCharge,impact,update,prepareGpu,dispose,chargeStatus:()=>charges.filter(r=>r.group.visible).map(r=>({id:r.id,airborne:!!r.airborne,point:r.point.toArray(),age:r.age,radius:r.radius,count:r.count,source:'OpenVFX Arcane Wands / Kenney CC0',atlasReady:r.motes.ready()})),status:()=>slots.filter(r=>r.group.visible).map(r=>({kind:r.kind,airborne:!!r.airborne,point:r.point.toArray(),age:r.age,frame:r.frame,coreOpacity:r.core.material.opacity,ringOpacity:r.ring.material.opacity,purple:r.halo.material.color.getHex()}))};
 }

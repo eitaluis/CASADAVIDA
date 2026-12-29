@@ -2,7 +2,7 @@ import {COMBO_CONTACTS,downwardMelee,bodyHeight,bodyRadius,bodyContact} from './
 // Original arena object authority. Neutral scenery targets do not count as
 // duelists and never resolve the round. A host supplies ordinary damage/ward rules.
 export const SHABTI_AWAKEN_ID='animate-shabti';
-export const SHABTI_RULES=Object.freeze({hp:72,cost:0,range:2.15,cooldown:5,awakeSeconds:1.16,descendSeconds:2.25,rebuildSeconds:null,maxPerCaster:1,walkSpeed:1.15,reach:2.20,jabDamage:12,kickDamage:15});
+export const SHABTI_RULES=Object.freeze({hp:72,cost:0,range:2.15,cooldown:5,awakeSeconds:1.16,descendSeconds:2.25,rebuildSeconds:null,maxPerCaster:1,walkSpeed:1.15,reach:2.20,jabDamage:12,kickDamage:15,highDamage:12,highReach:1.52});
 export const SHABTI_HEIGHT=4.78;
 export const SHABTI_PEDESTAL=Object.freeze({height:.84,width:1.04,depth:1.02,stepHeight:.38,stepDepth:.48,stepCenter:.68,exitDistance:2.65});
 const Y=16.875;
@@ -140,6 +140,15 @@ export function createArenaShabtiState({positions=ARENA_SHABTI_POSITIONS,readAct
        }
       }
     }
+    if(a.style==='high-strike'){
+     if(!a.struck&&before<a.contact&&a.age>=a.contact){
+      a.struck=true;const limb=sampleStrike(s,a,a.contact),p=current&&bodyContact(limb,current,SHABTI_HEIGHT);
+      if(p&&gap(current.position,s.position)<=SHABTI_RULES.highReach+.20&&lineClear(limb,p,s,current)){
+       const result=damageActor({actor:s.id,owner:s.owner,target:current.id,damage:a.damage,kind:'shabti-high-strike',point:p,origin:limb,spell:SHABTI_AWAKEN_ID,castId:a.id});emit('strike',s,{target:current.id,result});
+      }else emit('miss',s,{target:a.target});
+     }
+     if(a.age>=a.end)s.attack=null;continue;
+    }
     if(!a.struck&&before<a.contact&&a.age>=a.contact){
      a.struck=true;
      const limb=downward?sampleStrike(s,a,a.contact):null,p=limb?{x:limb.x,y:s.home.y+.03,z:limb.z}:null;
@@ -156,11 +165,12 @@ export function createArenaShabtiState({positions=ARENA_SHABTI_POSITIONS,readAct
    if(!target)continue;
    const dx=target.position.x-s.position.x,dz=target.position.z-s.position.z,dist=Math.hypot(dx,dz);
    if(dist>.001)s.yaw=Math.atan2(dx,dz);
-   const downward=downwardMelee({height:SHABTI_HEIGHT,position:s.position},target),desired=downward?1.40:SHABTI_RULES.reach;
-   if(elapsed>=s.peaceUntil&&dist<=desired&&Math.abs(target.position.y-s.position.y)<1.35&&lineClear(chest(s),target.position,s,target)){
-    const first=s.attacks++%2===0,style=downward?(first?'ground-punch':'ground-stomp'):'combo',timeScale=style==='ground-punch'?1.10:style==='ground-stomp'?1.40:1.85,contact=(style==='ground-punch'?.7894736842105263:style==='ground-stomp'?1.3333333333333333:COMBO_CONTACTS[0].t)*timeScale,end=style==='ground-punch'?1.25*timeScale:style==='ground-stomp'?2.5*timeScale:2.2666666667*timeScale;
+   const dy=target.position.y-s.position.y,high=dy>=3.25&&dy<=SHABTI_HEIGHT-.80&&bodyHeight(target)<SHABTI_HEIGHT*.85;
+   const downward=!high&&downwardMelee({height:SHABTI_HEIGHT,position:s.position},target),desired=high?SHABTI_RULES.highReach:downward?1.40:SHABTI_RULES.reach;
+   if(elapsed>=s.peaceUntil&&dist<=desired&&(high||dy>=1.35&&dy<3.25||Math.abs(dy)<1.35)&&lineClear(chest(s),target.position,s,target)){
+    const first=s.attacks++%2===0,style=high?'high-strike':downward?(first?'ground-punch':'ground-stomp'):'combo',timeScale=style==='high-strike'?1.65:style==='ground-punch'?1.10:style==='ground-stomp'?1.40:1.85,contact=(style==='high-strike'?.205:style==='ground-punch'?.7894736842105263:style==='ground-stomp'?1.3333333333333333:COMBO_CONTACTS[0].t)*timeScale,end=(style==='high-strike'?.866666667:style==='ground-punch'?1.25:style==='ground-stomp'?2.5:2.2666666667)*timeScale;
     if(downward)s.yaw+=style==='ground-punch'?.27:.31;
-    s.attack={id:s.id+'-strike-'+(++serial),style,target:target.id,age:0,contact,end,timeScale,damage:style==='combo'?28:style==='ground-punch'?SHABTI_RULES.jabDamage:SHABTI_RULES.kickDamage,struck:false,next:0,limb:'hand_r'};emit('windup',s,{target:target.id});continue;
+    s.attack={id:s.id+'-strike-'+(++serial),style,target:target.id,age:0,contact,end,timeScale,damage:style==='high-strike'?SHABTI_RULES.highDamage:style==='combo'?28:style==='ground-punch'?SHABTI_RULES.jabDamage:SHABTI_RULES.kickDamage,struck:false,next:0,limb:style==='high-strike'?'hand_l':'hand_r'};emit('windup',s,{target:target.id});continue;
    }
    if(dist>.001){
     const travel=Math.min(Math.max(0,dist-desired*.82),d*SHABTI_RULES.walkSpeed);

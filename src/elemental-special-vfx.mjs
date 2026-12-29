@@ -1,6 +1,6 @@
-import {QUAKE_FRONT,quakeCoordinates,quakeDistanceAt,quakeFrontContains,quakeHalfWidthAt} from './quake-front.mjs?v=cdv-unified-20261229-54';
-import {createStormVolume} from './storm-volume.mjs?v=cdv-unified-20261229-54';
-import {createStormGroundFractures} from './storm-ground-fractures.mjs?v=cdv-unified-20261229-54';
+import {QUAKE_FRONT,quakeCoordinates,quakeDistanceAt,quakeFrontContains,quakeHalfWidthAt} from './quake-front.mjs?v=cdv-unified-20261229-55';
+import {createStormVolume} from './storm-volume.mjs?v=cdv-unified-20261229-55';
+import {createStormGroundFractures} from './storm-ground-fractures.mjs?v=cdv-unified-20261229-55';
 // Private prototype: original 3D visual interpretation of earth.spikes/fissure
 // and electric arc/storm field concepts. Uses existing CC0 Kenney smoke
 // texture, approved Vinish storm cloud/sky strike (CC BY 4.0). Rendering

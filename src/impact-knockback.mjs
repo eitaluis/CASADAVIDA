@@ -3,11 +3,11 @@
 // Segment tests run at short intervals and bisect the first obstruction; a blocked
 // horizontal path cannot restart while the body finishes its airborne/fall phase.
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-export function createImpactKnockback({position,origin,ground=position?.y,distance=2.7,duration=.64,peak=.64,clearSegment=()=>true}={}){
+export function createImpactKnockback({position,origin,ground=position?.y,distance=2.7,duration=.64,peak=.64,startHeight=0,clearSegment=()=>true}={}){
  if(!position||!origin||![position.x,position.z,origin.x,origin.z,ground,distance,duration,peak].every(Number.isFinite)||duration<=0||distance<0||peak<0)return null;
  const dx=position.x-origin.x,dz=position.z-origin.z,len=Math.hypot(dx,dz);
  if(len<1e-4)return null;
- return {direction:{x:dx/len,z:dz/len},start:{x:position.x,y:ground,z:position.z},ground,distance,duration,peak,clearSegment,age:0,progress:0,traveled:0,blocked:false,landed:false,height:0};
+ return {direction:{x:dx/len,z:dz/len},start:{x:position.x,y:ground+Math.max(0,startHeight),z:position.z},ground,distance,duration,peak,startHeight:Math.max(0,startHeight),clearSegment,age:0,progress:0,traveled:0,blocked:false,landed:false,height:0};
 }
 export function stepImpactKnockback(s,dt,position){
  if(!s||!position||s.landed)return {landed:true,height:0,moved:0};
@@ -32,7 +32,7 @@ export function stepImpactKnockback(s,dt,position){
   }
  }
  s.progress=progress;s.traveled+=moved;
- s.height=4*s.peak*u*(1-u);s.landed=s.age>=s.duration-1e-9;
+ s.height=(s.startHeight??0)*(1-u)+4*s.peak*u*(1-u);s.landed=s.age>=s.duration-1e-9;
  if(s.landed)s.height=0;
  position.y=s.ground+s.height;
  return {landed:s.landed,height:s.height,moved,traveled:s.traveled,blocked:s.blocked,age:s.age,direction:s.direction};

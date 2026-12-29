@@ -1,15 +1,16 @@
-import {createDrainPeripheralWind} from '../src/drain-peripheral-wind.mjs?v=cdv-unified-20261229-54';
+import {AIR_FLIGHT_HEIGHT} from '../src/air-hover.mjs?v=cdv-unified-20261229-55';
+import {createDrainPeripheralWind} from '../src/drain-peripheral-wind.mjs?v=cdv-unified-20261229-55';
 import {createDuatFilm} from '../src/duat-film.mjs';
-import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261229-54';
-import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261229-54';
+import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261229-55';
+import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261229-55';
 
 import * as T from 'three';
-import {createCircleRippleWard} from '../src/ward-area-shell.mjs?v=cdv-unified-20261229-54';
-import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261229-54';
-import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261229-54';
-import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261229-54';
-import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261229-54';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261229-54';
+import {createCircleRippleWard} from '../src/ward-area-shell.mjs?v=cdv-unified-20261229-55';
+import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261229-55';
+import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261229-55';
+import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261229-55';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261229-55';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261229-55';
 export async function bootArena({match,loading}){
 const visualMatch=match;
 loading.begin('renderer');const scene=new T.Scene();scene.background=new T.Color(0x9ec7d4);scene.fog=new T.Fog(0xddd5bd,45,115);
@@ -64,7 +65,7 @@ function frame({dt=0,snap=true,advanceActors=true}={}){
  // The orbit/aim direction remains the same; capture normalizes the free
  // offset so toggling lock in midair cannot compound the zoom.
  const airHeight=mage.player.jumpState.hover?mage.player.jumpState.height:0;
- const airTarget=T.MathUtils.smoothstep(airHeight,1.0,5.6);
+ const airTarget=T.MathUtils.smoothstep(airHeight,1.0,AIR_FLIGHT_HEIGHT);
  if(dt>0)airFrame+=(airTarget-airFrame)*(1-Math.exp(-6*dt));else if(snap)airFrame=airTarget;
  if(airFrame>.001){const player=mage.player.group.position;targetPosition.sub(player).multiplyScalar(1+1.05*airFrame).add(player);targetLook.y-=2.15*airFrame;}
 

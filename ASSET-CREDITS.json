@@ -814,6 +814,18 @@
       "bytes": 94215
     },
     {
+      "id": "shabti-high-strike-native",
+      "path": "assets/animations/cdv-shabti-high-strike.json",
+      "source": "https://kinemiq.app/animations/punch-jab-left-2/",
+      "author": "Quaternius, distributed by KinemIQ",
+      "license": "CC0-1.0",
+      "runtimeImported": true,
+      "modifications": "Native left-hand punch_jab from existing Shabti GLB; anatomically fitted upward contact preserving native torso, footwork and recovery.",
+      "sha256": "36148a4c0c84951349bc2245634463e80694ddae5644afc6416b1f04518d4b4b",
+      "sourceSHA256": "dc052f7d3280ae33a3be3286f53093ae47668bec5f17c305d76ada4071216553",
+      "bytes": 397796
+    },
+    {
       "id": "shabti-ground-stomp-native",
       "path": "assets/animations/cdv-shabti-ground-stomp.json",
       "source": "https://vinish.dev/free-3d-models/premium-boss-monsters",
