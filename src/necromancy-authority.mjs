@@ -12,9 +12,19 @@ export const CLONE_DASH_DURATION=.48;
 export function shadowClonePose(T,a,b,t,i){
  const d=b.clone().sub(a);d.y=0;if(d.lengthSq()<1e-5)d.set(0,0,1);d.normalize();
  const side=i===0?-1:1,marker=CLONE_MARKERS[i],age=t-(marker-CLONE_DASH_DURATION/2),q=clamp(age/CLONE_DASH_DURATION,0,1),ease=q*q*(3-2*q),lateral=new T.Vector3(-d.z,0,d.x);
- const start=b.clone().addScaledVector(lateral,side*2.8).addScaledVector(d,.45),end=b.clone().addScaledVector(lateral,-side*2.8).addScaledVector(d,-.45),feet=start.clone().lerp(end,ease),direction=end.clone().sub(start).normalize();
+ const start=b.clone().addScaledVector(lateral,side*2.8).addScaledVector(d,.45),end=b.clone().addScaledVector(lateral,-side*2.8).addScaledVector(d,-.45),direction=end.clone().sub(start).normalize();
+ // Native frame's sword extends to model-left, ~0.65m behind the root.
+ // Offset the crossing so the actual blade (not the ghost torso) intersects
+ // the target at the unchanged timing marker.
+ const sideAxis=new T.Vector3(direction.z,0,-direction.x),offset=sideAxis.clone().multiplyScalar(.84).addScaledVector(direction,.64);
+ start.add(offset);end.add(offset);const feet=start.clone().lerp(end,ease);
+ // Conservative authored contact segment, measured from the original rig
+ // at t=.63 of Wide Sword Swing after scale & lowered dash stance.
+ const bladeGrip=feet.clone().addScaledVector(sideAxis,-.35).addScaledVector(direction,-.66).add(new T.Vector3(0,1.59,0));
+ const bladeTip=feet.clone().addScaledVector(sideAxis,-1.44).addScaledVector(direction,-.65).add(new T.Vector3(0,1.31,0));
+
  const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);},opacity=smooth((t-.18)/.28)*(1-smooth((age-CLONE_DASH_DURATION)/.22));
- return {feet,center:feet.clone().add(new T.Vector3(0,1.02,0)),ease,opacity,start,end,direction,age,marker};
+ return {feet,center:feet.clone().add(new T.Vector3(0,1.02,0)),ease,opacity,start,end,direction,age,marker,bladeGrip,bladeTip};
 }
 const unavailable=a=>!a||a.dead||a.health<=0||a.stunned||a.frozen;
 const dist=(a,b)=>{const x=pos(a),y=pos(b);return x&&y?Math.hypot(x.x-y.x,x.y-y.y,x.z-y.z):Infinity};
@@ -70,9 +80,9 @@ export function createNecromancyAuthority({T,readActor,targets=()=>[],spend,hit,
     }
     while(j.ticks<markers.length&&t>=markers[j.ticks]){
      const index=j.ticks++;if(j.cloneHp[index]<=0)continue;const path=j.clonePaths[index],pose=shadowClonePose(T,path?.a??pos(a),path?.b??pos(b),markers[index],index);
-     const contact=pose.feet.distanceTo(pos(b))<=1.10;
+     const v=pose.bladeTip.clone().sub(pose.bladeGrip),p=pos(b).clone().add(new T.Vector3(0,1.42,0)),along=clamp(p.clone().sub(pose.bladeGrip).dot(v)/v.lengthSq(),0,1),bladeContact=pose.bladeGrip.clone().addScaledVector(v,along),contact=bladeContact.distanceTo(p)<=.72;
      // The slash's center reaches the opponent at the marker; a dodge can escape the actual swept path.
-     const r=contact?attack(j,s.damage/2,'shadow-clone',pose.center.clone().addScaledVector(pose.direction,-.35)):{damage:0,blocked:false,missed:true};
+     const r=contact?attack(j,s.damage/2,'shadow-clone',bladeContact.clone().addScaledVector(pose.direction,-.35)):{damage:0,blocked:false,missed:true};
      emit('impact',j,{...r,index,contact});
      if(readActor(j.target)?.dead){finish(j,'target-defeated');break;}
     }

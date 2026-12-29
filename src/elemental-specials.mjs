@@ -1,3 +1,4 @@
+import {QUAKE_FRONT,quakeDistanceAt,quakeFrontContains,fitQuakeDiamond} from './quake-front.mjs?v=cdv-unified-20261229-37';
 // Character-specific original game adaptations, not purported canonical words.
 // This controller owns release/telegraph/timing only. The arena/training adapter
 // remains authoritative for shield, damage, energy, knockback and target state.
@@ -5,8 +6,8 @@ const make=(id,actor,name,short,cost,range,color,blurb,extra)=>Object.freeze({id
 export const ELEMENTAL_SPELLS=Object.freeze({
  'elemental-water-wave':make('elemental-water-wave','water','ONDA','Onda de impacto',27,6.4,0x84bdce,'Uma onda de água avança, atinge e empurra o adversário.',{motion:'water-wave',width:1.95,speed:5.8,recover:1.35,cooldown:4.2,damage:17,push:.76}),
  'elemental-ice-trail':make('elemental-ice-trail','water','GELO','Trilha congelante',35,7.0,0xa3d9ed,'Cristais de gelo surgem sucessivamente no chão. Ao atingir o adversário, causam dano e o imobilizam temporariamente.',{motion:'ice-trail',width:.60,speed:7.4,recover:1.95,cooldown:7.0,damage:12,push:0,freezeDuration:1.75}),
- 'alyssa-earth':make('alyssa-earth','alyssa','TERRA','Fratura em onda',24,11.2,0xb39761,'Alyssa toca o solo e faz um rastro de terra avançar à sua frente por até 11 metros, respeitando paredes e desníveis.',{motion:'earth-palm',width:.78,speed:8.4,recover:1.95,damage:14}),
- 'alyssa-quake':make('alyssa-quake','alyssa','TERREMOTO','Abalo sísmico',44,20,0xb39761,'O abalo nasce na mão de Alyssa, atravessa o chão e persiste ao redor do rival.',{motion:'earth-quake',radius:16.8,warning:.32,impact:1.8,travelSpeed:12,maxTravel:1.8,duration:8.8,cooldown:12.6,recover:2.77,strikes:8,damage:6,knockdown:true}),
+ 'alyssa-earth':make('alyssa-earth','alyssa','TERRA','Fratura em onda',24,30,0xb39761,'Uma sequência de rochas alcança o adversário a até 30 metros; a última, maior, o lança para trás se não for bloqueada.',{motion:'earth-palm',width:.78,speed:13.2,recover:1.95,damage:14}),
+ 'alyssa-quake':make('alyssa-quake','alyssa','TERREMOTO','Abalo sísmico',44,20,0xb39761,'Um abalo sísmico em losango nasce junto ao mago, atravessa a arena na direção do rival e mantém instável todo o piso atingido.',{motion:'earth-quake',radius:16.8,frontWidth:QUAKE_FRONT.width,frontLength:QUAKE_FRONT.length,frontSpeed:QUAKE_FRONT.speed,duration:8.8,cooldown:12.6,recover:2.77,strikes:8,damage:6,knockdown:true}),
  'amos-lightning':make('amos-lightning','amos','RELÂMPAGO','Descarga contínua',27,20,0x94d5ff,'Mantém uma descarga elétrica por três segundos e imobiliza o rival atingido.',{motion:'lightning-cast',travel:.13,recover:3.45,cooldown:7.8,duration:3.0,tickInterval:.50,ticks:6,damage:3.5}),
  'amos-storm':make('amos-storm','amos','TEMPESTADE','Trovoada',74,20,0x94d5ff,'Invoca uma grande tempestade de longa duração, ventos violentos e descargas que fraturam o solo.',{motion:'storm-charge',radius:16.8,windup:.25,interval:2.65,warning:.45,strikes:5,duration:14.4,cooldown:17,recover:3.6,damage:8})
 });
@@ -37,11 +38,12 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
  }
  function trace(c,s,origin){
   const path=[origin.clone()];let d=0;
+  const bounds=s.motion==='earth-palm'?readRoomBounds(c.zone):null;
   const ignoreObstacles=targets(c).map(t=>t.obstacle).filter(Boolean);
-  for(let along=.20;along<s.range+.01;along+=.20){
+  for(let along=.20;along<=s.range+.20;along+=.20){
    const q=atFloor(origin.clone().addScaledVector(c.forward,Math.min(along,s.range)),c),last=path[path.length-1];
-   if(!q||Math.abs(q.y-last.y)>.32||!clear(last.clone().add(new T.Vector3(0,.12,0)),q.clone().add(new T.Vector3(0,.12,0)),c,{ignoreObstacles}))break;
-   d=along;path.push(q);if(along>=s.range)break;
+   if(!q||(bounds&&(q.x<bounds.min.x+.40||q.x>bounds.max.x-.40||q.z<bounds.min.z+.40||q.z>bounds.max.z-.40))||Math.abs(q.y-last.y)>.32||!clear(last.clone().add(new T.Vector3(0,.12,0)),q.clone().add(new T.Vector3(0,.12,0)),c,{ignoreObstacles}))break;
+   d=Math.min(along,s.range);path.push(q);if(along>=s.range)break;
   }
   return {path,length:d};
  }
@@ -77,20 +79,27 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
   const r={id:task.id,spec:s,ticket:paid===true?null:paid,zone:c.zone,origin,point:origin.clone(),forward:c.forward.clone(),age:0,progress:0,next:0,marks:[],hit:false};
   live.set(r.id,r);
   if(['earth-palm','water-wave','ice-trail'].includes(s.motion)){
-   const q=trace(c,s,origin);r.path=q.path;r.length=q.length;
+   // Earth starts at the authored palm, then follows the actual selected
+   // target's bearing (including a rival behind the caster). The ray stays
+   // straight after release, so a lateral dodge is a genuine escape.
+   if(s.motion==='earth-palm'){
+    const target=targets(c).find(t=>t.id===c.targetId)??(!c.strictTarget?targets(c).sort((a,b)=>flatDistance(a.position,origin)-flatDistance(b.position,origin))[0]:null);
+    const direction=target?.position.clone().sub(origin).setY(0);
+    if(direction&&direction.lengthSq()>.0025)r.forward.copy(direction.normalize());
+   }
+   const q=trace({...c,forward:r.forward},s,origin);r.path=q.path;r.length=q.length;
    r.point=r.path[r.path.length-1].clone();event('release',r,{path:r.path.map(p=>p.clone()),length:r.length,speed:s.speed,width:s.width,freezeDuration:s.freezeDuration??0});
   }else if(s.motion==='earth-quake'){
    const pick=choose(c,s,origin.clone().add(new T.Vector3(0,.2,0)));
-   const goal=atFloor(pick?.position??origin.clone().addScaledVector(c.forward,s.range),c)??origin;
-   const len=Math.min(s.range,flatDistance(origin,goal)),delta=goal.clone().sub(origin).setY(0).normalize(),path=[origin.clone()];
-   for(let x=.20;x<=len+.20;x+=.20){
-    const q=atFloor(origin.clone().addScaledVector(delta,Math.min(x,len)),c),last=path[path.length-1];
-    if(!q||Math.abs(q.y-last.y)>.30||!clear(last.clone().add(new T.Vector3(0,.14,0)),q.clone().add(new T.Vector3(0,.14,0)),c))break;
-    path.push(q);if(x>=len)break;
-   }
-   r.path=path;r.point.copy(path[path.length-1]);r.length=flatDistance(origin,r.point);r.travel=clamp(r.length/s.travelSpeed,.18,s.maxTravel);r.balancing=new Map();
-   event('release',r,{radius:s.radius,duration:s.duration,travel:r.travel,path:r.path.map(p=>p.clone()),length:r.length});
-   event('warning',r,{strike:0,point:r.point.clone(),radius:s.radius,duration:r.travel+s.warning});
+   // Palm contact is the nearest vertex of a rotated square, never a target-centered epicenter.
+   const delta=pick?.position.clone().sub(origin).setY(0)??c.forward.clone();
+   if(delta.lengthSq()<.001)delta.copy(c.forward);
+   r.forward.copy(delta.normalize());
+   r.bounds=readRoomBounds(c.zone);r.length=fitQuakeDiamond(origin,r.forward,r.bounds,pick?flatDistance(origin,pick.position):0,s.frontLength);r.width=r.length;r.speed=r.length/2;
+   r.travel=r.length/r.speed;r.total=s.duration+r.travel;
+   r.point.copy(origin).addScaledVector(r.forward,r.length*.5);
+   r.balancing=new Map();
+   event('release',r,{radius:s.radius,duration:s.duration,total:r.total,travel:r.travel,frontWidth:r.width,frontLength:r.length,frontSpeed:r.speed,length:r.length});
   }else{
    const pick=choose(c,s,origin);
    if(s.motion==='lightning-cast'){
@@ -131,17 +140,31 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
    .filter(q=>q.along>=Math.max(.16,previous-.10)&&q.along<=newD+.09&&q.along<=r.length+.08&&q.side<=s.width&&Math.abs(q.t.position.y-(floor(q.t.position,c)??-999))<=(s.motion==='water-wave'?.85:.40)&&clear(r.origin.clone().add(new T.Vector3(0,.18,0)),q.t.position.clone().add(new T.Vector3(0,.18,0)),c,q.t))
    .sort((a,b)=>a.along-b.along)[0];
   r.progress=newD;
-  if(crossed&&!r.hit){r.hit=true;const impact=settle(r,c,crossed.t,crossed.contact===crossed.t.position?chest(crossed.t):crossed.contact);event(impact.kind,r,{point:impact.point,normal:impact.normal,freezeDuration:impact.freezeDuration??0,targetPoint:impact.targetPoint??crossed.t.position.clone()});if(impact.kind==='impact'&&impact.freezeDuration>0)r.holdUntil=r.age+impact.freezeDuration+.24;r.length=Math.min(r.length,crossed.along);r.progress=Math.min(r.progress,r.length);}
+  if(crossed&&!r.hit){
+   const impact=settle(r,c,crossed.t,crossed.contact===crossed.t.position?chest(crossed.t):crossed.contact);
+   if(impact.kind!=='miss'){
+    r.hit=true;r.length=Math.min(r.length,Math.max(0,crossed.along));r.progress=Math.min(r.progress,r.length);
+    // The impact and the large terminal rock share the precise same contact
+    // location and simulation tick; never use the post-knockback target.
+    const terminal=s.motion==='earth-palm'?atFloor(impact.kind==='blocked'?impact.point:crossed.t.position,c):null;
+    if(terminal){r.terminal=true;event('earth-terminal',r,{point:terminal,kind:impact.kind});}
+    event(impact.kind,r,{point:impact.point,normal:impact.normal,freezeDuration:impact.freezeDuration??0,targetPoint:impact.targetPoint??crossed.t.position.clone()});
+    if(impact.kind==='impact'&&impact.freezeDuration>0)r.holdUntil=r.age+impact.freezeDuration+.24;
+   }
+  }
+  if(s.motion==='earth-palm'&&!r.terminal&&newD>=r.length-.0001){
+   r.terminal=true;event('earth-terminal',r,{point:r.path.at(-1).clone(),kind:'miss'});
+  }
   event('progress',r,{length:r.length,distance:r.progress});
   if(r.age>Math.max(r.length/s.speed+(s.motion==='ice-trail'?1.3:s.motion==='earth-palm'?1.65:.76),r.holdUntil??0))finish(r);
  }
  function updateQuake(r,c,prev){
-  const s=r.spec,travel=r.travel??0,age=r.age-travel,prior=prev-travel;
-  if(age<0){event('quake-travel',r,{progress:clamp(r.age/travel,0,1),point:r.origin.clone().lerp(r.point,clamp(r.age/travel,0,1))});return;}
-  if(prior<0)event('quake-arrive',r,{point:r.point.clone(),duration:s.duration});
-  const radius=s.radius*clamp(age/s.impact,0,1);
-  event('progress',r,{distance:radius,length:s.radius});
-  const eligible=t=>!quakeImmune(t)&&flatDistance(t.position,r.point)<=radius&&Math.abs(t.position.y-(floor(t.position,c)??-999))<=.35&&clear(r.origin.clone().add(new T.Vector3(0,.15,0)),t.position.clone().add(new T.Vector3(0,.15,0)),c,t);
+  const s=r.spec,age=r.age,prior=prev,total=r.total??s.duration,front=quakeDistanceAt(age,r.length,r.speed);
+  r.progress=front;
+  // Combat and rendering use the same strip coordinate. Every crossed row
+  // remains unstable until the whole field expires.
+  event('progress',r,{distance:front,length:r.length});
+  const eligible=t=>!quakeImmune(t)&&quakeFrontContains(r,t.position,front,r.bounds)&&Math.abs(t.position.y-(floor(t.position,c)??-999))<=.35&&clear(r.origin.clone().add(new T.Vector3(0,.15,0)),t.position.clone().add(new T.Vector3(0,.15,0)),c,t);
   const now=new Map(targets(c).filter(eligible).map(t=>[t.id,t]));
   // Each affected actor is tracked once per field. Jumping, leaving radius,
   // ward activation or defeat exits balance; no forced root motion/fall there.
@@ -155,12 +178,12 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
    if(m.done)continue;
    const shield=previewContact({spell:s.id,actor:c.id,target:id,origin:r.origin.clone(),point:chest(t),zone:c.zone});
    if(isPoint(shield?.point)){m.done=true;const h=settle(r,c,t,chest(t),r.origin,m.index);event(h.kind,r,{point:h.point,normal:h.normal,knockdown:false});continue;}
-   if(!m.active&&age<s.duration-.02&&t.kind!=='summon'&&t.kind!=='construct'){
-    m.active=true;onBalance({target:id,active:true,castId:r.id,duration:Math.max(0,s.duration-age),zone:r.zone});
+   if(!m.active&&age<total-.02&&t.kind!=='summon'&&t.kind!=='construct'){
+    m.active=true;onBalance({target:id,active:true,castId:r.id,duration:Math.max(0,total-age),zone:r.zone});
    }
   }
   event('balance-points',r,{points:[...r.balancing].filter(([id,m])=>m.active&&now.has(id)).map(([id])=>now.get(id).position)});
-  if(prior<s.duration&&age>=s.duration){
+  if(prior<total&&age>=total){
    let hits=0;
    for(const [id,m] of r.balancing){
     if(m.active){m.active=false;onBalance({target:id,active:false,castId:r.id,reason:'field-end'});}

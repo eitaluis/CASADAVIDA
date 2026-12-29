@@ -1,7 +1,7 @@
 // Original authored Three.js visual reconstruction; no external models, textures or protected art.
 // Authoritative events only. No damage, HP, cooldown or targeting changes here.
-import {shadowClonePose,CLONE_DASH_DURATION} from './necromancy-authority.mjs?v=cdv-unified-20261229-36';
-import {createGhostKnightPool} from './shadow-ghost-knight.mjs?v=cdv-unified-20261229-36';
+import {shadowClonePose,CLONE_DASH_DURATION} from './necromancy-authority.mjs?v=cdv-unified-20261229-37';
+import {createGhostKnightPool} from './shadow-ghost-knight.mjs?v=cdv-unified-20261229-37';
 import {createArticulatedHands,GRIP_PALM} from './mage-articulated-hands.mjs';
 export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,camera=null,necromancerCount=1,loader=new T.TextureLoader()}){
  const root=new T.Group();root.name='Necromancy effects';scene.add(root);
@@ -98,7 +98,7 @@ export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,cam
    sprite(f.vanish,p.end.clone().add(new T.Vector3(0,.63,0)),1.7,1.7,Math.min(63,Math.floor(Math.max(0,q-dur)*180)),smooth((q-dur)/.08)*decay*.9*fade*(dead?0:1));
    const pulse=j.contact[i]&&j.impactIndex===i?Math.max(0,1-(j.age-j.impactAt)/.10):0;
    sprite(f.glint,(path?.b??b).clone().add(new T.Vector3(0,.94,0)),1.35,.72,Math.floor(Math.abs(q-dur/2)*150)%64,pulse*.60);
-   j.cloneAudit.push({i,position:p.feet.toArray(),start:p.start.toArray(),end:p.end.toArray(),opacity,native:f.knight?.active??null,contact:j.contact[i],phase:q});
+   j.cloneAudit.push({i,position:p.feet.toArray(),start:p.start.toArray(),end:p.end.toArray(),opacity,native:f.knight?.active??null,contact:j.contact[i],phase:q,blade:f.knight?.bladeAudit??null});
   }
   putParticles(j,j.sparks.instanceMatrix.count,(i,n)=>{const q=i/n,theta=q*6.28+t*3,rad=.2+q*.7,flash=j.contact[j.impactIndex]?Math.max(0,1-(j.age-j.impactAt)*5):0;return [b.clone().add(new T.Vector3(Math.sin(theta)*rad,.72+q*.55,Math.cos(theta)*rad)),flash*fade*(.4+q),1];});
  }
@@ -152,8 +152,8 @@ export function createNecromancyVfx({T,scene,mage,mobile=false,renderer=null,cam
   if(renderer&&camera){for(const tex of Object.values(atlases))renderer.initTexture?.(tex);
    const p=prisonPool[0],stage=new T.Scene();let main=root;while(main.parent)main=main.parent;
    stage.add(p.group);p.group.visible=true;p.portal.visible=true;for(const m of p.smoke)m.visible=true;for(const h of p.hands)h.model.visible=true;
-   const g=ghostPool.pool[0],cv=cloneVisualPool[0];if(g){stage.add(g.model);g.model.visible=true;}if(cv){stage.add(cv.group);cv.group.visible=true;for(const f of cv.figures)for(const m of [f.birth,f.trail,f.glint,f.vanish])m.visible=true;}
-   try{if(renderer.compileAsync)await renderer.compileAsync(stage,camera,main.isScene?main:undefined);else renderer.compile?.(stage,camera,main.isScene?main:undefined);gpuWarm=true;}finally{root.add(p.group);freePrison(p);if(g){root.add(g.model);ghostPool.release(g);}if(cv){root.add(cv.group);freeClones(cv);}}
+   const g=ghostPool.pool[0],cv=cloneVisualPool[0];if(g){stage.add(g.model);g.model.visible=true;for(const b of g.blur){stage.add(b.mesh);b.mesh.visible=true;}}if(cv){stage.add(cv.group);cv.group.visible=true;for(const f of cv.figures)for(const m of [f.birth,f.trail,f.glint,f.vanish])m.visible=true;}
+   try{if(renderer.compileAsync)await renderer.compileAsync(stage,camera,main.isScene?main:undefined);else renderer.compile?.(stage,camera,main.isScene?main:undefined);gpuWarm=true;}finally{root.add(p.group);freePrison(p);if(g){root.add(g.model);for(const b of g.blur)root.add(b.mesh);ghostPool.release(g);}if(cv){root.add(cv.group);freeClones(cv);}}
   }
   return true;
  }

@@ -47,7 +47,28 @@ export function createHorusHandGlow(T,root){
  });
  const shells=[],buckets=[];
  root.traverse(m=>{if(m.isSkinnedMesh)buckets.push(m);});
- for(const mesh of buckets){
+ const fitted=buckets.filter(m=>/^FittedHand_[lr]$/.test(m.name));
+ // The new avatar has true articulated skin on the separate fitted hands,
+ // while the body mesh's old rigid fingers were removed. Use only those
+ // actual live fingers; the legacy path below still supports Carter rigs.
+ if(fitted.length){
+  for(const mesh of fitted){
+   const side=mesh.name.endsWith('_r')?'r':'l',geom=mesh.geometry.clone(),p=geom.getAttribute('position'),n=geom.getAttribute('normal'),flow=new Float32Array(p.count*3),offset=new Float32Array(p.count*3);
+   for(let i=0;i<p.count;i++){
+    const y=p.getY(i),mask=T.MathUtils.smoothstep(y,-.012,.046);
+    flow[i*3]=mask;flow[i*3+1]=T.MathUtils.clamp((y+.012)/.13,0,1);flow[i*3+2]=side==='r'?1:0;
+    offset[i*3]=n.getX(i)*.0008*mask;offset[i*3+1]=n.getY(i)*.0008*mask;offset[i*3+2]=n.getZ(i)*.0008*mask;
+   }
+   geom.setAttribute('magicOffset',new T.BufferAttribute(offset,3));geom.setAttribute('magicFlow',new T.BufferAttribute(flow,3));
+   const copy=new T.SkinnedMesh(geom,material.clone());copy.name='KHEFA · punho articulado '+side;copy.visible=false;copy.frustumCulled=false;copy.renderOrder=35;
+   copy.position.copy(mesh.position);copy.quaternion.copy(mesh.quaternion);copy.scale.copy(mesh.scale);
+   copy.bindMode=mesh.bindMode;copy.bind(mesh.skeleton,mesh.bindMatrix);mesh.parent.add(copy);
+   const wrist=mesh.skeleton.bones.find(b=>b.name==='FittedPalm_'+side),knuckle=mesh.skeleton.bones.find(b=>b.name==='Fitted_middle_0_'+side);
+   const palms=side==='r'?[[],[wrist,knuckle]]:[[wrist,knuckle],[]];
+   shells.push({copy,mesh,palms,side});
+  }
+ }
+ for(const mesh of fitted.length?[]:buckets){
   const g=mesh.geometry,skin=g.getAttribute('skinIndex'),w=g.getAttribute('skinWeight'),p=g.getAttribute('position'),nrm=g.getAttribute('normal');
   if(!skin||!w||!p||!nrm)continue;
   const names=mesh.skeleton.bones.map(b=>b.name.toLowerCase());
@@ -131,7 +152,14 @@ export function createHorusHandGlow(T,root){
   shells.push({copy,mesh,palms});
  }
  const a=new T.Vector3(),b=new T.Vector3(),inv=new T.Matrix4();
- return {count:shells.length,dispose(){for(const {copy} of shells){copy.removeFromParent();copy.geometry.dispose();copy.material.dispose();}material.dispose();},set(active,t,opacity){
+ async function prepareGpu(renderer,camera){
+  if(!shells.length||!renderer?.compile)return;
+  const stage=new T.Scene();
+  for(const {copy} of shells){const m=copy.clone();m.visible=true;m.frustumCulled=false;stage.add(m);}
+  if(renderer.compileAsync)await renderer.compileAsync(stage,camera);else renderer.compile(stage,camera);
+  stage.clear();
+ }
+ return {count:shells.length,prepareGpu,inspect:()=>shells.map(({copy,mesh,side})=>({side,visible:copy.visible,sharesSkeleton:copy.skeleton===mesh.skeleton,vertices:copy.geometry.attributes.position.count,gain:copy.material.uniforms.gain.value})),dispose(){for(const {copy} of shells){copy.removeFromParent();copy.geometry.dispose();copy.material.dispose();}material.dispose();},set(active,t,opacity){
   for(const {copy,mesh,palms} of shells){
    copy.visible=active&&mesh.visible;
    if(!copy.visible)continue;

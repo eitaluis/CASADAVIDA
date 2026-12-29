@@ -1,5 +1,6 @@
-import {createStormVolume} from './storm-volume.mjs?v=cdv-unified-20261229-36';
-import {createStormGroundFractures} from './storm-ground-fractures.mjs?v=cdv-unified-20261229-36';
+import {QUAKE_FRONT,quakeCoordinates,quakeDistanceAt,quakeFrontContains,quakeHalfWidthAt} from './quake-front.mjs?v=cdv-unified-20261229-37';
+import {createStormVolume} from './storm-volume.mjs?v=cdv-unified-20261229-37';
+import {createStormGroundFractures} from './storm-ground-fractures.mjs?v=cdv-unified-20261229-37';
 // Private prototype: original 3D visual interpretation of earth.spikes/fissure
 // and electric arc/storm field concepts. Uses existing CC0 Kenney smoke
 // texture, approved Vinish storm cloud/sky strike (CC BY 4.0). Rendering
@@ -9,7 +10,7 @@ const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{const u=clamp(x);return u*u*(3-2*u);};
 const rand=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);};
 export function createElementalSpecialVfx({T,scene,camera=null,mobile=false,loader=new T.TextureLoader(),readCeiling=()=>Infinity,readRoomBounds=()=>null,readFloorMesh=()=>null,stormCloudAtlas=new URL('../assets/vfx/elementals/storm-cloud.png',import.meta.url).href,stormBoltAtlas=new URL('../assets/vfx/elementals/sky-strike.png',import.meta.url).href,reducedMotion=()=>false,tint='blue'}){
- const pool=[],live=new Map(),max=mobile?2:4,spikes=mobile?8:12,earthSpikes=mobile?19:28,bolts=mobile?16:28;
+ const pool=[],live=new Map(),max=mobile?2:4,spikes=mobile?8:12,earthSpikes=mobile?52:64,bolts=mobile?16:28;
  let lightningTex=null,auraTex=null,lightningReady=null;
  function prepareLightningTextures(){if(lightningReady)return lightningReady;const root=new URL('../assets/vfx/elementals/',import.meta.url);
  const fetch=(file)=>new Promise((resolve,reject)=>{const texture=loader.load(new URL(file,root).href,()=>resolve(texture),undefined,reject);texture.colorSpace=T.SRGBColorSpace;texture.generateMipmaps=false;texture.minFilter=texture.magFilter=T.LinearFilter;});
@@ -63,19 +64,20 @@ export function createElementalSpecialVfx({T,scene,camera=null,mobile=false,load
  };
  const flush=(m,n)=>{m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true;};
  function hide(r){for(const m of [r.stones,r.chips,r.cracks,r.core,r.glow])flush(m,0);for(const m of [...r.dust,...r.cloud,r.ring])m.visible=false;r.light.intensity=0;r.wind.visible=false;r.roomWind.visible=false;r.volume?.hide();if(r.stormCore)flush(r.stormCore,0);if(r.stormGlow)flush(r.stormGlow,0);for(const m of [...r.groundBolts,...r.groundMarks])m.visible=false;if(r.authoredBolt)r.authoredBolt.visible=false;for(const m of r.beams??[])m.visible=false;if(r.aura)r.aura.visible=false;if(r.quakeTiles)flush(r.quakeTiles,0);}
- function free(r){if(r.owner!=null)live.delete(r.owner);hide(r);r.owner=null;r.group.visible=false;r.marks.clear();r.groundStrikes.clear();r.strike=null;r.balancePoints=[];r.hands=null;r.readHands=null;r.targetPoint=null;r.channelHit=false;}
+ function free(r){if(r.owner!=null)live.delete(r.owner);hide(r);r.owner=null;r.group.visible=false;r.marks.clear();r.groundStrikes.clear();r.strike=null;r.balancePoints=[];r.hands=null;r.readHands=null;r.targetPoint=null;r.channelHit=false;r.earthTerminal=null;}
  function borrow(id){let r=live.get(id);if(r)return r;r=pool.find(p=>p.owner==null);if(!r&&pool.length<max)r=make();if(!r){r=[...live.values()][0];free(r);}r.owner=id;r.group.visible=true;r.age=0;r.formAge=0;live.set(id,r);return r;}
  function setColor(r){r.core.material.color.setHex(theme.core);r.glow.material.color.setHex(theme.glow);r.ring.material.color.setHex(theme.glow);r.light.color.setHex(theme.glow);for(const m of r.cloud)m.material.color.setHex(theme.cloud);for(const m of r.wind.children)m.material.color.setHex(theme.glow);}
  function setTheme(id){theme=ELEMENTAL_TINTS[id]??ELEMENTAL_TINTS.blue;for(const r of pool)setColor(r);}
  function event(phase,e){
   if(e?.id==null)return;
-  if(phase==='charge'){const r=borrow(e.id);r.spell=e.spell;r.zone=e.zone;r.phase='charge';r.point.copy(e.point);r.origin.copy(e.origin??e.point);r.forward.copy(e.forward??new T.Vector3(0,0,1));r.radius=e.radius??2.65;if(r.spell==='amos-storm')prepareStorm(r);setColor(r);return;}
+  if(phase==='charge'){const r=borrow(e.id);r.spell=e.spell;r.zone=e.zone;r.phase='charge';r.progress=0;r.length=0;r.path=[];r.earthTerminal=null;r.point.copy(e.point);r.origin.copy(e.origin??e.point);r.forward.copy(e.forward??new T.Vector3(0,0,1));r.radius=e.radius??2.65;if(r.spell==='amos-storm')prepareStorm(r);setColor(r);return;}
   if(phase==='cancel'||phase==='end'){const r=live.get(e.id);if(r){if(phase==='end'){r.phase='ending';r.endAge=0;}else free(r);}return;}
   const r=live.get(e.id)??borrow(e.id);r.spell=e.spell;r.zone=e.zone;setColor(r);
   if(phase==='release'){
-   if(r.spell==='amos-storm')prepareStorm(r);r.phase='release';r.age=0;r.origin.copy(e.origin);r.point.copy(e.point);r.forward.copy(e.forward);r.path=e.path??[];r.length=e.length??0;r.earthStep=Math.max(.47,r.length/earthSpikes);r.progress=0;r.travel=e.travel??.13;r.radius=e.radius??2.65;r.duration=e.duration??2.95;if(r.spell==='amos-lightning'){r.hands=e.hands?.map(p=>p.clone())??[];r.readHands=e.readHands??null;r.channelHit=false;r.targetPoint=null;configureLightning(r);}
+   if(r.spell==='amos-storm')prepareStorm(r);r.phase='release';r.age=0;r.origin.copy(e.origin);r.point.copy(e.point);r.forward.copy(e.forward);r.path=e.path??[];r.length=e.length??0;r.earthTerminal=null;r.earthSpeed=e.speed??8.4;r.earthStep=Math.max(.55,r.length/(earthSpikes-1));r.progress=0;r.travel=e.travel??.13;r.radius=e.radius??2.65;r.duration=e.duration??2.95;if(r.spell==='alyssa-quake'){r.width=e.frontWidth??QUAKE_FRONT.width;r.length=e.frontLength??QUAKE_FRONT.length;r.speed=e.frontSpeed??QUAKE_FRONT.speed;r.total=e.total??(r.duration+r.length/r.speed);}if(r.spell==='amos-lightning'){r.hands=e.hands?.map(p=>p.clone())??[];r.readHands=e.readHands??null;r.channelHit=false;r.targetPoint=null;configureLightning(r);}
   }else if(phase==='lightning-follow'){r.point.copy(e.point);if(e.targetPoint)r.targetPoint=e.targetPoint.clone();if(e.hands?.length===2){r.hands=e.hands.map(p=>p.clone());r.origin.copy(r.hands[0]).lerp(r.hands[1],.5);}}
-  else if(phase==='quake-travel'){r.quakeTravelPoint=e.point?.clone();}else if(phase==='quake-arrive'){r.quakeTravelPoint=null;}else if(phase==='balance-points'){r.balancePoints=e.points??[];}else if(phase==='progress'){r.progress=e.distance??r.progress;r.length=e.length??r.length;}
+  else if(phase==='balance-points'){r.balancePoints=e.points??[];}else if(phase==='progress'){r.progress=e.distance??r.progress;r.length=e.length??r.length;}
+  else if(phase==='earth-terminal'){r.earthTerminal={point:e.point.clone(),kind:e.kind,age:0};}
   else if(phase==='warning'){r.marks.set(e.strike,{point:e.point.clone(),age:0,duration:e.duration??.36,radius:e.radius??.8,environment:Boolean(e.environment)});}
   else if(phase==='strike'){r.marks.delete(e.strike);if(e.kind!=='miss')r.strike={point:e.point.clone(),impact:e.impact?.clone()??e.point.clone(),kind:e.kind,age:0,vertical:true};}
   else if(phase==='ground-strike'){r.marks.delete(e.strike);r.groundStrikes.set(e.strike,{point:e.point.clone(),age:0});}
@@ -90,9 +92,9 @@ export function createElementalSpecialVfx({T,scene,camera=null,mobile=false,load
   let n=0,ch=0,cr=0;
   right.copy(r.forward).cross(upright).normalize();
   const step=r.earthStep??Math.max(.47,r.length/earthSpikes),bound=Math.min(r.progress,r.length);
-  for(let i=0;i<earthSpikes;i++){
-   const along=.32+i*step;if(along>bound+.005)break;
-   const point=surfaceAt(r,along).clone(),seed=r.owner*19+i*37,age=r.age-along/8.4;
+  for(let i=0;i<earthSpikes-1;i++){
+   const along=.32+i*step;if(along>bound+.005)break;if(r.earthTerminal&&r.length-along<.80)continue;
+   const point=surfaceAt(r,along).clone(),seed=r.owner*19+i*37,age=r.age-along/(r.earthSpeed??8.4);
    const rise=smooth(age/.15),fall=1-smooth((age-.95)/.60),amount=rise*fall;if(amount<.005)continue;
    const h=(.40+1.15*clamp(along/Math.max(.1,r.length)))*(.78+.4*rand(seed+1))*amount,w=.22+.16*rand(seed+2),offset=(rand(seed+3)-.5)*.46;
    dummy.position.copy(point).addScaledVector(right,offset);dummy.position.y+=h*.49-.10;
@@ -108,56 +110,79 @@ export function createElementalSpecialVfx({T,scene,camera=null,mobile=false,load
     dummy.scale.setScalar((.055+.075*rand(seed+j+8))*(1-t*.4));dummy.updateMatrix();r.chips.setMatrixAt(ch++,dummy.matrix);
    }
   }
+  const terminal=r.earthTerminal;
+  if(terminal&&terminal.age<1.34){
+   const t=terminal.age,point=terminal.point,amount=(.50+.50*smooth(t/.09))*(1-smooth((t-.76)/.58)),h=3.25*amount;
+   // Large final slab breaches exactly where the authoritative contact occurs.
+   // On a blocked hit it terminates at the shield, not underneath the mage.
+   dummy.position.copy(point);dummy.position.y+=h*.52-.06;
+   dummy.rotation.set(.06,r.owner*.71,.12);dummy.scale.set(.86,h*.68,.80);dummy.updateMatrix();r.stones.setMatrixAt(n++,dummy.matrix);
+   for(let j=0;j<Math.min(7,earthSpikes*2-ch);j++){
+    const radial=.22+t*.95,angle=j*Math.PI*2/7;
+    dummy.position.copy(point).addScaledVector(right,Math.cos(angle)*radial).addScaledVector(r.forward,Math.sin(angle)*radial);
+    dummy.position.y+=.16+Math.max(0,3.15*t-4.1*t*t);dummy.rotation.set(t*7+j,t*6,t*4);
+    dummy.scale.setScalar(.13*(1-smooth((t-.42)/.65)));dummy.updateMatrix();r.chips.setMatrixAt(ch++,dummy.matrix);
+   }
+   if(terminal.kind==='impact'&&t<.16){r.light.position.copy(point).add(new T.Vector3(0,1.5,0));r.light.color.setHex(0xffffff);r.light.intensity=2.6*(1-t/.16);}
+  }
   flush(r.stones,n);flush(r.chips,ch);flush(r.cracks,cr);
   for(let i=0;i<r.dust.length;i++){
-   const sprite=r.dust[i],along=bound-i*.42,age=r.age-along/8.4;
+   const sprite=r.dust[i],along=bound-i*.42,age=r.age-along/(r.earthSpeed??8.4);
    if(along<.15||age<0||age>.65){sprite.visible=false;continue;}
    sprite.material.color.setHex(0x9d7953);sprite.visible=true;sprite.position.copy(surfaceAt(r,along)).addScaledVector(right,Math.sin(i*2.2)*.30);sprite.position.y+=.15+age*.30;
    sprite.scale.setScalar(.48+age*.80);sprite.material.opacity=.25*(1-age/.65);
   }
  }
  function quake(r){
-  const f=readFloorMesh(r.zone),age=r.age,duration=r.duration??4.8,decay=1-smooth((age-(duration-1.0))/1.0);
+  const f=readFloorMesh(r.zone),age=r.age,duration=r.total??r.duration??8.8,decay=1-smooth((age-(duration-1.0))/1.0);
   const bounds=readRoomBounds(r.zone)??(f?new T.Box3().setFromObject(f):null);
   if(!r.quakeTiles){const mat=new T.MeshStandardMaterial({color:f?.material?.color??0x98775b,map:f?.material?.map??null,roughness:.78,flatShading:true});r.quakeTiles=inst(tileGeo,mat,quakeCells,r.group);}
   const tmat=r.quakeTiles.material;if(f?.material?.map&&tmat.map!==f.material.map){tmat.map=f.material.map;tmat.needsUpdate=true;}
-  const grid=r.radius<4?8:mobile?18:24,side=2*r.radius/grid,seed=r.owner*13,nudge=.06;
+  const cols=mobile?16:21,rows=cols,side=r.width/Math.SQRT2/cols,depth=r.length/Math.SQRT2/rows,seed=r.owner*13,yaw=Math.atan2(r.forward.x,r.forward.z)-Math.PI/4;
+  const front=quakeDistanceAt(age,r.length,r.speed),rx=r.forward.z,rz=-r.forward.x;
   let n=0,ch=0;r.quakeSurfaceCount=0;const tileUp=new T.Vector3(),tileTop=new T.Vector3();
-  for(let j=0;j<grid;j++)for(let i=0;i<grid;i++){
-   const ix=(i+.5-grid*.5)*side,iz=(j+.5-grid*.5)*side,dist=Math.hypot(ix,iz),k=j*grid+i;
-   if(dist>r.radius*(.88+.18*rand(k+seed))||n>=quakeCells)continue;
-   const px=r.point.x+ix,pz=r.point.z+iz;
-   if(bounds&&(px-side*.57<bounds.min.x||px+side*.57>bounds.max.x||pz-side*.57<bounds.min.z||pz+side*.57>bounds.max.z))continue;
-   // Actual tile patches rise at different times rather than a circular mark.
-   // Their bottom never changes the collision floor; troughs are the original floor.
-   const t=age-dist*.105-.05*rand(k+seed);
+  // A real 45-degree square tile lattice. Diagonal rows advance from the
+  // nearest vertex to the far one, widening and narrowing without a radial center.
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+   const u=(i+.5)*side,v=(j+.5)*depth,cross=(u-v)/Math.SQRT2,along=(u+v)/Math.SQRT2,k=j*cols+i;
+   if(along>front||n>=quakeCells)continue;
+   const px=r.origin.x+rx*cross+r.forward.x*along,pz=r.origin.z+rz*cross+r.forward.z*along;
+   const halfX=(Math.abs(Math.cos(yaw))*side+Math.abs(Math.sin(yaw))*depth)*.49,halfZ=(Math.abs(Math.sin(yaw))*side+Math.abs(Math.cos(yaw))*depth)*.49;
+   if(bounds&&(px-halfX<bounds.min.x||px+halfX>bounds.max.x||pz-halfZ<bounds.min.z||pz+halfZ>bounds.max.z))continue;
+   const t=age-along/r.speed;
    if(t<0)continue;
-   const activation=smooth(t/.10)*decay;
-   const wave=Math.max(0,.50+.50*Math.sin(t*9.5-dist*.38+rand(k+seed+5)*1.6));
+   const activation=smooth(t/.13)*decay;
+   // A strong coherent first crest reads clearly as a broad front; after
+   // its arrival slabs move asynchronously rather than lifting as a flat sheet.
+   const crest=1-smooth(t/.26),wave=Math.max(0,crest*.84+(1-crest)*(.5+.5*Math.sin(t*9.5+rand(k+seed+5)*2.6)));
    // Keep the visible body/feet clear of presentation-only raised boards
    // under the real caster and hit victim; the rest of the wave stays intense.
-   const casterGap=Math.hypot(px-r.point.x,pz-r.point.z);const victim=r.strike?.kind==='impact'?r.strike.point:null;const victimGap=victim?Math.hypot(px-victim.x,pz-victim.z):Infinity;
+   const casterGap=Math.hypot(px-r.origin.x,pz-r.origin.z);const victim=r.strike?.kind==='impact'?r.strike.point:null;const victimGap=victim?Math.hypot(px-victim.x,pz-victim.z):Infinity;
    let balanceGap=Infinity;
    for(const p of r.balancePoints??[])balanceGap=Math.min(balanceGap,Math.hypot(px-p.x,pz-p.z));
    const clearance=Math.min(.12+.88*smooth((casterGap-.35)/.85),.08+.92*smooth((victimGap-.50)/1.0),.28+.72*smooth((balanceGap-.28)/.63));
    const h=activation*wave*(.22+.42*rand(k+seed+9))*clearance;
    if(h<.025)continue;
-   dummy.position.set(px,r.point.y+h*.49,pz);
-   dummy.rotation.set(.17*activation*wave*clearance*Math.sin(k*3.1+t*10),0,.16*activation*wave*clearance*Math.cos(k*2.9+t*11));dummy.scale.set(side*.94,Math.max(.08,h),side*.94);dummy.updateMatrix();r.quakeTiles.setMatrixAt(n++,dummy.matrix);
+   dummy.position.set(px,r.origin.y+h*.49,pz);
+   dummy.rotation.set(.17*activation*wave*clearance*Math.sin(k*3.1+t*10),yaw,.16*activation*wave*clearance*Math.cos(k*2.9+t*11));dummy.scale.set(side*.94,Math.max(.08,h),depth*.94);dummy.updateMatrix();r.quakeTiles.setMatrixAt(n++,dummy.matrix);
    // Real geometric top plane for visual foot contact, sampled by the host
    // after update. It is never a collision/route edit.
    const up=tileUp.set(0,1,0).applyQuaternion(dummy.quaternion);
    const top=tileTop.copy(dummy.position).addScaledVector(up,dummy.scale.y*.5);
    const base=(r.quakeSurfaceCount++)*10,buf=r.quakeSurface;
-   buf[base]=px;buf[base+1]=pz;buf[base+2]=side*.49;buf[base+3]=top.x;buf[base+4]=top.y;buf[base+5]=top.z;buf[base+6]=up.x;buf[base+7]=up.y;buf[base+8]=up.z;buf[base+9]=r.point.y;
+   buf[base]=px;buf[base+1]=pz;buf[base+2]=side*.49;buf[base+3]=top.x;buf[base+4]=top.y;buf[base+5]=top.z;buf[base+6]=up.x;buf[base+7]=up.y;buf[base+8]=up.z;buf[base+9]=r.origin.y;
    if(ch<spikes*2&&k%7===0&&((t%1.12)<.55)){
-    const hop=t%1.12;dummy.position.set(px+(rand(k+4)-.5)*side,r.point.y+h+.06+Math.max(0,hop*1.7-hop*hop*3.2),pz+(rand(k+6)-.5)*side);dummy.rotation.set(t*5,k,t*4);dummy.scale.setScalar(.055+rand(k)*.08);dummy.updateMatrix();r.chips.setMatrixAt(ch++,dummy.matrix);
+    const hop=t%1.12;dummy.position.set(px+(rand(k+4)-.5)*side,r.origin.y+h+.06+Math.max(0,hop*1.7-hop*hop*3.2),pz+(rand(k+6)-.5)*side);dummy.rotation.set(t*5,k,t*4);dummy.scale.setScalar(.055+rand(k)*.08);dummy.updateMatrix();r.chips.setMatrixAt(ch++,dummy.matrix);
    }
   }
   flush(r.quakeTiles,n);flush(r.chips,ch);
   for(let i=0;i<r.dust.length;i++){
-   const th=i*2.399,distance=r.radius*(.2+.65*rand(i+seed)),s=r.dust[i],t=age-distance*.105;s.visible=t>0&&t<duration;
-   if(!s.visible)continue;s.material.color.setHex(0xa58a69);s.position.copy(r.point).add(new T.Vector3(Math.cos(th)*distance,.15+t*.3,Math.sin(th)*distance));s.scale.setScalar(.55+Math.min(2.4,t*.65));s.material.opacity=decay*.20*smooth(t/.16)*(.44+.56*Math.sin(t*2.8+i)**2);
+   const along=clamp((front-1.1-rand(i+seed)*Math.min(front,4))/r.length)*r.length;
+   const cross=((i+.5)/r.dust.length-.5)*quakeHalfWidthAt(along,r.width,r.length)*1.72;
+   const s=r.dust[i],t=age-along/r.speed;
+   const p=r.origin.clone().addScaledVector(r.forward,along).add(new T.Vector3(rx*cross,.18+Math.min(t,1.6)*.32,rz*cross));
+   s.visible=t>0&&t<duration&&quakeFrontContains(r,p,front,bounds);
+   if(!s.visible)continue;s.material.color.setHex(0xa58a69);s.position.copy(p);s.scale.setScalar(.7+Math.min(2.4,t*.65));s.material.opacity=decay*.24*smooth(t/.16)*(.44+.56*Math.sin(t*2.8+i)**2);
   }
  }
  function bolt(r,start,end,age,total=.30){
@@ -223,19 +248,12 @@ export function createElementalSpecialVfx({T,scene,camera=null,mobile=false,load
   const delta=Math.min(.12,Math.max(0,Number.isFinite(dt)?dt:0));
   fractures.update(delta);for(const r of live.values()){
    if(r.zone!==zone){free(r);continue;}
-   r.age+=delta;r.formAge+=delta;if(r.strike)r.strike.age+=delta;for(const m of r.marks.values())m.age+=delta;for(const [key,s] of r.groundStrikes){s.age+=delta;if(s.age>.65)r.groundStrikes.delete(key);}
+   r.age+=delta;r.formAge+=delta;if(r.strike)r.strike.age+=delta;if(r.earthTerminal)r.earthTerminal.age+=delta;for(const m of r.marks.values())m.age+=delta;for(const [key,s] of r.groundStrikes){s.age+=delta;if(s.age>.65)r.groundStrikes.delete(key);}
    hide(r);
    if(r.phase==='ending'){r.endAge+=delta;if(r.spell==='amos-lightning'){if(r.endAge<.16){directLightning(r);continue;}free(r);continue;}if(r.spell==='amos-storm'&&r.endAge<1.65){storm(r);continue;}if(r.endAge>1.65||r.spell!=='amos-storm'&&r.endAge>.14)free(r);continue;}
    if(r.phase==='charge'){if(r.spell==='amos-storm'){storm(r);continue;}r.light.position.copy(r.origin).add(new T.Vector3(0,.85,0));r.light.intensity=reducedMotion()?0:2*smooth(r.age/.40);continue;}
    if(r.spell==='alyssa-earth')earth(r);
-   else if(r.spell==='alyssa-quake'){
-    const age=r.age,rad=r.radius,center=r.point.clone();
-    if(age<(r.travel??0)){
-      const p=r.quakeTravelPoint??r.origin.clone().lerp(center,age/Math.max(.01,r.travel));r.point.copy(p);
-      r.radius=1.85+smooth(age/Math.max(.01,r.travel))*1.2;r.age=Math.max(.20,age+.17);quake(r);
-    }else{r.age=age-(r.travel??0);quake(r);}
-    r.point.copy(center);r.radius=rad;r.age=age;
-   }
+   else if(r.spell==='alyssa-quake')quake(r);
    else if(r.spell==='amos-lightning')directLightning(r);
    else if(r.spell==='amos-storm')storm(r);
   }
@@ -247,7 +265,7 @@ export function createElementalSpecialVfx({T,scene,camera=null,mobile=false,load
    if(r.zone!==zone||r.spell!=='alyssa-quake'||r.phase==='charge'||r.phase==='ending')continue;
    const buf=r.quakeSurface;
    for(let i=0;i<(r.quakeSurfaceCount??0)*10;i+=10){
-    const dx=point.x-buf[i],dz=point.z-buf[i+1];if(Math.abs(dx)>buf[i+2]||Math.abs(dz)>buf[i+2])continue;
+    const local=quakeCoordinates({x:buf[i],z:buf[i+1]},r.forward,point);if(Math.abs((local.side+local.along)/Math.SQRT2)>buf[i+2]||Math.abs((local.along-local.side)/Math.SQRT2)>buf[i+2])continue;
     const nx=buf[i+6],ny=buf[i+7],nz=buf[i+8];if(ny<.6)continue;
     const y=buf[i+4]-(nx*(point.x-buf[i+3])+nz*(point.z-buf[i+5]))/ny;
     lift=Math.max(lift,Math.min(.78,y-buf[i+9]));
@@ -255,5 +273,5 @@ export function createElementalSpecialVfx({T,scene,camera=null,mobile=false,load
   }
   return lift;
  }
- return {groundStrike:p=>fractures.impact(p),async prepareLightningGpu(renderer){await prepareLightningTextures();const r=pool.find(p=>p.owner==null)??make();configureLightning(r);for(const m of [...r.beams,r.aura])renderer?.initTexture?.(m.material.uniforms.sheet.value);return true;},prepare(id){const r=pool.find(p=>p.owner==null)??(pool.length<max?make():null);if(!r)return null;if(id==='amos-storm')prepareStorm(r);return r.group;},event,update,setTheme,quakeSurfaceOffset,clear(){for(const r of [...live.values()])free(r);fractures.clear();},status:()=>({fractures:fractures.status(),pool:pool.length,tint:theme===ELEMENTAL_TINTS.set?'set':'blue',active:[...live.values()].map(r=>({spell:r.spell,phase:r.phase,stones:r.stones.count,tiles:r.quakeTiles?.count??0,bolts:r.core.count,lightningBeams:(r.beams??[]).filter(m=>m.visible).length,lightningAura:!!r.aura?.visible,warning:r.ring.visible,cloud:Number(Boolean(r.volume?.mesh.visible)),cloudVolume:r.volume?.mesh.visible?{center:r.volume.mesh.position.toArray(),scale:r.volume.mesh.scale.toArray(),age:r.formAge}:null,wind:r.roomWind.visible,groundBolts:r.stormCore?.count??0}))})};
+ return {groundStrike:p=>fractures.impact(p),async prepareLightningGpu(renderer){await prepareLightningTextures();const r=pool.find(p=>p.owner==null)??make();configureLightning(r);for(const m of [...r.beams,r.aura])renderer?.initTexture?.(m.material.uniforms.sheet.value);return true;},prepare(id){const r=pool.find(p=>p.owner==null)??(pool.length<max?make():null);if(!r)return null;if(id==='amos-storm')prepareStorm(r);return r.group;},event,update,setTheme,quakeSurfaceOffset,clear(){for(const r of [...live.values()])free(r);fractures.clear();},status:()=>({fractures:fractures.status(),pool:pool.length,tint:theme===ELEMENTAL_TINTS.set?'set':'blue',active:[...live.values()].map(r=>({spell:r.spell,phase:r.phase,stones:r.stones.count,earthTerminal:r.earthTerminal?{point:r.earthTerminal.point.toArray(),kind:r.earthTerminal.kind,age:r.earthTerminal.age}:null,earthLength:r.spell==='alyssa-earth'?r.length:null,earthProgress:r.spell==='alyssa-earth'?r.progress:null,tiles:r.quakeTiles?.count??0,quakeFront:r.spell==='alyssa-quake'&&r.phase==='release'?{distance:quakeDistanceAt(r.age,r.length,r.speed),width:r.width,length:r.length,shape:'diamond',frontWidth:2*quakeHalfWidthAt(quakeDistanceAt(r.age,r.length,r.speed),r.width,r.length),origin:r.origin.toArray(),forward:r.forward.toArray(),total:r.total}:null,bolts:r.core.count,lightningBeams:(r.beams??[]).filter(m=>m.visible).length,lightningAura:!!r.aura?.visible,warning:r.ring.visible,cloud:Number(Boolean(r.volume?.mesh.visible)),cloudVolume:r.volume?.mesh.visible?{center:r.volume.mesh.position.toArray(),scale:r.volume.mesh.scale.toArray(),age:r.formAge}:null,wind:r.roomWind.visible,groundBolts:r.stormCore?.count??0}))})};
 }

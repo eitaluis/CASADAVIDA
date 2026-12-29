@@ -1,6 +1,6 @@
 // Original courtyard: a Luxor-inspired courtyard, not a reconstruction
 // of the graphic novel. Uses native geometry/materials, no imported imagery.
-import {createStaticArenaVisibility} from "./arena-visibility.mjs?v=cdv-unified-20261229-36";
+import {createStaticArenaVisibility} from "./arena-visibility.mjs?v=cdv-unified-20261229-37";
 export const DUEL_RING_RADIUS=5.6;
 export const DUEL_RING_PROTECTION_RADIUS=DUEL_RING_RADIUS+.08;
 export const FIRST_NOME=Object.freeze({
