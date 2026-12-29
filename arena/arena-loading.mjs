@@ -1,4 +1,4 @@
-import {actorClassLabel,participantsFor} from './cdv-match.mjs?v=cdv-unified-20261229-20';
+import {actorClassLabel,participantsFor} from './cdv-match.mjs?v=cdv-unified-20261229-21';
 // No timer estimates: this is weighted progress on actual completed tasks.
 // Fraction updates are allowed only for measurable byte downloads.
 const PLAN=[['art',1,'Ilustrações do confronto'],['font',1,'Tipografia'],['engine',2,'Motor gráfico'],['renderer',1,'Contexto gráfico'],['stone',1,'Textura de arenito'],['floor',1,'Textura do piso'],['arena',2,'Construindo o pátio']];
@@ -57,6 +57,6 @@ export function createArenaLoading({match,host=document.body,show=true}={}){
   return true;
  }
  $(root,'.cdv-load-retry').addEventListener('click',()=>location.reload());
- for(const el of root.querySelectorAll('[data-load-back]'))el.addEventListener('click',()=>location.assign('./selection.html?v=cdv-unified-20261229-20'));
+ for(const el of root.querySelectorAll('[data-load-back]'))el.addEventListener('click',()=>location.assign('./selection.html?v=cdv-unified-20261229-21'));
  sync();return {begin,mark,progress,run,prepareAssets,finish,fail,waitForReady:()=>ready,snapshot};
 }

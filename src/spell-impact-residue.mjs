@@ -31,8 +31,8 @@ export function createSpellImpactResidue({T,scene,mobile=false,readFloor,camera=
   r.ground=Number.isFinite(floor)?floor:readFloor?.(point,zone)??null;r.age=0;r.group.visible=true;active.push(r);
   const isFire=spell==='a-max',size=isFire?2.15:2.75;r.markSize=size;
   for(const m of [r.decal,r.glow]){m.visible=Number.isFinite(r.ground)&&!fractured;m.position.set(point.x,(r.ground??point.y)+.027,point.z);m.scale.set(size,size,1);m.rotation.z=seed(pool.indexOf(r)+3)*Math.PI*2;}
-  r.decal.material.color.setHex(isFire?0x20130e:0x473728);r.glow.material.color.setHex(isFire?0xff7521:0xd8ae57);
-  r.sparks.forEach(s=>s.material.color.setHex(isFire?0xff9b38:0xffd995));r.wisps.forEach(s=>s.material.color.setHex(isFire?0x64584c:0xb19a78));
+  r.decal.material.color.setHex(isFire?0x20130e:0x473728);r.glow.material.color.setHex(isFire?0xff7521:0xb076e7);
+  r.sparks.forEach(s=>s.material.color.setHex(isFire?0xff9b38:0xebbdff));r.wisps.forEach(s=>s.material.color.setHex(isFire?0x64584c:0x8d73a6));
   updateOne(r,0);return true;
  }
  function updateOne(r,dt){
