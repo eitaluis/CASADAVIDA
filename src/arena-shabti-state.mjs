@@ -33,7 +33,7 @@ function descendPoint(s,u){
 export function canAwakenShabti(profile){
  return Boolean(profile?.classId==='divine-words'||profile?.classId==='divine'||profile?.classId==='elemental'&&profile?.elementId==='earth');
 }
-export function createArenaShabtiState({positions=ARENA_SHABTI_POSITIONS,readActors=()=>[],lineClear=()=>true,resolveContact=null,canWalk=()=>true,damageActor=()=>false,onEvent=()=>{}}={}){
+export function createArenaShabtiState({positions=ARENA_SHABTI_POSITIONS,readActors=()=>[],lineClear=()=>true,resolveContact=null,canWalk=()=>true,damageActor=()=>false,sampleStrike=()=>null,groundImpact=()=>{},onEvent=()=>{}}={}){
  const records=positions.map((p,i)=>({id:'shabti-'+(i+1),home:point(p),position:platformTop(point(p)),direction:i%2?-1:1,onPedestal:true,yaw:i%2?-Math.PI*.5:Math.PI*.5,hp:SHABTI_RULES.hp,state:'stone',team:null,owner:null,age:0,attack:null,hitAge:Infinity,hitKind:null,attacks:0,peaceUntil:0,version:0,seen:new Set()}));
  let elapsed=0,serial=0;
  const byId=id=>records.find(s=>s.id===id),actorById=id=>readActors().find(a=>a.id===id);
@@ -111,11 +111,29 @@ export function createArenaShabtiState({positions=ARENA_SHABTI_POSITIONS,readAct
    const target=enemies[0];
    if(s.attack){
     const a=s.attack,before=a.age;a.age+=d;
+    if(a.reboundAt!=null){a.reboundTime=Math.max(0,a.reboundPose-Math.max(0,a.age-a.reboundAt-.14)*1.25);if(a.reboundTime<=0)s.attack=null;continue;}
+
     const current=actors.find(p=>p.id===a.target&&p.team!==s.team&&!p.hidden);
+    const downward=a.style==='ground-stomp'||a.style==='ground-punch';
+    if(downward&&current&&!a.struck&&a.age<=a.contact+.10&&(current.ward||current.circleProtected)&&!current.avatarActive){
+      const prev=a.previousLimb??sampleStrike(s,a,before),now=sampleStrike(s,a,a.age);a.previousLimb=now;
+      const ceiling=current.position.y+(a.style==='ground-stomp'?1.96:2.25);
+      if(prev&&now&&prev.y>ceiling&&now.y<=ceiling&&gap(now,current.position)<=1.50){
+       let lo=before,hi=a.age;for(let i=0;i<7;i++){const mid=(lo+hi)/2,p=sampleStrike(s,a,mid);if(p?.y>ceiling)lo=mid;else hi=mid;}
+       const q=sampleStrike(s,a,lo);
+       if(q&&lineClear(q,current.chest??current.position,s,current)){
+        const res=damageActor({actor:s.id,owner:s.owner,target:current.id,damage:a.damage,kind:'shabti-'+a.style,point:q,origin:q,downward:true,contactSurface:{x:q.x,y:q.y-(a.style==='ground-stomp'?.18:.23),z:q.z},spell:SHABTI_AWAKEN_ID,castId:a.id});
+        if(res?.blocked){a.struck=true;a.reboundAt=a.age;a.reboundPose=lo;a.reboundTime=lo;emit('strike',s,{target:current.id,result:res});continue;}
+       }
+      }
+    }
     if(!a.struck&&before<a.contact&&a.age>=a.contact){
      a.struck=true;
-     if(current&&gap(current.position,s.position)<=SHABTI_RULES.reach+.20&&lineClear(chest(s),current.position,s,current)){
-      const result=damageActor({actor:s.id,owner:s.owner,target:current.id,damage:a.damage,kind:'shabti-'+a.style,point:cp(current.chest??current.position),origin:chest(s),spell:SHABTI_AWAKEN_ID,castId:a.id});
+     const limb=downward?sampleStrike(s,a,a.contact):null,p=limb?{x:limb.x,y:s.home.y+.03,z:limb.z}:null;
+     if(downward&&p)groundImpact({actor:s.id,point:p,style:a.style});
+     const inRange=downward?!!limb&&gap(current?.position??{x:Infinity,z:Infinity},limb)<=1.25&&Math.abs((current?.position?.y??Infinity)-s.home.y)<.90:current&&gap(current.position,s.position)<=SHABTI_RULES.reach+.20;
+     if(current&&inRange&&lineClear(limb??chest(s),current.position,s,current)){
+      const result=damageActor({actor:s.id,owner:s.owner,target:current.id,damage:a.damage,kind:'shabti-'+a.style,point:cp(current.chest??current.position),origin:limb??chest(s),downward,pushOrigin:cp(s.position),push:downward?1.60:0,spell:SHABTI_AWAKEN_ID,castId:a.id});
       emit('strike',s,{target:current.id,result});
      }else emit('miss',s,{target:a.target});
     }
@@ -125,12 +143,14 @@ export function createArenaShabtiState({positions=ARENA_SHABTI_POSITIONS,readAct
    if(!target)continue;
    const dx=target.position.x-s.position.x,dz=target.position.z-s.position.z,dist=Math.hypot(dx,dz);
    if(dist>.001)s.yaw=Math.atan2(dx,dz);
-   if(elapsed>=s.peaceUntil&&dist<=SHABTI_RULES.reach&&Math.abs(target.position.y-s.position.y)<1.35&&lineClear(chest(s),target.position,s,target)){
-    const style=(s.attacks++%2===0?'punch':'kick'),timeScale=style==='punch'?2.35:1.92,contact=(style==='punch'?6/30:16/30)*timeScale,end=style==='punch'?2.38:2.72;
-    s.attack={id:s.id+'-strike-'+(++serial),style,target:target.id,age:0,contact,end,timeScale,damage:style==='punch'?SHABTI_RULES.jabDamage:SHABTI_RULES.kickDamage,struck:false};emit('windup',s,{target:target.id});continue;
+   const desired=target.avatarActive?SHABTI_RULES.reach:1.40;
+   if(elapsed>=s.peaceUntil&&dist<=desired&&Math.abs(target.position.y-s.position.y)<1.35&&lineClear(chest(s),target.position,s,target)){
+    const first=s.attacks++%2===0,style=target.avatarActive?(first?'punch':'kick'):(first?'ground-punch':'ground-stomp'),timeScale=style==='ground-punch'?1.10:style==='ground-stomp'?1.40:style==='punch'?2.35:1.92,contact=(style==='ground-punch'?.7894736842105263:style==='ground-stomp'?1.3333333333333333:style==='punch'?6/30:16/30)*timeScale,end=style==='ground-punch'?1.25*timeScale:style==='ground-stomp'?2.5*timeScale:style==='punch'?2.38:2.72;
+    if(style==='ground-punch'||style==='ground-stomp')s.yaw+=style==='ground-punch'?.27:.31;
+    s.attack={id:s.id+'-strike-'+(++serial),style,target:target.id,age:0,contact,end,timeScale,damage:style==='punch'||style==='ground-punch'?SHABTI_RULES.jabDamage:SHABTI_RULES.kickDamage,struck:false};emit('windup',s,{target:target.id});continue;
    }
    if(dist>.001){
-    const travel=Math.min(Math.max(0,dist-SHABTI_RULES.reach*.8),d*SHABTI_RULES.walkSpeed);
+    const travel=Math.min(Math.max(0,dist-desired*.82),d*SHABTI_RULES.walkSpeed);
     for(const side of [0,1,-1,2,-2,3,-3,4,-4,5,-5]){
      const angle=s.yaw+side*.48,next={x:s.position.x+Math.sin(angle)*travel,y:s.position.y,z:s.position.z+Math.cos(angle)*travel};
      if(!canWalk(next,.68)||records.some(r=>pedestalBounds(r).some(b=>next.x+.64>b.minX&&next.x-.64<b.maxX&&next.z+.64>b.minZ&&next.z-.64<b.maxZ))||records.some(r=>r!==s&&active(r)&&gap(next,r.position)<1.6))continue;

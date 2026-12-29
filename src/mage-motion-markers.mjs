@@ -13,7 +13,8 @@ export const MAGE_MOTION_MARKERS=Object.freeze({
   ThrowStaff:Object.freeze({release:.367}),
   GroundCast:Object.freeze({release:.7333333333333333,contact:.7333333333333333,bone:'hand_r',palmOffset:Object.freeze([0,.055,0]),measuredPalmHeight:.085}),
   AvatarCharge:Object.freeze({release:1.10}),
-  AvatarGroundFist:Object.freeze({strikes:Object.freeze([.7333333333333333])}),
+  AvatarGroundFist:Object.freeze({strikes:Object.freeze([.7894736842105263])}),
+  AvatarGroundStomp:Object.freeze({strikes:Object.freeze([1.3333333333333333])}),
   AvatarGroundSword:Object.freeze({strikes:Object.freeze([1.0333333333333334])}),
   DrainCast:Object.freeze({ready:.95,release:.95,duration:2.8})
 });

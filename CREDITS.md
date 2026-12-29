@@ -50,3 +50,7 @@ Detalhes e hashes de arquivos em ASSET-CREDITS.json. Consulte também os avisos 
 - A'MAX postura B: **Mesh2Motion** [Two Hand Blast](https://github.com/Mesh2Motion/mesh2motion-app/blob/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/human/animations/two-hand-blast.glb), CC0 1.0, retarget e ajuste bilateral ao cajado com centro fixo. Preserva o efeito visual aprovado, o impulso e a locomoção durante feitiço; ver licenses/AMAX-TWO-HAND-BLAST-CC0.md.
 
 - **Prisão sombria A:** [Abyss Pool Loop and Wraith Smoke Loop](https://vinish.dev/free-vfx/dark-and-shadow) by vinish.dev, CC BY 4.0. Pool frames cropped for floor projection; smoke unchanged. Continuous articulated hands reuse original Casa da Vida fitted hand mesh (same anatomical chirality and grip), scaled to target ankle.
+
+- Golpes descendentes dos gigantes: **Shyr**, [STAN the Golem](https://shyr.itch.io/stan-the-golem), Earthquake (CC0), e **Vinish**, [Premium Boss Monsters — Stone Golem](https://vinish.dev/free-3d-models/premium-boss-monsters), Stomp ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Animações nativas retargeted e adaptadas ao contato com o chão/escudo, sem incluir malha dos modelos doadores. Ver licenses/GIANT-GROUND-STRIKES-PREVIEW.md.
+
+- **Prison reaction B:** [Hit Stomach](https://kinemiq.app/animations/hit-stomach/) by Quaternius, CC0; original source retargeted and upper-body subset played as two distinct efforts while feet stay anchored.

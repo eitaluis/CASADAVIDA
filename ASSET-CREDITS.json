@@ -779,6 +779,62 @@
       "sourceSHA256": "11408f8d7d2a524e6de006cf2fb2ed4cfff27cfd5ef5fe65ed495ac24858588c",
       "bytes": 590440,
       "role": "Original 64-frame Wraith Smoke transparent sheet; subtle smoke surrounding portal."
+    },
+    {
+      "id": "avatar-ground-fist-native",
+      "path": "assets/animations/cdv-avatar-ground-fist.json",
+      "source": "https://shyr.itch.io/stan-the-golem",
+      "author": "Shyr",
+      "license": "CC0-1.0",
+      "runtimeImported": true,
+      "modifications": "Native source timeline; skeletal retarget and contact-limited IK/floor fitting. Source donor geometry not included.",
+      "sha256": "d2dcd89f85511e4386b4f92f54f3a5d523eff7e3d071d29367acf10c141ca9cb",
+      "bytes": 264210
+    },
+    {
+      "id": "avatar-ground-stomp-native",
+      "path": "assets/animations/cdv-avatar-ground-stomp.json",
+      "source": "https://vinish.dev/free-3d-models/premium-boss-monsters",
+      "author": "Vinish",
+      "license": "CC BY 4.0",
+      "runtimeImported": true,
+      "modifications": "Native source timeline; skeletal retarget and contact-limited IK/floor fitting. Source donor geometry not included.",
+      "sha256": "166a21df4f56a85ede0cbc11802c4b951de1fdbf95709ee9814096f794b87b5d",
+      "bytes": 507682
+    },
+    {
+      "id": "shabti-ground-fist-native",
+      "path": "assets/animations/cdv-shabti-ground-fist.json",
+      "source": "https://shyr.itch.io/stan-the-golem",
+      "author": "Shyr",
+      "license": "CC0-1.0",
+      "runtimeImported": true,
+      "modifications": "Native source timeline; skeletal retarget and contact-limited IK/floor fitting. Source donor geometry not included.",
+      "sha256": "2ee762cd107be1c17eb54e04145dc700771f9ade10e13bf921093cd0e79842f4",
+      "bytes": 94215
+    },
+    {
+      "id": "shabti-ground-stomp-native",
+      "path": "assets/animations/cdv-shabti-ground-stomp.json",
+      "source": "https://vinish.dev/free-3d-models/premium-boss-monsters",
+      "author": "Vinish",
+      "license": "CC BY 4.0",
+      "runtimeImported": true,
+      "modifications": "Native source timeline; skeletal retarget and contact-limited IK/floor fitting. Source donor geometry not included.",
+      "sha256": "133b17aa3fa64c2d23eb81e68eeef6ba4c96bf4412b06ce414292ab701666081",
+      "bytes": 181179
+    },
+    {
+      "id": "shadow-prison-hit-stomach",
+      "path": "assets/animations/cdv-shadow-prison-hit-stomach.json",
+      "source": "https://kinemiq.app/animations/hit-stomach/",
+      "sourceDownload": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/hit_stomach.glb",
+      "author": "Quaternius via KinemIQ",
+      "license": "CC0 1.0",
+      "sha256": "706d4c8a15a7ad299a0f48608f7fe538f2ce7645e5a3ba1d450e8269ad66c49d",
+      "sourceSHA256": "0ea8071c7da6a7804b8d60a107d93fd1b456a5dc2149810e314aeaebbb982f08",
+      "bytes": 228805,
+      "role": "Approved B actual Hit Stomach donor retargeted to upper-body only, two separate short efforts while feet remain constrained."
     }
   ]
 }
