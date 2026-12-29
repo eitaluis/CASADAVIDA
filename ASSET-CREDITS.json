@@ -597,6 +597,42 @@
       "bytes": 1169721,
       "credit": "assets/vfx/elementals/CREDITS.txt",
       "role": "Electric Overload Aura Loop original 2048px full 64 frames @30fps, only on actual confirmed target."
+    },
+    {
+      "id": "quaternius-lightning-channel-legs",
+      "path": "assets/animations/cdv-lightning-channel-legs.json",
+      "source": "https://quaternius.com/packs/universalanimationlibrary.html",
+      "sourceAnimations": [
+        "https://kinemiq.app/animations/spell-double-enter/",
+        "https://kinemiq.app/animations/spell-double-shoot-loop/",
+        "https://kinemiq.app/animations/spell-double-exit/"
+      ],
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "50fd6695c8fb19393f48374e3c6ca29819fd62abe6bc7f5121a8217843ca5358",
+      "bytes": 856543,
+      "role": "Bilateral cast retargeted 60Hz, initial recoil and sustained 3.13s arm effort, two-bone grounded leg bracing; adapted clip only.",
+      "runtimeImported": true
+    },
+    {
+      "id": "frontal-discharge-b",
+      "path": "src/mage-frontal-discharge.mjs",
+      "source": "Existing CC0 AttackMelee motion in assets/models/casadavida-mage/cdv-mage-v2-lod.glb; approved preview B, full body donor delta and frontal impulse adaptation",
+      "license": "CC0 1.0 (local mage motion bank)",
+      "credit": "assets/models/casadavida-mage/LICENSE-CC0.MD",
+      "role": "Amax and HA-DI only; same authored strike marker, no movement authority offset, running gait unaffected; no external donor files shipped"
+    },
+    {
+      "id": "palm-egyptian-hieroglyphs",
+      "path": "assets/vfx/divine/cdv-palm-hieroglyphs.webp",
+      "author": "Noto Project / Google; raster atlas composition by Casa da Vida",
+      "source": "https://github.com/notofonts/egyptian-hieroglyphs",
+      "license": "OFL-1.1 (font); raster graphics generated from font",
+      "licenseUrl": "https://openfontlicense.org/open-font-license-official-text/",
+      "sha256": "344647578244acf9286003f1d132d694d508b1192726a26113393e998934cf30",
+      "bytes": 187296,
+      "role": "Shared baked atlas of authentic Egyptian Unicode signs for palm-cast effects; HA-DI O4+I10 from Frances Foster, other symbols thematic rather than claimed canonical."
     }
   ]
 }

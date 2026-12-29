@@ -1,5 +1,6 @@
 import {retimeActionSeconds} from './mage-action-timing.mjs';
-export const LIGHTNING_RELEASE=retimeActionSeconds('Cast_Enter',.6)+retimeActionSeconds('Cast',.1);
+// Marker of the approved 60Hz baked Quaternius channel: both palms extend at .60s.
+export const LIGHTNING_RELEASE=.60;
 // Selected candidate B: actual native open-hand Cast gesture mirrored anatomically into both
 // arms (not a different asset or procedural bob). Keep timing of release and total motion.
 export function buildMirroredLightningCastClip(T,model,clips,cloneRig){

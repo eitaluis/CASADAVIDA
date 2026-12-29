@@ -39,3 +39,7 @@ Detalhes e hashes de arquivos em ASSET-CREDITS.json. Consulte também os avisos 
 
 - **Vinish.dev**, [Lightning Beam Loop](https://vinish.dev/free-vfx/beams-and-lasers) and [Electric Overload Aura Loop](https://vinish.dev/free-vfx/lightning-and-electricity), CC BY 4.0. Original 2048px sprites preserved; scale, anchors and playback adapted. **Mesh2Motion**, Idle Shakeoff, CC0, full skeleton retargeted to the mage, adapted as an approved intensified C+ three-second shock reaction (arms spread, torso arches and alternated contractions).
 - HA-DI: Mesh2Motion Death_C (CC0 1.0) retargeted and edited into a grounded backward tumble and recovery; details in licenses/HADI-KNOCKDOWN-CC0.md. Reuses existing CC0 explosion and Kenney sprites, with gold/violet burst presentation.
+
+- Relâmpago (canalização C+): **Quaternius**, Universal Animation Library CC0, Spell Double Enter, Shoot Loop, Exit via KinemIQ. Retarget 60Hz ao mago, recuo inicial e esforço das duas palmas enquanto joelhos flexionam com pés plantados; fontes e licença em licenses/LIGHTNING-CHANNEL-CC0.md.
+
+- Hieróglifos de conjuração: rasterização de sinais Unicode do Noto Sans Egyptian Hieroglyphs (SIL OFL 1.1, https://github.com/notofonts/egyptian-hieroglyphs). HA-DI usa O4 + I10 (Frances Foster, *Shabti Robots and Hieroglyphic Spells*); os demais sinais são emblemas temáticos, não grafias canônicas afirmadas. Atlas e efeito próprios. Ver licenses/PALM-HIEROGLYPHS.md.
