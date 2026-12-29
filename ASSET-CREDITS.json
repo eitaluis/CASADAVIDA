@@ -173,7 +173,7 @@
       "format": "WebP RGBA, 1020², 5×5",
       "sha256": "5dc24d6fbbc03016788a498d1a8b07ef7a262e6a02c5ba906266e8807cb02276",
       "runtimeImported": true,
-      "role": "Contact-only explosion, alpha preserved",
+      "role": "Contact-only explosion, alpha preserved; Solar Sphere V2 native complete frame sequence, expanding multi-lobe visual blast.",
       "path": "assets/vfx/divine/unity-explosion02-cc0.webp",
       "bytes": 224614
     },
@@ -657,7 +657,7 @@
       "sourceTgaSHA256": "570b4ebb2d15e2ba5f205df34a45db9bdff8d106cbfa07ae9bf6e320a9e5d68f",
       "sha256": "5ace08d5650a7b44e523459cea6dece8ce44feea4d3aa27eb47b6f3aa70ada70",
       "bytes": 437878,
-      "role": "Approved C, original 64-frame flipbook lossless WebP; fire prison"
+      "role": "Approved C, original 64-frame flipbook lossless WebP; fire prison; Solar Sphere V2 moving corona tongues and expansive ground shockfront."
     },
     {
       "id": "unity-Flame03-hollow",
@@ -670,7 +670,7 @@
       "sourceTgaSHA256": "447c60e96ab703832954d26e8d1e99bfce4f07f5635adb9c177f6d240222b5de",
       "sha256": "147c53b28fb7e3e9549ec0e8ce45d515a8c7c314ab357a1ee428476a7a8d0634",
       "bytes": 1126438,
-      "role": "Approved C, original 64-frame flipbook lossless WebP; fire prison"
+      "role": "Approved C, original 64-frame flipbook lossless WebP; fire prison; Solar Sphere V2 fiery rotating corona and ground wave."
     },
     {
       "id": "fire-prison-raise-H",
@@ -858,6 +858,52 @@
       "role": "Approved G birth, dash and vanish particles; complete original atlas.",
       "sha256": "5a6f10a7b6df5f6a1d03975979d5b266e2137b249e9e51391b43ad573dd52223",
       "bytes": 851383
+    },
+    {
+      "id": "solar-ozmos-surface",
+      "path": "src/solar-ozmos-shader.mjs",
+      "source": "https://github.com/OzNova/Ozmos/blob/3c4c299637ae4e1fcd96583a6c97bd92b08ed33e/src/shaders/sunShader.js",
+      "author": "BNELabs / OzNova",
+      "license": "MIT",
+      "licenseSource": "https://github.com/OzNova/Ozmos/blob/3c4c299637ae4e1fcd96583a6c97bd92b08ed33e/LICENSE",
+      "role": "Original sun shader retained; runtime modifies turbulence, palette and mobile cost. Round, 3D sphere.",
+      "sha256": "2267c832d6d0edf0e1acfa036fedd8970af976698772449b6fa9013edb7351c0",
+      "bytes": 4947
+    },
+    {
+      "id": "solar-openvfx-overhead",
+      "path": "assets/vfx/solar/openvfx-overhead-source.json",
+      "source": "https://openvfx.ai/registry/effects/charge.overhead-sphere.json",
+      "author": "OpenVFX",
+      "license": "Zlib",
+      "licenseSource": "https://openvfx.ai/effects/charge/overhead-sphere/",
+      "role": "Original graph metadata/solar variant; 3D convergence adapted with rotating streams/sparks and fixed-center sphere.",
+      "sha256": "13412d6d2161d0636ca1c9ea623e1382066662c52084a429b0c956a312d81d5b",
+      "bytes": 9370
+    },
+    {
+      "id": "solar-pyrolux-puff",
+      "path": "src/solar-comet-vfx.mjs",
+      "source": "https://github.com/kai777123/godot-4-free-vfx/blob/30d1276a625a9ae07cb57c1d2183b6c9cc69b8ae/fire/addons/pyrolux_fx/shaders/pyrolux_puff.gdshader",
+      "author": "gennai",
+      "license": "MIT",
+      "licenseSource": "https://github.com/kai777123/godot-4-free-vfx/blob/30d1276a625a9ae07cb57c1d2183b6c9cc69b8ae/LICENSE",
+      "role": "Small center embers secondary to native Unity Explosion02HD; adapted Pyrolux density/heat ramp.",
+      "sha256": "0b7ca00098341066eec007a135844c9cf378862f3a47229f0b052e5f391c1b3e",
+      "bytes": 19666
+    },
+    {
+      "id": "solar-explosion02hd-cc0",
+      "source": "https://unity3d.com/files/labs/downloads/vfx/assets01/Explosion02HD/Explosion02HD-flipbooks.zip",
+      "author": "Unity Labs Paris / Thomas Iché",
+      "license": "CC0 1.0",
+      "licenseSource": "https://unity.com/pt/blog/engine-platform/free-vfx-image-sequences-flipbooks",
+      "archiveSHA256": "e50413b9b7adaf2b85ee81c25fcf8e6ee9365e9912f2fa6b35875e25d5ddf3e6",
+      "sourceTgaSHA256": "e28984891a0d9cdd91da7542b1c56906f6d5f822125a6321f85a43a4faf69357",
+      "sha256": "ecdf4a3ef29c992e65243e8a8967e9d5b6696206e2bce9a79334e10a02e5563c",
+      "bytes": 2350610,
+      "path": "assets/vfx/solar/unity-explosion02hd-cc0.webp",
+      "role": "Solar Sphere V2, authentic HD complete 25 frames, converted with per-frame 400px normalization and alpha-preserving lossless WebP. 3× wider visual only."
     }
   ]
 }

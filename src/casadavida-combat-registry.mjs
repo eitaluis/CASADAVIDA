@@ -1,6 +1,6 @@
-import {ELEMENTAL_SPELLS} from './elemental-specials.mjs?v=cdv-unified-20261229-42';
+import {ELEMENTAL_SPELLS} from './elemental-specials.mjs?v=cdv-unified-20261229-43';
 import {FIRE_SPECIALS} from './fire-specials.mjs';
-import {HA_DI} from './hadi-impact.mjs?v=cdv-unified-20261229-42';
+import {HA_DI} from './hadi-impact.mjs?v=cdv-unified-20261229-43';
 // Original Casa Brooklyn gameplay values; new class adaptations are explicitly marked.
 export const CORE_SPELLS=Object.freeze({
  'ha-wi':{id:'ha-wi',name:'HA-WI',desc:'Pulso único',cost:4,damage:6,range:20,cooldown:.42,staff:true,kind:'pulse',theme:'ward'},
@@ -19,8 +19,8 @@ export const CORE_SPELLS=Object.freeze({
  'necromancy-skeletons':{id:'necromancy-skeletons',name:'INVOCAR ESQUELETOS',desc:'Três aliados',cost:32,kind:'skeletons',classId:'necromancy',theme:'bone'}
 });
 const ELEMENTS={alyssa:'earth',amos:'air',water:'water'};
-export const ALL_CDV_SPELLS=Object.freeze({...CORE_SPELLS,...Object.fromEntries(Object.entries(ELEMENTAL_SPELLS).map(([id,s])=>[id,{...s,desc:s.short,classId:'elemental',elementId:ELEMENTS[s.actor],kind:'elemental',theme:s.actor==='alyssa'?'gold':'ward'}])),...Object.fromEntries(Object.entries(FIRE_SPECIALS).map(([id,s])=>[id,{...s,desc:'Parede de fogo',kind:'fire',theme:'fire'}]))});
-export const CDV_PENDING=Object.freeze(['ha-tep','hi-nehm','tyet','horus-avatar','khefa','necromancy-skeletons','staff-leopard','wax-guardian','necromancy-shadow-prison','necromancy-shadow-clones','necromancy-life-drain','w-peh','fire-comet']);
+export const ALL_CDV_SPELLS=Object.freeze({...CORE_SPELLS,...Object.fromEntries(Object.entries(ELEMENTAL_SPELLS).map(([id,s])=>[id,{...s,desc:s.short,classId:'elemental',elementId:ELEMENTS[s.actor],kind:'elemental',theme:s.actor==='alyssa'?'gold':'ward'}])),...Object.fromEntries(Object.entries(FIRE_SPECIALS).map(([id,s])=>[id,{...s,desc:id==='fire-comet'?'Esfera suprema · área, cratera e dano intenso':'Parede de fogo',kind:'fire',theme:'fire'}]))});
+export const CDV_PENDING=Object.freeze(['ha-tep','hi-nehm','tyet','horus-avatar','khefa','necromancy-skeletons','staff-leopard','wax-guardian','necromancy-shadow-prison','necromancy-shadow-clones','necromancy-life-drain','w-peh']);
 export function classLegal(profile,s){return !!profile&&(!s.classId||profile.classId===s.classId)&&(!s.elementId||profile.elementId===s.elementId);}
 export function allowedGear(profile,id){return id==null||id==='staff'||id==='wax_lump'||id==='khopesh'&&profile.classId==='combat';}
 export function castCatalog(profile,capabilities){return Object.values(ALL_CDV_SPELLS).filter(s=>s.id!=='ha-wi'&&classLegal(profile,s)&&capabilities.has(s.id));}

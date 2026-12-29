@@ -1,6 +1,6 @@
 // Casa da Vida private, approved clean visual direction. Pure UI: the caller
 // owns combat, equipment, health, energy, targeting, jumps and match result.
-import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261229-42';
+import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261229-43';
 const SVG={
  emblem:'<circle cx="28" cy="11" r="7" fill="currentColor" stroke-width="1"/><path d="M2 19h15q4 9 11 9t11-9h15M5 24h11l7 8M51 24H40l-7 8M9 31h7l5 5m26-5h-7l-5 5M28 30l-6 10 6 10 6-10Z" stroke-width="1.5"/>',
  book:'<path d="M28 12c-8-5-15-7-22-6v37c8-1 15 2 22 8 7-6 14-9 22-8V6c-7-1-14 1-22 6v39M12 15l10 3m-10 8 10 3m12-11 10-3m-10 14 10-3"/>',
@@ -17,6 +17,7 @@ const SVG={
  'giant-kite':'<path d="M28 9C20 18 13 15 4 10l7 19 9 7 3-8v12l5 10 5-10V28l3 8 9-7 7-19c-9 5-16 8-24-1ZM28 9l-3 6 7 2"/>',
  focus:'<path d="M28 3 53 28 28 53 3 28Z"/><circle cx="28" cy="28" r="7"/>',
  'a-max':'<path d="M28 5c7 13 4 17 9 20 2-2 3-8 3-10 16 16 11 35-12 36S7 37 14 24c2 6 5 8 7 8-2-9 5-18 7-27Z"/><path d="M28 35c3 6 10 12 0 16-10-4-3-10 0-16Z" fill="currentColor"/>',
+ 'fire-comet':'<circle cx="28" cy="26" r="14"/><path d="M28 3v5m0 38v6M5 26h5m36 0h5M12 10l4 4m24 24 4 4M44 10l-4 4M16 38l-4 4M25 22l7-5 4 9-6 9-9-6 4-7Z"/>',
  'fire-prison':'<path d="M10 39c0-16 5-17 6-25 0 7 7 7 3 16M28 36c-6-13 5-15 0-26 14 10 9 15 9 23M44 40c6-10-4-15 1-23"/><ellipse cx="28" cy="43" rx="24" ry="9"/>',
  'ha-di':'<path d="M28 7v12m0 18v12M7 28h12m18 0h12M10 10l10 10m16 16 10 10M46 10 36 20M20 36 10 46"/><path d="M28 18 38 28 28 38 18 28Z" fill="currentColor"/>',
  ndah:'<path d="M28 4 47 12v15c0 14-12 21-19 25C21 48 9 41 9 27V12Z"/><path d="M28 16v21M18 26h20"/>',

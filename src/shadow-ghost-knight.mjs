@@ -2,7 +2,7 @@
 // Spectral material and timing are the user-approved G preview; no textures loaded.
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {ghostSlashLocal,ghostBladeWorld} from './shadow-clone-slash.mjs?v=cdv-unified-20261229-42';
+import {ghostSlashLocal,ghostBladeWorld} from './shadow-clone-slash.mjs?v=cdv-unified-20261229-43';
 export function createGhostKnightPool(T,{root,mobile=false,count=1}){
  const pool=[],cap=Math.max(2,count*2),smooth=x=>{x=T.MathUtils.clamp(x,0,1);return x*x*(3-2*x);};
  let ready=false,loading=null,source=null,clips=null,slashTracks=[];

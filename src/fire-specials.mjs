@@ -1,5 +1,6 @@
 // Approved fire prison. The arena remains authoritative; no bystander damage.
 export const FIRE_SPECIALS=Object.freeze({
+ 'fire-comet':Object.freeze({id:'fire-comet',actor:'zia',motion:'solar-comet',name:'ESFERA SOLAR',classId:'elemental',elementId:'fire',cost:72,cooldown:25,range:20,radius:4.2,charge:3.28,flight:.92,duration:20.0,damage:78}),
  'fire-prison':Object.freeze({id:'fire-prison',actor:'zia',motion:'fire-prison',strikes:1,name:'PRISÃO DE FOGO',classId:'elemental',elementId:'fire',cost:42,cooldown:10,range:9,radius:1.75,height:2.60,warning:.85,duration:5.8,recover:1.15,damage:0}),
 });
 export const canUseFireSpecial=(profile,id)=>Boolean(FIRE_SPECIALS[id]&&profile?.classId==='elemental'&&profile?.elementId==='fire');
@@ -39,13 +40,13 @@ export function createFireSpecials({T,readCaster,readTargets,readFloor,readRoomB
    pending=null;stopMotion(s);event('cancel',r,{reason:'no-safe-ground'});return false;
   }
   const payment=spend?.(s.cost,c,s);if(!payment){pending=null;stopMotion(s);event('cancel',r,{reason:'no-energy'});return false;}
-  pending=null;r.origin=origin;r.point=p;r.age=0;r.ticket=payment===true?null:payment;r.closed=false;r.prison=false;ready.set(s.id,clock+s.cooldown);live.set(r.id,r);
-  event('release',r,{warning:s.warning,duration:s.duration,height:s.height});return true;
+  pending=null;r.origin=s.id==='fire-comet'?c.position.clone().add(new T.Vector3(0,6.85,0)):origin;r.point=p;r.age=0;r.ticket=payment===true?null:payment;r.closed=false;r.prison=false;ready.set(s.id,clock+s.cooldown);live.set(r.id,r);
+  event('release',r,{warning:s.warning,duration:s.duration,height:s.height,flight:s.flight,charge:s.charge});return true;
  }
  function cast(id){
   const s=FIRE_SPECIALS[id],c=ctx();if(!s||!valid(c,s)||pending||live.size>=2||clock<(ready.get(id)??0)||[...live.values()].some(r=>r.spec.id===id)||!canSpend?.(s.cost,c,s))return {ok:false,message:'Especialidade indisponível.'};
   const list=currentTargets(c).filter(t=>eligible(c,s,t)&&(s.id!=='fire-prison'||!['construct','summon','shabti'].includes(t.kind)||(t.kind==='construct'&&allowConstructs(c)))),t=list.find(x=>x.id===c.targetId)??(c.strictTarget?null:list.sort((a,b)=>flat(c.position,a.position)-flat(c.position,b.position))[0]);if(!t)return {ok:false,message:'Nenhum alvo dentro do alcance.'};
-  const r={id:'fire-'+(++serial),spec:s,target:t.id,zone:c.zone,origin:c.position.clone(),point:t.position.clone(),started:clock};pending=r;event('charge',r);
+  const r={id:'fire-'+(++serial),spec:s,target:t.id,zone:c.zone,origin:c.position.clone(),point:t.position.clone(),started:clock};pending=r;event('charge',r,{charge:s.charge,duration:s.duration});
   if(!beginMotion?.(s,d=>release(r,d))){pending=null;event('cancel',r,{reason:'motion-unavailable'});return {ok:false,message:'Conjuração indisponível.'};}
   return {ok:true,message:s.name+' · conjurando.'};
  }
@@ -60,6 +61,20 @@ export function createFireSpecials({T,readCaster,readTargets,readFloor,readRoomB
   for(const r of [...live.values()]){
    if(!c||!canUseFireSpecial(c.profile,r.spec.id)||c.alive===false||c.zone!==r.zone||c.duelEnded===true){close(r,'interrupted');continue;}
    const s=r.spec;r.age+=delta;const t=currentTargets(c).find(x=>x.id===r.target);
+   if(s.id==='fire-comet'){
+    if(!r.closed&&r.age>=s.flight){
+      r.closed=true;let hits=0;
+      for(const target of currentTargets(c)){
+        const distance=flat(target.position,r.point);if(distance>s.radius||Math.abs(target.position.y-r.point.y)>3.4)continue;
+        const contact=resolveContact?.({actor:c.id,profile:c.profile,spell:s.id,target:target.id,targetRef:target,origin:r.point.clone().add(new T.Vector3(0,2.4,0)),point:chest(target),castId:r.id,ticket:r.ticket,strike:hits,damage:s.damage*(1-.42*distance/s.radius),downward:true,pushOrigin:r.point,contactSurface:target.position.clone().add(new T.Vector3(0,1.95,0))});
+        if(contact?.kind==='impact')hits++;
+      }
+      event('impact',r,{point:r.point.clone(),radius:s.radius,hits,duration:s.duration});
+      onGroundStrike?.({spell:s.id,point:r.point.clone(),radius:s.radius});
+    }
+    if(r.age>=s.flight+s.duration)close(r,'complete');
+    continue;
+   }
     if(!r.closed&&r.age>=s.warning){r.closed=true;
      const ok=t&&flat(t.position,r.point)<=s.radius-.25&&Math.abs(t.position.y-r.point.y)<.40;
      const shield=ok&&previewContact({actor:c.id,spell:s.id,target:t.id,origin:r.origin.clone(),point:chest(t),zone:r.zone});

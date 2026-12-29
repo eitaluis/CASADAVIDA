@@ -1,7 +1,7 @@
 // Authentic Unicode Egyptian signs. HA-DI is the documented spelling;
 // all other signs are thematic game emblems, not claimed canonical spell texts.
 const SIGNS={
- 'ha-di':[0,0xffce68,'hadi-left'],'a-max':[1,0xffa72a,'staff-center'],'fire-prison':[1,0xffba58,'both'],'fire-comet':[1,0xffa72a],
+ 'ha-di':[0,0xffce68,'hadi-left'],'a-max':[1,0xffa72a,'staff-center'],'fire-prison':[1,0xffba58,'both'],'fire-comet':[1,0xffa72a,'both'],
  'amos-lightning':[2,0x8bdfff,'both'],'amos-storm':[9,0xb6dbff,'both'],
  'alyssa-earth':[3,0xffd482,'right'],'alyssa-quake':[3,0xffd482,'right'],
  'elemental-water-wave':[4,0xa4e7ff,'both'],'elemental-ice-trail':[4,0xbcf3ff,'right'],
