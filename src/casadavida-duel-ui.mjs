@@ -79,7 +79,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
  }
 
  function listen(el,type,fn,opts){el.addEventListener(type,fn,opts);cleanup.push(()=>el.removeEventListener(type,fn,opts));}
- function command(name,value){if(!active||modal||!model?.enabled)return false;if(name==='cast'){if(!data.has(value)||!ids.includes(value))return false;if(model.spellDisabled?.includes(value)){feedback(unavailableSpell(value));return false;}}return onCommand(name,value)===true;}
+ function command(name,value){if(!active||modal||!model?.enabled)return false;if(name==='cast'&&(!data.has(value)||!ids.includes(value)))return false;const accepted=onCommand(name,value)===true;if(name==='cast'&&!accepted)feedback(unavailableSpell(value));return accepted;}
  function bar(actor,type,label){const maxKey=type==='health'?'maxHealth':type==='avatarHealth'?'maxAvatarHealth':'maxEnergy';const v=visibleStat(actor[type],actor[maxKey]);if(!v)return null;const b=node(doc,'div','cdv-bar '+type);b.innerHTML='<span class="cdv-bar-icon">'+icon(type==='health'?'heart':type==='avatarHealth'?'ndah':'drop')+'</span>';const track=node(doc,'div','cdv-track');track.setAttribute('role','progressbar');track.setAttribute('aria-label',label+' de '+actor.name);track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax',v.max);track.setAttribute('aria-valuenow',v.value);const fill=node(doc,'span');fill.style.width=v.pct+'%';track.append(fill);b.append(track);return b;}
  // Stable target-card nodes: retargeting must not lose pointer/focus when HP or mana changes.
  function syncBar(parent,actor,type,label){
@@ -171,12 +171,16 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
  }
  function openGrimoire(){if(!openDialog(grimoire))return false;draft=ids.slice();selected=0;g('.cdv-save-status').textContent='Alterações salvas automaticamente';renderGrimoire();return true;}
  function openInventory(){if(!openDialog(inventory))return false;const list=i('.cdv-items');list.replaceChildren();for(const item of itemCatalog){const b=node(doc,'button','cdv-option');b.type='button';b.dataset.item=item.id;b.innerHTML=icon(item.icon??'bag');b.append(node(doc,'strong','',item.label));b.disabled=Boolean(item.disabled);b.setAttribute('aria-pressed',String(item.id===model.equipped));list.append(b);}return true;}
- // A secondary finger is not guaranteed to synthesize a click on iOS.
- // Fire combat actions on that finger's own pointerdown, without releasing
- // the joystick or intercepting the camera's pointer. Mouse/keyboard clicks
- // and UI menu buttons retain their existing activation semantics.
+ // On iOS, a second finger during a held joystick gesture need not
+ // synthesize either a click or a correctly targeted pointerdown. Native
+ // TouchEvents expose each physical contact independently. Route by the
+ // contact's screen coordinates (not the gesture's original event.target),
+ // and reserve PointerEvents for mouse/pen or devices without TouchEvents.
+ const nativeTouch=typeof doc.defaultView.TouchEvent==='function'&&('ontouchstart'in doc.defaultView||doc.defaultView.navigator?.maxTouchPoints>0);
  const directActionSelector='.cdv-attack,.cdv-jump,.cdv-object,.cdv-interact,.cdv-spell[data-slot]';
- const recentTouch=new WeakMap();
+ const hudActionSelector=directActionSelector+',.cdv-spell-more,.cdv-book,.cdv-inv,.cdv-lock,[data-target]';
+ const recentTouch=new WeakMap(),modalTouches=new Map(),touchActions=new Set();
+ let touchJoystick=null;
  function directAction(button){
   if(button.matches('.cdv-attack'))return command('attack');
   if(button.matches('.cdv-jump'))return command('jump');
@@ -185,46 +189,88 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
   if(button.dataset.slot!=null){const id=ids[Number(button.dataset.slot)];if(id)return command('cast',id);}
   return false;
  }
- listen(root,'pointerdown',e=>{
-  if(e.pointerType!=='touch'&&e.pointerType!=='pen')return;
-  const button=e.target.closest?.(directActionSelector);if(!button||button.disabled)return;
-  recentTouch.set(button,performance.now());
-  if(e.cancelable)e.preventDefault();
-  directAction(button);
- },{passive:false});
- listen(root,'click',e=>{
-  const card=e.target.closest('[data-target]');if(card)return command('target',card.dataset.target);
-  const button=e.target.closest('button');if(!button||button.disabled)return;
-  if(button.matches(directActionSelector)){
-   // Suppress the optional compatibility click for the same touch, including
-   // long presses. Never eat keyboard/accessibility activations (detail=0).
-   const last=recentTouch.get(button);
-   if(last!=null&&(e.pointerType==='touch'||e.pointerType==='pen'||e.sourceCapabilities?.firesTouchEvents||e.detail>0&&performance.now()-last<1300)){recentTouch.delete(button);return;}
-   return directAction(button);
-  }
-  if(button.matches('.cdv-spell-more')){expanded=!expanded;renderWheel();q('.cdv-spell-more')?.focus({preventScroll:true});return;}
+ function dispatchHud(button,fromTouch=false){
+  if(!button||button.disabled||button.hidden)return false;
+  if(button.matches('[data-target]'))return command('target',button.dataset.target);
+  if(button.matches(directActionSelector))return directAction(button);
+  if(button.matches('.cdv-spell-more')){expanded=!expanded;renderWheel();if(!fromTouch)q('.cdv-spell-more')?.focus({preventScroll:true});return true;}
   if(button.matches('.cdv-book'))return openGrimoire();
   if(button.matches('.cdv-inv'))return openInventory();
   if(button.matches('.cdv-lock'))return command('lock');
+  return false;
+ }
+ const touchAt=t=>doc.elementFromPoint(t.clientX,t.clientY);
+ function suppressTouchClick(button){recentTouch.set(button,performance.now());}
+ listen(doc,'touchstart',e=>{
+  if(!nativeTouch||!active)return;let handled=false;
+  for(const t of Array.from(e.changedTouches??[])){
+   const el=touchAt(t),id=t.identifier;
+   if(modal){const button=el?.closest?.('button');if(button&&modal.contains(button)&&!button.disabled)modalTouches.set(id,{button,x:t.clientX,y:t.clientY});continue;}
+   if(!model?.enabled)continue;
+   if(el?.closest?.('.cdv-joystick')===joystick){
+    if(touchJoystick===null&&joystickPointer===null){touchJoystick=id;movement(t);handled=true;}continue;
+   }
+   const control=el?.closest?.(hudActionSelector);
+   if(control&&root.contains(control)&&!touchActions.has(id)){
+    touchActions.add(id);suppressTouchClick(control);dispatchHud(control,true);handled=true;
+   }
+  }
+  if(handled&&e.cancelable)e.preventDefault();
+ },{capture:true,passive:false});
+ listen(doc,'touchmove',e=>{
+  if(!nativeTouch)return;let handled=false;
+  for(const t of Array.from(e.changedTouches??[])){
+   if(t.identifier===touchJoystick){movement(t);handled=true;}
+   const m=modalTouches.get(t.identifier);if(m&&Math.hypot(t.clientX-m.x,t.clientY-m.y)>12)modalTouches.delete(t.identifier);
+   if(touchActions.has(t.identifier))handled=true;
+  }
+  if(handled&&e.cancelable)e.preventDefault();
+ },{capture:true,passive:false});
+ function endTouch(e){
+  if(!nativeTouch)return;let handled=false;
+  for(const t of Array.from(e.changedTouches??[])){
+   if(t.identifier===touchJoystick){resetJoystick();handled=true;}
+   if(touchActions.delete(t.identifier))handled=true;
+   const m=modalTouches.get(t.identifier);modalTouches.delete(t.identifier);
+   if(m&&e.type==='touchend'&&modal?.contains(m.button)&&!m.button.disabled&&Math.hypot(t.clientX-m.x,t.clientY-m.y)<=12&&touchAt(t)?.closest?.('button')===m.button){m.button.click();handled=true;}
+  }
+  // A system gesture or lost touch must not leave the joystick spinning.
+  if(touchJoystick!==null&&e.touches&&!Array.from(e.touches).some(t=>t.identifier===touchJoystick)){resetJoystick();handled=true;}
+  if(e.touches?.length===0){touchActions.clear();modalTouches.clear();}
+  if(handled&&e.cancelable)e.preventDefault();
+ }
+ listen(doc,'touchend',endTouch,{capture:true,passive:false});
+ listen(doc,'touchcancel',endTouch,{capture:true,passive:false});
+ listen(root,'pointerdown',e=>{
+  if(e.pointerType==='touch'&&nativeTouch||e.pointerType!=='touch'&&e.pointerType!=='pen')return;
+  const control=e.target.closest?.(hudActionSelector);if(!control||control.disabled)return;
+  suppressTouchClick(control);if(e.cancelable)e.preventDefault();dispatchHud(control,true);
+ },{passive:false});
+ listen(root,'click',e=>{
+  const control=e.target.closest?.(hudActionSelector);if(!control||control.disabled)return;
+  const last=recentTouch.get(control);
+  if(last!=null&&(e.pointerType==='touch'||e.pointerType==='pen'||e.sourceCapabilities?.firesTouchEvents||(e.detail>0&&performance.now()-last<1300))){recentTouch.delete(control);return;}
+  return dispatchHud(control);
  });
  listen(grimoire,'click',e=>{const b=e.target.closest('button');if(!b)return;if(b.matches('.cdv-close'))return grimoire.close();if(b.dataset.editSlot!=null){selected=Number(b.dataset.editSlot);renderGrimoire();}if(b.dataset.pick){const next=assignDuelSlot(ids,selected,b.dataset.pick,catalog);if(onLoadout(next.slice())===true){ids=next.slice();draft=ids.slice();if(selected===3)expanded=true;renderWheel();renderGrimoire();g('.cdv-save-status').textContent='✓ '+data.get(b.dataset.pick).name+' no espaço '+(selected+1);}else{g('.cdv-save-status').textContent='Não foi possível salvar. Tente novamente.';}}if(b.matches('.cdv-confirm'))grimoire.close();});
  listen(inventory,'click',e=>{const b=e.target.closest('button');if(!b)return;if(b.matches('.cdv-close'))return inventory.close();if(b.dataset.item&&onCommand('equip',b.dataset.item)===true)inventory.close();});
- for(const d of [grimoire,inventory,result])listen(d,'close',()=>{if(modal===d){modal=null;onModal(false);}});
+ for(const d of [grimoire,inventory,result])listen(d,'close',()=>{if(modal===d){modal=null;modalTouches.clear();onModal(false);}});
  listen(result,'click',e=>{if(e.target.closest('.cdv-retry'))onCommand('retry');else if(e.target.closest('.cdv-back'))onCommand('exit');});
  const joystick=q('.cdv-joystick');
  function resetJoystick(){
-  const pointer=joystickPointer;joystickPointer=null;
+  const pointer=joystickPointer;joystickPointer=null;touchJoystick=null;
   joystick.firstElementChild.style.transform='translate(0,0)';
   onCommand('move',{x:0,y:0});
   if(pointer!==null&&joystick.hasPointerCapture?.(pointer)){try{joystick.releasePointerCapture(pointer);}catch{}}
  }
- listen(doc.defaultView,'blur',resetJoystick);
- listen(doc,'visibilitychange',()=>{if(doc.hidden)resetJoystick();});
+ const clearTouches=()=>{touchActions.clear();modalTouches.clear();resetJoystick();};
+ listen(doc.defaultView,'blur',clearTouches);
+ listen(doc,'visibilitychange',()=>{if(doc.hidden)clearTouches();});
  function movement(e){
   const rect=joystick.getBoundingClientRect(),r=Math.min(rect.width,rect.height)*.42;let x=(e.clientX-(rect.x+rect.width*.5))/r,y=(e.clientY-(rect.y+rect.height*.5))/r;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}
   joystick.firstElementChild.style.transform='translate('+x*r+'px,'+y*r+'px)';command('move',{x,y:-y});
  }
- listen(joystick,'pointerdown',e=>{if(modal||!active||joystickPointer!==null)return;joystickPointer=e.pointerId;if(e.cancelable)e.preventDefault();try{joystick.setPointerCapture?.(e.pointerId);}catch{}movement(e);});
+ listen(joystick,'pointerdown',e=>{if(e.pointerType==='touch'&&nativeTouch||modal||!active||joystickPointer!==null||touchJoystick!==null)return;joystickPointer=e.pointerId;if(e.cancelable)e.preventDefault();try{joystick.setPointerCapture?.(e.pointerId);}catch{}movement(e);});
  listen(joystick,'pointermove',e=>{if(joystickPointer===e.pointerId)movement(e);});
  for(const ev of ['pointerup','pointercancel','lostpointercapture'])listen(doc,ev,e=>{if(joystickPointer===e.pointerId)resetJoystick();},true);
  listen(doc,'keydown',e=>{if(!active||e.repeat||e.target.closest?.('input,select,textarea,[contenteditable]'))return;if(modal){if(['Space','KeyF','KeyR','KeyE','KeyL','KeyQ','KeyW','KeyA','KeyS','KeyD','Digit1','Digit2','Digit3','Digit4'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();}return;}const k=e.code;const card=e.target.closest?.('[data-target]');if(card&&['Enter','Space'].includes(k)){command('target',card.dataset.target);e.preventDefault();e.stopImmediatePropagation();return;}const slot=/^Digit([1-4])$/.exec(k);if(slot){const id=ids[+slot[1]-1];if(id)command('cast',id);}else if(k==='KeyF')command('attack');else if(k==='KeyR')command('object');else if(k==='KeyE')command('interact');else if(k==='Space'){if(model?.jumpRemaining!==0)command('jump');}else if(k==='KeyL')command('lock');else if(k==='KeyQ')command('target-next');else if(k==='KeyB')openGrimoire();else if(k==='KeyI')openInventory();else return;e.preventDefault();e.stopImmediatePropagation();},true);

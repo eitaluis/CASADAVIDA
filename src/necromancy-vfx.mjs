@@ -39,15 +39,27 @@ export function createNecromancyVfx({T,scene,mage,mobile=false}){
   const m=new T.ShaderMaterial({uniforms:{age:{value:0},opacity:{value:0},flash:{value:0},side:{value:side}},vertexShader:shadowVertex,fragmentShader:shadowFragment,transparent:true,depthWrite:false,side:T.DoubleSide});
   const shade=mesh(shellGeo,m,parent);shade.frustumCulled=false;shade.renderOrder=9;shadowMats.push(m);return shade;
  }
- function grip(parent){
-  const pivot=new T.Group();parent.add(pivot);const palm=new T.Object3D();pivot.add(palm);const fingers=[];palm.scale.set(.15,.24,.095);palm.position.y=.17;
-  const joints=[];
-  for(let f=0;f<5;f++){
-   const g=new T.Group();g.position.set((f-2)*.067,.30,0);pivot.add(g);
-   const h=new T.Object3D();g.add(h);fingers.push(h);h.position.y=.10;h.scale.set(.55,1.0+(2-Math.abs(f-2))*.15,.58);
-   const tip=new T.Group();tip.position.y=.19;g.add(tip);const t=new T.Object3D();tip.add(t);fingers.push(t);t.position.y=.055;t.scale.set(.49,.63,.52);joints.push([g,tip,f]);
+ function grip(parent,side){
+  const pivot=new T.Group();parent.add(pivot);
+  // Local +Z is the palm-facing surface. The four digit bases sit across
+  // the knuckles, with an anatomically opposed thumb on the mirrored edge.
+  const palm=new T.Object3D(),wrist=new T.Object3D();pivot.add(palm,wrist);
+  palm.scale.set(.12,.126,.052);palm.position.set(0,.135,0);
+  wrist.scale.set(.075,.17,.058);wrist.position.set(0,-.045,-.008);
+  const fingers=[],joints=[],thumbSide=side==='r'?-1:1;
+  const lengths=[.94,1.07,.98,.81];
+  for(let f=0;f<4;f++){
+   const g=new T.Group();g.position.set((f-1.5)*.058,.235,.012);pivot.add(g);
+   const length=lengths[thumbSide===1?f:3-f];
+   const h=new T.Object3D();g.add(h);fingers.push(h);h.position.y=.066*length;h.scale.set(.45,.70*length,.43);
+   const tip=new T.Group();tip.position.y=.126*length;g.add(tip);
+   const t=new T.Object3D();tip.add(t);fingers.push(t);t.position.y=.047*length;t.scale.set(.40,.54*length,.39);joints.push([g,tip,f]);
   }
-  return {pivot,joints,palm,fingers};
+  const base=new T.Group();base.position.set(thumbSide*.105,.107,.027);pivot.add(base);
+  const thumb=new T.Object3D();base.add(thumb);thumb.position.y=.052;thumb.scale.set(.53,.61,.49);fingers.push(thumb);
+  const thumbTip=new T.Group();thumbTip.position.y=.106;base.add(thumbTip);
+  const tip=new T.Object3D();thumbTip.add(tip);tip.position.y=.044;tip.scale.set(.49,.48,.45);fingers.push(tip);
+  return {pivot,joints,palm,wrist,fingers,thumb:{base,tip:thumbTip,side:thumbSide}};
  }
  function spawn(e){
   if(jobs.size>=max)return null;
@@ -57,8 +69,8 @@ export function createNecromancyVfx({T,scene,mage,mobile=false}){
    j.figures=[shadow(group,-1),shadow(group,1)];j.cloneHp=[4,4];j.cloneHits=[-99,-99];
    j.sparks=new T.InstancedMesh(sparkGeo,sparkMat,mobile?12:24);group.add(j.sparks);j.sparks.frustumCulled=false;j.sparks.count=0;
   }else if(e.spell==='necromancy-shadow-prison'){
-   j.hands=Array.from({length:mobile?4:6},()=>grip(group));
-   j.palms=new T.InstancedMesh(palmGeo,handMat,j.hands.length);j.digits=new T.InstancedMesh(fingerGeo,handMat,j.hands.length*10);group.add(j.palms,j.digits);j.palms.frustumCulled=j.digits.frustumCulled=false;
+   j.hands=['l','r'].map(side=>grip(group,side));j.ankles=[];j.bound=false;
+   j.palms=new T.InstancedMesh(palmGeo,handMat,j.hands.length*2);j.digits=new T.InstancedMesh(fingerGeo,handMat,j.hands.length*10);group.add(j.palms,j.digits);j.palms.frustumCulled=j.digits.frustumCulled=false;
    j.ring=mesh(ringGeo,ringMat.clone(),group);j.ring.rotation.x=-Math.PI/2;
   }else if(e.spell==='necromancy-life-drain'){
    j.sparks=new T.InstancedMesh(sparkGeo,sparkMat,mobile?44:84);group.add(j.sparks);j.sparks.frustumCulled=false;j.sparks.count=0;
@@ -74,7 +86,7 @@ export function createNecromancyVfx({T,scene,mage,mobile=false}){
   if(phase==='start'){if(!jobs.has(e.id))spawn(e);}
   if(phase==='release')release(e);
   const j=jobs.get(e.id);if(!j)return;
-  if(phase==='impact'||phase==='tick'){j.impactAt=j.age;j.impactIndex=e.index||0;}
+  if(phase==='impact'||phase==='tick'){j.impactAt=j.age;j.impactIndex=e.index||0;if(j.hands)j.bound=true;}
   if(phase==='clone-hit'||phase==='clone-defeated'){j.cloneHp[e.index]=e.health;j.cloneHits[e.index]=j.age;}if(phase==='finish')j.finishAt=j.age;
  }
  function putParticles(j,count,fn){
@@ -87,10 +99,35 @@ export function createNecromancyVfx({T,scene,mage,mobile=false}){
   putParticles(j,j.sparks.instanceMatrix.count,(i,n)=>{const q=i/n,theta=q*6.28+t*3,rad=.2+q*.7,flash=Math.max(0,1-(j.age-j.impactAt)*5);return [b.clone().add(new T.Vector3(Math.sin(theta)*rad,.72+q*.55,Math.cos(theta)*rad)),flash*fade*(.4+q),1];});
  }
  function handFrame(j,b,t,fade){
-  const rise=clamp(t*5,0,1);j.ring.position.copy(b);j.ring.position.y+=.025;j.ring.scale.setScalar(.72+rise*.15);j.ring.material.opacity=.55*fade*rise;
-  j.hands.forEach(({pivot,joints},i)=>{const q=i/j.hands.length*6.28;const growth=clamp((t-i*.035)*5,0,1);pivot.position.copy(b).add(new T.Vector3(Math.sin(q)*.57,-.42+growth*.44,Math.cos(q)*.57));pivot.rotation.y=q+Math.PI;pivot.rotation.x=-.35;const s=fade*(.75+growth*.35);pivot.scale.set(s,s,s);joints.forEach(([g,tip,f])=>{g.rotation.x=-(.15+rise*.9);g.rotation.z=(f-2)*.10;tip.rotation.x=-rise*.75;});});
-  // Keep all articulated hands in two draw calls (palm + finger segments).
-  j.group.updateMatrixWorld(true);let k=0;j.hands.forEach((h,i)=>{j.palms.setMatrixAt(i,h.palm.matrixWorld);for(const finger of h.fingers)j.digits.setMatrixAt(k++,finger.matrixWorld);});j.palms.instanceMatrix.needsUpdate=j.digits.instanceMatrix.needsUpdate=true;
+  const target=mage.getActor(j.target),rise=clamp(t*5,0,1),gripProgress=rise*rise*(3-2*rise);
+  // The grounded restraint emerges only after the authoritative hit is accepted.
+  // An airborne, shielded or missed target never acquires ankle grips.
+  const visible=j.bound&&j.released&&fade>0;
+  j.palms.visible=j.digits.visible=j.ring.visible=visible;
+  if(!visible)return;
+  j.ring.position.copy(b);j.ring.position.y+=.025;j.ring.scale.setScalar(.60+rise*.10);j.ring.material.opacity=.32*fade*rise;
+  j.ankles=[];
+  const worldQ=target?.group?.getWorldQuaternion(new T.Quaternion())??new T.Quaternion();
+  const footPoints=['l','r'].map((s,i)=>mage.worldSocket?.(target,'foot_'+s)??b.clone().add(new T.Vector3(i===0?-.16:.16,.10,0).applyQuaternion(worldQ)));
+  j.hands.forEach(({pivot,joints,palm,thumb},i)=>{
+   const side=i===0?'l':'r',sign=i===0?-1:1;
+   const ankle=footPoints[i];
+   const shin=mage.worldSocket?.(target,'calf_'+side),up=shin?shin.clone().sub(ankle).normalize():new T.Vector3(0,1,0);
+   const gripPoint=ankle.clone().addScaledVector(up,.045);
+   const outward=ankle.clone().sub(footPoints[1-i]).setY(0);if(outward.lengthSq()<.001)outward.set(sign,0,0).applyQuaternion(worldQ).setY(0);outward.normalize();
+   // Each pivot tracks its corresponding real skinned ankle, independently of
+   // body height, stance, turning or hit animation. Fingers curve toward it.
+   const offset=.18-.055*gripProgress;
+   pivot.position.copy(gripPoint).addScaledVector(outward,offset);
+   pivot.position.y=b.y-.32+(gripPoint.y-b.y+.21)*gripProgress;
+   const inward=outward.clone().negate();
+   pivot.rotation.set(0,Math.atan2(inward.x,inward.z),0);
+   const scale=fade*(.65+gripProgress*.28);pivot.scale.setScalar(scale);
+   joints.forEach(([g,tip,f])=>{g.rotation.x=.08+.66*gripProgress;g.rotation.z=-(f-1.5)*.12*(1-.65*gripProgress);tip.rotation.x=1.06*gripProgress;});
+   thumb.base.rotation.set(.22+.71*gripProgress,0,-thumb.side*(.75-.42*gripProgress));thumb.tip.rotation.set(.75*gripProgress,0,thumb.side*.28*gripProgress);
+   j.ankles.push({side,point:gripPoint.toArray(),pivot:pivot.position.toArray(),distance:pivot.position.clone().add(new T.Vector3(0,.135*scale,0)).distanceTo(gripPoint),thumbSide:thumb.side,gripProgress});
+  });
+  j.group.updateMatrixWorld(true);let k=0;j.hands.forEach((h,i)=>{j.palms.setMatrixAt(i*2,h.palm.matrixWorld);j.palms.setMatrixAt(i*2+1,h.wrist.matrixWorld);for(const finger of h.fingers)j.digits.setMatrixAt(k++,finger.matrixWorld);});j.palms.instanceMatrix.needsUpdate=j.digits.instanceMatrix.needsUpdate=true;
  }
  function beamFrame(j,a,b,t,fade){
   const ca=mage.getActor(j.actor),left=mage.worldSocket?.(ca,'hand_l')??a.clone().add(new T.Vector3(-.35,.60,0)),right=mage.worldSocket?.(ca,'hand_r')??a.clone().add(new T.Vector3(.35,.60,0));
@@ -113,5 +150,5 @@ export function createNecromancyVfx({T,scene,mage,mobile=false}){
  }
  function clear(){for(const j of [...jobs.values()])remove(j);}
  function destroy(){clear();scene.remove(root);[shellGeo,handGeo,fingerGeo,sparkGeo,palmGeo,ringGeo].forEach(g=>g.dispose());[handMat,sparkMat,ringMat].forEach(m=>m.dispose());}
- return {event,update,clear,destroy,inspect:()=>({effects:jobs.size,data:[...jobs.values()].map(j=>({id:j.id,spell:j.spell,age:j.age,particles:j.sparks?.count||0,hands:j.hands?.length||0,clones:j.figures?.length||0}))})};
+ return {event,update,clear,destroy,inspect:()=>({effects:jobs.size,data:[...jobs.values()].map(j=>({id:j.id,spell:j.spell,age:j.age,particles:j.sparks?.count||0,hands:j.hands?.length||0,ankles:j.ankles??[],bound:j.bound??false,clones:j.figures?.length||0}))})};
 }

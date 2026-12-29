@@ -691,6 +691,18 @@
       "path": "assets/animations/cdv-amax-two-hand-blast.json",
       "sha256": "6a8d2c68e298278892faf6e20df0485c9e27b39845a3f2b35e0c66a0109708e4",
       "bytes": 94306
+    },
+    {
+      "id": "approved-z5-quake-brace",
+      "path": "assets/animations/elemental-z5-upper.ara-pack.json",
+      "source": "https://github.com/eitaluis/CASABROOKLIN/blob/main/assets/animations/elemental-z5-upper.ara-pack.json",
+      "author": "Mesh2Motion contributors; original Z5 composition Casa Brooklyn",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://github.com/Mesh2Motion/mesh2motion-app",
+      "role": "User-approved Z5 unstable-ground reaction source donor; original brace gesture ported to the CDV rig",
+      "runtimeImported": true,
+      "sha256": "345fabb76c15d53c53f6d27bdb2bb5ae6409a64868b2fe2cae893596f92c7bd5",
+      "bytes": 16815
     }
   ]
 }

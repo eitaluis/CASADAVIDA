@@ -1,5 +1,5 @@
-import {createStormVolume} from './storm-volume.mjs?v=cdv-unified-20261229-29';
-import {createStormGroundFractures} from './storm-ground-fractures.mjs?v=cdv-unified-20261229-29';
+import {createStormVolume} from './storm-volume.mjs?v=cdv-unified-20261229-30';
+import {createStormGroundFractures} from './storm-ground-fractures.mjs?v=cdv-unified-20261229-30';
 // Private prototype: original 3D visual interpretation of earth.spikes/fissure
 // and electric arc/storm field concepts. Uses existing CC0 Kenney smoke
 // texture, approved Vinish storm cloud/sky strike (CC BY 4.0). Rendering
@@ -26,7 +26,7 @@ export function createElementalSpecialVfx({T,scene,camera=null,mobile=false,load
  const upright=new T.Vector3(0,1,0),x=new T.Vector3(),d=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3(),q=new T.Quaternion(),dummy=new T.Object3D();
  const spiral=Array.from({length:57},(_,i)=>{const t=i/56,rad=.13+Math.pow(t,.72)*.88,angle=t*Math.PI*3.8;return new T.Vector3(Math.cos(angle)*rad,t,Math.sin(angle)*rad);});
  const windGeo=new T.TubeGeometry(new T.CatmullRomCurve3(spiral),mobile?42:64,.012,4,false);
- const quakeCells=mobile?64:148, tileGeo=new T.BoxGeometry(1,1,1), stormWindGeo=new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:28},(_,i)=>{const t=i/27,th=t*Math.PI*.30;return new T.Vector3(Math.cos(th)*(1.-.05*Math.sin(t*Math.PI)),Math.sin(t*Math.PI)*.13,Math.sin(th));})),mobile?14:22,.0045,4,false);
+ const quakeCells=mobile?260:460, tileGeo=new T.BoxGeometry(1,1,1), stormWindGeo=new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:28},(_,i)=>{const t=i/27,th=t*Math.PI*.30;return new T.Vector3(Math.cos(th)*(1.-.05*Math.sin(t*Math.PI)),Math.sin(t*Math.PI)*.13,Math.sin(th));})),mobile?14:22,.0045,4,false);
  const slabGeo=new T.DodecahedronGeometry(1,0),debrisGeo=new T.IcosahedronGeometry(1,0),beamGeo=new T.CylinderGeometry(1,1,1,5),ringGeo=new T.RingGeometry(.90,1,48);
  function smokeMap(){
   if(!smoke){smoke=loader.load(new URL('../assets/vfx/divine/smoke.webp',import.meta.url).href);smoke.colorSpace=T.SRGBColorSpace;smoke.generateMipmaps=false;smoke.minFilter=T.LinearFilter;}
@@ -118,10 +118,10 @@ export function createElementalSpecialVfx({T,scene,camera=null,mobile=false,load
  }
  function quake(r){
   const f=readFloorMesh(r.zone),age=r.age,duration=r.duration??4.8,decay=1-smooth((age-(duration-1.0))/1.0);
-  const bounds=f?new T.Box3().setFromObject(f):null;
+  const bounds=readRoomBounds(r.zone)??(f?new T.Box3().setFromObject(f):null);
   if(!r.quakeTiles){const mat=new T.MeshStandardMaterial({color:f?.material?.color??0x98775b,map:f?.material?.map??null,roughness:.78,flatShading:true});r.quakeTiles=inst(tileGeo,mat,quakeCells,r.group);}
   const tmat=r.quakeTiles.material;if(f?.material?.map&&tmat.map!==f.material.map){tmat.map=f.material.map;tmat.needsUpdate=true;}
-  const grid=mobile?10:14,side=2*r.radius/grid,seed=r.owner*13,nudge=.06;
+  const grid=r.radius<4?8:mobile?18:24,side=2*r.radius/grid,seed=r.owner*13,nudge=.06;
   let n=0,ch=0;r.quakeSurfaceCount=0;const tileUp=new T.Vector3(),tileTop=new T.Vector3();
   for(let j=0;j<grid;j++)for(let i=0;i<grid;i++){
    const ix=(i+.5-grid*.5)*side,iz=(j+.5-grid*.5)*side,dist=Math.hypot(ix,iz),k=j*grid+i;
@@ -130,7 +130,7 @@ export function createElementalSpecialVfx({T,scene,camera=null,mobile=false,load
    if(bounds&&(px-side*.57<bounds.min.x||px+side*.57>bounds.max.x||pz-side*.57<bounds.min.z||pz+side*.57>bounds.max.z))continue;
    // Actual tile patches rise at different times rather than a circular mark.
    // Their bottom never changes the collision floor; troughs are the original floor.
-   const t=age-dist*.12-.05*rand(k+seed);
+   const t=age-dist*.105-.05*rand(k+seed);
    if(t<0)continue;
    const activation=smooth(t/.10)*decay;
    const wave=Math.max(0,.50+.50*Math.sin(t*9.5-dist*.38+rand(k+seed+5)*1.6));
@@ -143,7 +143,7 @@ export function createElementalSpecialVfx({T,scene,camera=null,mobile=false,load
    const h=activation*wave*(.22+.42*rand(k+seed+9))*clearance;
    if(h<.025)continue;
    dummy.position.set(px,r.point.y+h*.49,pz);
-   dummy.rotation.set(.27*activation*wave*clearance*Math.sin(k*3.1+t*10),0,.24*activation*wave*clearance*Math.cos(k*2.9+t*11));dummy.scale.set(side*.98,Math.max(.08,h),side*.98);dummy.updateMatrix();r.quakeTiles.setMatrixAt(n++,dummy.matrix);
+   dummy.rotation.set(.17*activation*wave*clearance*Math.sin(k*3.1+t*10),0,.16*activation*wave*clearance*Math.cos(k*2.9+t*11));dummy.scale.set(side*.94,Math.max(.08,h),side*.94);dummy.updateMatrix();r.quakeTiles.setMatrixAt(n++,dummy.matrix);
    // Real geometric top plane for visual foot contact, sampled by the host
    // after update. It is never a collision/route edit.
    const up=tileUp.set(0,1,0).applyQuaternion(dummy.quaternion);
@@ -156,8 +156,8 @@ export function createElementalSpecialVfx({T,scene,camera=null,mobile=false,load
   }
   flush(r.quakeTiles,n);flush(r.chips,ch);
   for(let i=0;i<r.dust.length;i++){
-   const th=i*2.399,distance=r.radius*(.2+.65*rand(i+seed)),s=r.dust[i],t=age-distance*.12;s.visible=t>0&&t<duration;
-   if(!s.visible)continue;s.material.color.setHex(0xa58a69);s.position.copy(r.point).add(new T.Vector3(Math.cos(th)*distance,.15+t*.3,Math.sin(th)*distance));s.scale.setScalar(.55+Math.min(1.3,t*.75));s.material.opacity=decay*.20*smooth(t/.16)*(.44+.56*Math.sin(t*2.8+i)**2);
+   const th=i*2.399,distance=r.radius*(.2+.65*rand(i+seed)),s=r.dust[i],t=age-distance*.105;s.visible=t>0&&t<duration;
+   if(!s.visible)continue;s.material.color.setHex(0xa58a69);s.position.copy(r.point).add(new T.Vector3(Math.cos(th)*distance,.15+t*.3,Math.sin(th)*distance));s.scale.setScalar(.55+Math.min(2.4,t*.65));s.material.opacity=decay*.20*smooth(t/.16)*(.44+.56*Math.sin(t*2.8+i)**2);
   }
  }
  function bolt(r,start,end,age,total=.30){
@@ -232,7 +232,7 @@ export function createElementalSpecialVfx({T,scene,camera=null,mobile=false,load
     const age=r.age,rad=r.radius,center=r.point.clone();
     if(age<(r.travel??0)){
       const p=r.quakeTravelPoint??r.origin.clone().lerp(center,age/Math.max(.01,r.travel));r.point.copy(p);
-      r.radius=1.65+smooth(age/Math.max(.01,r.travel))*.48;r.age=Math.max(.20,age+.17);quake(r);
+      r.radius=1.85+smooth(age/Math.max(.01,r.travel))*1.2;r.age=Math.max(.20,age+.17);quake(r);
     }else{r.age=age-(r.travel??0);quake(r);}
     r.point.copy(center);r.radius=rad;r.age=age;
    }

@@ -75,7 +75,7 @@ export function removeRigidHandTriangles(T,model){
  });
 }
 export function createArticulatedHands(T,actor){
- const material=skinMaterial??=new T.MeshStandardMaterial({name:'Fitted mage skin',color:new T.Color().setRGB(217/255,141/255,80/255,T.SRGBColorSpace),roughness:.82,metalness:0});
+ const material=skinMaterial??=new T.MeshStandardMaterial({name:'Fitted mage skin',color:new T.Color().setRGB(111/255,67/255,43/255,T.SRGBColorSpace),roughness:.82,metalness:0});
  const rig={};
  for(const side of ['r','l']){
   const sign=side==='r'?1:-1,wrist=actor.model.getObjectByName('hand_'+side),positions=[],normals=[],joints=[],weights=[],indices=[],bones=[],fingers=[];
