@@ -4,7 +4,7 @@
 export const MAGE_ACTION_RATE=1.18;
 const actions=new Set([
  'Cast_Enter','Cast','Cast_Exit','GroundCast','SummonCast','AvatarCharge',
- 'AttackMelee','AttackMeleeAlt','AttackStaff','AttackSword',
+ 'AttackMelee','AttackMeleeAlt','AttackCombo','AttackStaff','AttackSword',
  'AvatarGroundFist','AvatarGroundSword','ThrowStaff','Ward','Hit','Defeat'
 ]);
 // Deliberately excluded: Idle/BattleIdle/SpellReady/StaffReady, all locomotion

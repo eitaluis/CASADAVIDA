@@ -1,11 +1,13 @@
 // Seconds in the actual exported retargeted native clips. Wrist trajectory
 // peaks are animation markers, not a claim that a weapon collider struck.
 // Authority must confirm range/target/contact at these phases.
+import {COMBO_CONTACTS} from './melee-scale.mjs';
 import {retimeActionSeconds} from "./mage-action-timing.mjs";
 export const MAGE_MOTION_MARKERS=Object.freeze({
   Cast_Enter:Object.freeze({ready:.60,touch:.4667}),
   Cast:Object.freeze({release:.10}),
   Cast_Exit:Object.freeze({recover:.50}),
+  AttackCombo:Object.freeze({strikes:Object.freeze(COMBO_CONTACTS.map(c=>c.t))}),
   AttackMelee:Object.freeze({strikes:Object.freeze([.233])}),
   AttackMeleeAlt:Object.freeze({strikes:Object.freeze([.267])}),
   AttackStaff:Object.freeze({strikes:Object.freeze([.633,1.10])}),

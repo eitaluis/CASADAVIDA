@@ -1,0 +1,4 @@
+# Original Carter melee combination
+- Source: Quaternius Universal Animation Library 2 (CC0 1.0), exact Carter move previously selected in CasaBrooklin as `carter-moves/melee_combo`. KinemIQ source: https://kinemiq.app/animations/punch-combo-of-punches-and-kicks/ and https://kinemiq.app/wp-content/kinemiq-app/library/clips/melee_combo.glb
+- Actual source length 2.266666 s. Retargeted to the current 66-bone mage and to the separate Shabti skeleton using source bone-world orientation, target local axes, and native supporting-sole height compensation. No invented strike keyframes.
+- Native hand/knee marker times sampled on the retargeted rigs. Unarmed combat chooses the full original combination or prior approved ground-stomp / ground-punch based on measured target height and vertical position. The authoritative hit system resolves actual contacts, not animation appearance alone.

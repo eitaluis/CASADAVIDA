@@ -1,3 +1,4 @@
+import {COMBO_CONTACTS,downwardMelee,bodyHeight,bodyRadius,bodyContact} from './melee-scale.mjs';
 // Original arena object authority. Neutral scenery targets do not count as
 // duelists and never resolve the round. A host supplies ordinary damage/ward rules.
 export const SHABTI_AWAKEN_ID='animate-shabti';
@@ -33,7 +34,7 @@ function descendPoint(s,u){
 export function canAwakenShabti(profile){
  return Boolean(profile?.classId==='divine-words'||profile?.classId==='divine'||profile?.classId==='elemental'&&profile?.elementId==='earth');
 }
-export function createArenaShabtiState({positions=ARENA_SHABTI_POSITIONS,readActors=()=>[],lineClear=()=>true,resolveContact=null,canWalk=()=>true,damageActor=()=>false,sampleStrike=()=>null,groundImpact=()=>{},onEvent=()=>{}}={}){
+export function createArenaShabtiState({positions=ARENA_SHABTI_POSITIONS,readActors=()=>[],readTargets=readActors,lineClear=()=>true,resolveContact=null,canWalk=()=>true,damageActor=()=>false,sampleStrike=()=>null,groundImpact=()=>{},onEvent=()=>{}}={}){
  const records=positions.map((p,i)=>({id:'shabti-'+(i+1),home:point(p),position:platformTop(point(p)),direction:i%2?-1:1,onPedestal:true,yaw:i%2?-Math.PI*.5:Math.PI*.5,hp:SHABTI_RULES.hp,state:'stone',team:null,owner:null,age:0,attack:null,hitAge:Infinity,hitKind:null,attacks:0,peaceUntil:0,version:0,seen:new Set()}));
  let elapsed=0,serial=0;
  const byId=id=>records.find(s=>s.id===id),actorById=id=>readActors().find(a=>a.id===id);
@@ -107,15 +108,27 @@ export function createArenaShabtiState({positions=ARENA_SHABTI_POSITIONS,readAct
    const owner=actors.find(a=>a.id===s.owner);
    if(!owner){s.state='stone';s.owner=null;s.team=null;s.attack=null;s.age=0;emit('dormant',s);continue;}
    if(s.hitAge<.32)continue;
-   const enemies=actors.filter(a=>a.team!==s.team&&!a.hidden).sort((a,b)=>gap(a.position,s.position)-gap(b.position,s.position));
+   const targetsNow=[...readTargets().filter(usable),...records.filter(r=>r!==s&&r.state==='ally'&&active(r)).map(brief)];
+   const enemies=targetsNow.filter(a=>a.team!==s.team&&!a.hidden).sort((a,b)=>gap(a.position,s.position)-gap(b.position,s.position));
    const target=enemies[0];
    if(s.attack){
     const a=s.attack,before=a.age;a.age+=d;
     if(a.reboundAt!=null){a.reboundTime=Math.max(0,a.reboundPose-Math.max(0,a.age-a.reboundAt-.14)*1.25);if(a.reboundTime<=0)s.attack=null;continue;}
 
-    const current=actors.find(p=>p.id===a.target&&p.team!==s.team&&!p.hidden);
+    const current=targetsNow.find(p=>p.id===a.target&&p.team!==s.team&&!p.hidden);
     const downward=a.style==='ground-stomp'||a.style==='ground-punch';
-    if(downward&&current&&!a.struck&&a.age<=a.contact+.10&&(current.ward||current.circleProtected)&&!current.avatarActive){
+    if(a.style==='combo'){
+      while(a.next<COMBO_CONTACTS.length&&a.age>=COMBO_CONTACTS[a.next].t*a.timeScale){
+        const index=a.next++,mark=COMBO_CONTACTS[index];a.limb=mark.limb;
+        const limb=sampleStrike(s,a,mark.t*a.timeScale);if(limb&&mark.limb==='calf_r'){limb.x+=Math.sin(s.yaw)*.065*SHABTI_HEIGHT/1.57;limb.z+=Math.cos(s.yaw)*.065*SHABTI_HEIGHT/1.57;}const p=current&&bodyContact(limb,current,SHABTI_HEIGHT);
+        if(p&&lineClear(limb,p,s,current)){const result=damageActor({actor:s.id,owner:s.owner,target:current.id,damage:a.damage*mark.weight,kind:'shabti-combo',point:p,origin:limb,spell:SHABTI_AWAKEN_ID,castId:a.id+':'+index});emit('strike',s,{target:current.id,result});}
+        else emit('miss',s,{target:a.target});
+      }
+      if(a.age>=a.end)s.attack=null;
+      continue;
+    }
+
+    if(downward&&current&&!a.struck&&a.age<=a.contact+.10&&(current.ward||current.circleProtected)&&downwardMelee({height:SHABTI_HEIGHT,position:s.position},current)){
       const prev=a.previousLimb??sampleStrike(s,a,before),now=sampleStrike(s,a,a.age);a.previousLimb=now;
       const ceiling=current.position.y+(a.style==='ground-stomp'?1.96:2.25);
       if(prev&&now&&prev.y>ceiling&&now.y<=ceiling&&gap(now,current.position)<=1.50){
@@ -131,7 +144,7 @@ export function createArenaShabtiState({positions=ARENA_SHABTI_POSITIONS,readAct
      a.struck=true;
      const limb=downward?sampleStrike(s,a,a.contact):null,p=limb?{x:limb.x,y:s.home.y+.03,z:limb.z}:null;
      if(downward&&p)groundImpact({actor:s.id,point:p,style:a.style});
-     const inRange=downward?!!limb&&gap(current?.position??{x:Infinity,z:Infinity},limb)<=1.25&&Math.abs((current?.position?.y??Infinity)-s.home.y)<.90:current&&gap(current.position,s.position)<=SHABTI_RULES.reach+.20;
+     const inRange=downward?!!limb&&current&&downwardMelee({height:SHABTI_HEIGHT,position:s.position},current)&&gap(current.position,limb)<=1.25+bodyRadius(current)&&Math.abs(current.position.y-s.home.y)<.90:current&&gap(current.position,s.position)<=SHABTI_RULES.reach+.20;
      if(current&&inRange&&lineClear(limb??chest(s),current.position,s,current)){
       const result=damageActor({actor:s.id,owner:s.owner,target:current.id,damage:a.damage,kind:'shabti-'+a.style,point:cp(current.chest??current.position),origin:limb??chest(s),downward,pushOrigin:cp(s.position),push:downward?1.60:0,spell:SHABTI_AWAKEN_ID,castId:a.id});
       emit('strike',s,{target:current.id,result});
@@ -143,11 +156,11 @@ export function createArenaShabtiState({positions=ARENA_SHABTI_POSITIONS,readAct
    if(!target)continue;
    const dx=target.position.x-s.position.x,dz=target.position.z-s.position.z,dist=Math.hypot(dx,dz);
    if(dist>.001)s.yaw=Math.atan2(dx,dz);
-   const desired=target.avatarActive?SHABTI_RULES.reach:1.40;
+   const downward=downwardMelee({height:SHABTI_HEIGHT,position:s.position},target),desired=downward?1.40:SHABTI_RULES.reach;
    if(elapsed>=s.peaceUntil&&dist<=desired&&Math.abs(target.position.y-s.position.y)<1.35&&lineClear(chest(s),target.position,s,target)){
-    const first=s.attacks++%2===0,style=target.avatarActive?(first?'punch':'kick'):(first?'ground-punch':'ground-stomp'),timeScale=style==='ground-punch'?1.10:style==='ground-stomp'?1.40:style==='punch'?2.35:1.92,contact=(style==='ground-punch'?.7894736842105263:style==='ground-stomp'?1.3333333333333333:style==='punch'?6/30:16/30)*timeScale,end=style==='ground-punch'?1.25*timeScale:style==='ground-stomp'?2.5*timeScale:style==='punch'?2.38:2.72;
-    if(style==='ground-punch'||style==='ground-stomp')s.yaw+=style==='ground-punch'?.27:.31;
-    s.attack={id:s.id+'-strike-'+(++serial),style,target:target.id,age:0,contact,end,timeScale,damage:style==='punch'||style==='ground-punch'?SHABTI_RULES.jabDamage:SHABTI_RULES.kickDamage,struck:false};emit('windup',s,{target:target.id});continue;
+    const first=s.attacks++%2===0,style=downward?(first?'ground-punch':'ground-stomp'):'combo',timeScale=style==='ground-punch'?1.10:style==='ground-stomp'?1.40:1.85,contact=(style==='ground-punch'?.7894736842105263:style==='ground-stomp'?1.3333333333333333:COMBO_CONTACTS[0].t)*timeScale,end=style==='ground-punch'?1.25*timeScale:style==='ground-stomp'?2.5*timeScale:2.2666666667*timeScale;
+    if(downward)s.yaw+=style==='ground-punch'?.27:.31;
+    s.attack={id:s.id+'-strike-'+(++serial),style,target:target.id,age:0,contact,end,timeScale,damage:style==='combo'?28:style==='ground-punch'?SHABTI_RULES.jabDamage:SHABTI_RULES.kickDamage,struck:false,next:0,limb:'hand_r'};emit('windup',s,{target:target.id});continue;
    }
    if(dist>.001){
     const travel=Math.min(Math.max(0,dist-desired*.82),d*SHABTI_RULES.walkSpeed);

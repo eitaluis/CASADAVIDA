@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {MAGE_BODY_HEIGHT,downwardMelee,bodyContact,bodyHeight,COMBO_CONTACTS} from '../src/melee-scale.mjs';
+const target=(height,y=0,radius=.3)=>({height,position:{x:0,y,z:.8},radius});
+const a=height=>({height,position:{x:0,y:0,z:0}});
+assert(!downwardMelee(a(MAGE_BODY_HEIGHT),target(1.57)));
+assert(downwardMelee(a(MAGE_BODY_HEIGHT),target(.22)));
+assert(downwardMelee(a(MAGE_BODY_HEIGHT),target(.84)));
+assert(!downwardMelee(a(MAGE_BODY_HEIGHT),target(.22,1.6)));
+assert(downwardMelee(a(4.78),target(1.57)));assert(downwardMelee(a(9),target(4.78)));
+assert(!downwardMelee(a(9),target(9)));assert(!downwardMelee(a(4.78),target(9)));
+assert(!downwardMelee(a(4.78),target(1.57,5.6)));
+assert(bodyContact({x:0,y:1,z:.5},target(1.57),MAGE_BODY_HEIGHT));
+assert(!bodyContact({x:0,y:1,z:-.2},target(1.57),MAGE_BODY_HEIGHT));
+assert(!bodyContact({x:0,y:5.5,z:.8},target(1.57),MAGE_BODY_HEIGHT));
+assert.equal(COMBO_CONTACTS.length,4);
+assert.equal(COMBO_CONTACTS.reduce((v,c)=>v+c.weight,0),1);
+console.log('Melee scale/vertical reach, contacts and distributed combo damage passed.');
