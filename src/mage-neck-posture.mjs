@@ -10,6 +10,7 @@ const POSTURE=Object.freeze({
   StaffReady:[-17,12],
   CarterSprint:[-27,12],
   CarterSprintStaff:[-27,12],
+  MageNativeStaffRun:[-23,11],
   Run:[-23,11],
   Walk:[-17,9],
   AttackMelee:[-9,4],

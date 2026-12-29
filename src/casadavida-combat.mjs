@@ -1,10 +1,10 @@
-import {CARTER_CARRY_RUN,CARTER_CARRY_PALM,CARTER_CARRY_AXIS} from './carter-sprint.mjs?v=cdv-unified-20261229-15';
+import {HUMAN_RUN_STAFF,RUN_CARRY_PALM,RUN_CARRY_AXIS} from './mage-native-run.mjs?v=cdv-unified-20261229-16';
 import {LIGHTNING_RELEASE} from './mage-lightning-clip.mjs';
 import {createImpactRecoil} from './ward-recoil.mjs';
 import {retimeActionSeconds} from './mage-action-timing.mjs';
 import {circleProtectionSurface} from './circle-protection-surface.mjs';
-import {DUEL_RING_RADIUS,DUEL_RING_PROTECTION_RADIUS,duelTeamCircles} from './first-nome-arena.mjs?v=cdv-unified-20261229-15';
-import {createArenaShabtis,SHABTI_RULES,canAwakenShabti} from './arena-shabtis.mjs?v=cdv-unified-20261229-15';
+import {DUEL_RING_RADIUS,DUEL_RING_PROTECTION_RADIUS,duelTeamCircles} from './first-nome-arena.mjs?v=cdv-unified-20261229-16';
+import {createArenaShabtis,SHABTI_RULES,canAwakenShabti} from './arena-shabtis.mjs?v=cdv-unified-20261229-16';
 import {createNecromancyAuthority,NECROMANCY} from './necromancy-authority.mjs';
 import {createNecromancyVfx} from './necromancy-vfx.mjs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -16,17 +16,17 @@ import {createFireSpecials} from './fire-specials.mjs';
 import {createElementalSpecialVfx} from './elemental-special-vfx.mjs';
 import {createWaterSpecialVfx,isWaterSpell} from './water-special-vfx.mjs';
 import {createFireSpecialVfx} from './fire-special-vfx.mjs';
-import {createUnityAmaxVfx} from './amax-unity-vfx.mjs?v=cdv-unified-20261229-15';
-import {createHawiPulseVfx} from './hawi-pulse-vfx.mjs?v=cdv-unified-20261229-15';
+import {createUnityAmaxVfx} from './amax-unity-vfx.mjs?v=cdv-unified-20261229-16';
+import {createHawiPulseVfx} from './hawi-pulse-vfx.mjs?v=cdv-unified-20261229-16';
 import {makeHaDiMark,haDiTargetInMark,HA_DI} from './hadi-impact.mjs';
 import {frontWardSurface} from './ward-front-hex.mjs';
-import {createLocalizedContactWard} from './ward-contact-impact.mjs?v=cdv-unified-20261229-15';
+import {createLocalizedContactWard} from './ward-contact-impact.mjs?v=cdv-unified-20261229-16';
 import {createSpellImpactResidue} from './spell-impact-residue.mjs';
 import {createStaffLeopard} from './staff-leopard.js';
-import {createStaffThrowPose} from './staff-throw-pose.mjs?v=cdv-unified-20261229-15';
+import {createStaffThrowPose} from './staff-throw-pose.mjs?v=cdv-unified-20261229-16';
 import {createStaffShaftAim} from './staff-shaft-axis.mjs';
 import {createStaffGiantKite} from './staff-giant-kite.js';
-import {createWaxGuardian} from './wax-guardian.mjs?v=cdv-unified-20261229-15';
+import {createWaxGuardian} from './wax-guardian.mjs?v=cdv-unified-20261229-16';
 import {createWaltSkeletons} from './walt-skeletons.mjs';
 import {createHorusHandGlow} from './horus-fist-skin-glow.mjs';
 import {createHorusAvatarMesh} from './horus-avatar.mjs?v=cdv-avatar-c-anatomy-1';
@@ -162,11 +162,26 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
   if(r.spell==='a-max')vf.amax.resolve(r.actor,res.kind==='impact'?'hit':res.kind,res.point,ZONE,res.normal,res.localizedWard===true);else if(r.spell==='ha-wi')vf.hawi.event(res.kind,{id:r.id,point:res.point,normal:res.normal,localizedWard:res.localizedWard===true});else if(r.spell==='ha-di'&&res.kind==='impact')showSigil(res.point,0xffc679,1.4,.45);}}
  function followGear(a){a.actor.carryStaff=a.gear==='staff'&&!a.staffAway;if(!a.gearGroup||a.staffAway)return;
   const r=a.cast,throwPose=r?.throwPose;
-  const carryAction=a.actor.actions?.get?.(CARTER_CARRY_RUN),carryWeight=a.actor.carryStaff&&!r&&carryAction?.isRunning?.()?clamp(carryAction?.getEffectiveWeight?.()??0,0,1)*(1-(a.actor.wind?.upperWeight??0)):0;
-  const palm=carryWeight>0?staffPalmOffset.clone().lerp(new T.Vector3(...CARTER_CARRY_PALM),carryWeight):staffPalmOffset;
+  const carrying=name=>{const ac=a.actor.actions?.get?.(name);return a.actor.carryStaff&&!r&&ac?.isRunning?.()?clamp(ac.getEffectiveWeight?.()??0,0,1)*(1-(a.actor.wind?.upperWeight??0)):0;};
+  const carryWeight=carrying(HUMAN_RUN_STAFF);
+  const flipAction=a.actor.actions?.get?.('DoubleJumpFlip'),flipping=a.actor.current==='DoubleJumpFlip',flipWeight=flipping?1:clamp(flipAction?.getEffectiveWeight?.()??0,0,1);
+  if(a.actor.carryStaff&&flipping&&!a.staffFlipGrip){
+    // Sample the ready/carry grip in the hand's local frame, then preserve it
+    // throughout the somersault. Never keep the shaft pointing at world up.
+    a.staffFlipGrip=(a.staffGripAxisLocal??new T.Vector3(...RUN_CARRY_AXIS)).clone();
+  }
+  if(!a.actor.carryStaff||(!flipping&&flipWeight<.005))a.staffFlipGrip=null;
+  const palm=carryWeight>0?staffPalmOffset.clone().lerp(new T.Vector3(...RUN_CARRY_PALM),carryWeight):staffPalmOffset;
   const p=a.gear==='staff'?(mage.worldSocket?.(a.actor,'hand_r',palm)??hand(a)):hand(a);if(!p){a.gearGroup.visible=false;return;}a.gearGroup.visible=!!a.gear&&alive(a)&&!(a.gear==='wax_lump'&&a.wax?.active);a.gearGroup.position.copy(p);const aim=forward(a);
   if(a.gear==='staff'){const casting=!!(a.cast&&['a-max','ha-di'].includes(a.cast.s?.id));const readyAxis=new T.Vector3(0,1,0).addScaledVector(aim,.18).normalize(),b=mage.socket?.(a.actor,'hand_r');
-  if(carryWeight>0&&b){const axis=new T.Vector3(...CARTER_CARRY_AXIS).applyQuaternion(b.getWorldQuaternion(new T.Quaternion())).normalize();readyAxis.lerp(axis,carryWeight).normalize();}
+  if(carryWeight>0&&b){const axis=new T.Vector3(...RUN_CARRY_AXIS).applyQuaternion(b.getWorldQuaternion(new T.Quaternion())).normalize();readyAxis.lerp(axis,carryWeight).normalize();}
+  if(a.staffFlipGrip&&b&&flipWeight>0){
+    const axis=a.staffFlipGrip.clone().applyQuaternion(b.getWorldQuaternion(new T.Quaternion())).normalize();
+    // Quaternion interpolation is stable even when the flipped shaft is
+    // almost exactly opposite the idle shaft during landing crossfade.
+    const turn=new T.Quaternion().setFromUnitVectors(readyAxis,axis);
+    readyAxis.applyQuaternion(new T.Quaternion().slerp(turn,flipWeight)).normalize();
+  }
   const d=throwPose?throwPose.axis(r.poseAge??r.age):casting?aim.clone().add(new T.Vector3(0,.07,0)).normalize():readyAxis;if(throwPose&&r.released&&!r.releasing)d.lerp(readyAxis,clamp(((r.poseAge??r.age)-r.releaseAt)/retimeActionSeconds('ThrowStaff',.28),0,1)).normalize();a.gearGroup.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d);if(!throwPose&&!a.cast){const b=mage.socket?.(a.actor,'hand_r');if(b)a.staffGripAxisLocal=d.clone().applyQuaternion(b.getWorldQuaternion(new T.Quaternion()).invert());}if(a.cast?.mode==='attack'&&a.equipHandRest){const b=mage.socket?.(a.actor,'hand_r');if(b){const q=a.actor.group.getWorldQuaternion(new T.Quaternion()),local=q.clone().invert().multiply(b.getWorldQuaternion(new T.Quaternion())),delta=local.multiply(a.equipHandRest.clone().invert());a.gearGroup.quaternion.premultiply(q.clone().multiply(delta).multiply(q.invert()));}}}
   else if(a.gear==='khopesh')a.gearGroup.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),aim.clone().add(new T.Vector3(0,.20,0)).normalize());
   else a.gearGroup.quaternion.identity();a.gearGroup.updateMatrixWorld(true);
@@ -174,7 +189,7 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
  function gearTip(a){followGear(a);return a.gear==='staff'&&!a.staffAway&&a.tip?.getWorldPosition(new T.Vector3())||null;}
  function equip(a,id){const gear=id==='none'?null:id;if(!allowedGear(a.profile,gear)||a.staffAway||a.cast||!alive(a))return false;if(gear&&!gearTemplates[gear])return false;
   if(a.gearGroup){root.remove(a.gearGroup);a.gearGroup=null;a.tip=null;}
-  a.gear=gear;const bone=mage.socket?.(a.actor,'hand_r');a.equipHandRest=bone?a.actor.group.getWorldQuaternion(new T.Quaternion()).invert().multiply(bone.getWorldQuaternion(new T.Quaternion())):null;mage.setReady?.(a.actor,gear==='staff'&&has('StaffReady')?'StaffReady':a.profile.classId==='combat'&&has('BattleIdle')?'BattleIdle':has('SpellReady')?'SpellReady':'Idle');if(gear){const g=new T.Group();g.name=a.id+' · '+gear;g.add(cloneRig(gearTemplates[gear]));root.add(g);a.gearGroup=g;if(gear==='staff'){const tip=new T.Object3D();tip.name='RuneStaffRealTip';tip.position.y=.797484;const base=new T.Object3D();base.name='RuneStaffRealBase';base.position.y=-.91;g.add(tip,base);a.tip=tip;}}followGear(a);return true;}
+  a.gear=gear;a.staffFlipGrip=null;a.staffGripAxisLocal=null;const bone=mage.socket?.(a.actor,'hand_r');a.equipHandRest=bone?a.actor.group.getWorldQuaternion(new T.Quaternion()).invert().multiply(bone.getWorldQuaternion(new T.Quaternion())):null;mage.setReady?.(a.actor,gear==='staff'&&has('StaffReady')?'StaffReady':a.profile.classId==='combat'&&has('BattleIdle')?'BattleIdle':has('SpellReady')?'SpellReady':'Idle');if(gear){const g=new T.Group();g.name=a.id+' · '+gear;g.add(cloneRig(gearTemplates[gear]));root.add(g);a.gearGroup=g;if(gear==='staff'){const tip=new T.Object3D();tip.name='RuneStaffRealTip';tip.position.y=.797484;const base=new T.Object3D();base.name='RuneStaffRealBase';base.position.y=-.91;g.add(tip,base);a.tip=tip;}}followGear(a);return true;}
  function lightningPalms(a){const offset=new T.Vector3(0,.055,0),l=mage.worldSocket?.(a.actor,'hand_l',offset),r=mage.worldSocket?.(a.actor,'hand_r',offset);return point(l)&&point(r)?[l,r]:null;}
  function caster(a){return {...read(a),forward:a.id==='player'&&a.actionAimId?aimForward(a):forward(a),strictTarget:a.id==='player'&&!!a.actionAimId,blocked:phase!=='active'||a.frozenUntil>clock||a.stunUntil>clock||a.silenceUntil>clock||heldGear(a)!=null,targetId:a.id==='player'?(a.actionAimId??playerTarget()?.id??null):null};}
  function makeSpecials(a){
@@ -329,7 +344,7 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
   if(a.id==='player')movement.clear?.();
   if(!path.length)return beginTouch(a,target);
   // A short actual grounded approach, never teleport and never cross stone.
-  mage.playAction?.(a.actor,'CarterSprint',{fade:.12,scale:.50,lockSeconds:3,autoIdle:true});
+  mage.playAction?.(a.actor,'Run',{fade:.12,scale:.69,lockSeconds:3,autoIdle:true});
   a.cast={s:{id:'shabti-touch',kind:'interaction'},mode:'touch-approach',target:target.id,path,age:0,total:3,released:false};return true;
  }
  function updateTouchApproach(a,r,dt){
