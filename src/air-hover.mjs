@@ -1,10 +1,10 @@
 // Air elemental second-jump prototype. Time and presentation are independent.
-export const AIR_HOVER_SECONDS=45, LIFT=.54, LAND=.78;
+export const AIR_HOVER_SECONDS=45, AIR_FLIGHT_SPEED=10.5, AIR_FLIGHT_HEIGHT=5.6, LIFT=.72, LAND=1.28;
 export const isAir=a=>a?.meta?.classId==='elemental'&&a.meta.elementId==='air';
 export const hovering=a=>a?.jumpState?.hover?.phase==='hover';
 export function beginAirHover(j){
  j.remaining=0;j.grounded=false;j.velocity=0;j.flipTime=0;j.flipDuration=0;j.flipPlan=null;
- j.hover={phase:'lift',age:0,elapsed:0,remaining:AIR_HOVER_SECONDS,origin:j.height,target:Math.max(2.2,j.height+1.45)};
+ j.hover={phase:'lift',age:0,elapsed:0,remaining:AIR_HOVER_SECONDS,origin:j.height,target:AIR_FLIGHT_HEIGHT};
 }
 export function advanceAirHover(j,dt){
  const h=j.hover;if(!h)return null;h.age+=dt;h.elapsed+=dt;

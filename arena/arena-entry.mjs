@@ -1,12 +1,12 @@
-import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261229-40';
-import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261229-40';
+import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261229-41';
+import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261229-41';
 
 import * as T from 'three';
-import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261229-40';
-import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261229-40';
-import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261229-40';
-import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261229-40';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261229-40';
+import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261229-41';
+import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261229-41';
+import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261229-41';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261229-41';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261229-41';
 export async function bootArena({match,loading}){
 const visualMatch=match;
 loading.begin('renderer');const scene=new T.Scene();scene.background=new T.Color(0x9ec7d4);scene.fog=new T.Fog(0xddd5bd,45,115);
@@ -35,14 +35,14 @@ let fxAge=1,fxStrength=0,fxZoom=0,stormShake=0,stormClock=0,stormDark=0,quakeSha
   // Coalesce simultaneous 2x2 impacts; a lesser event cannot erase stronger
   // local feedback, and reduced-motion users receive no shake/flash.
   if(fxAge<.10&&strength<fxStrength*.75)return;fxAge=0;fxStrength=Math.max(strength,fxStrength*.30);fxZoom=zoom;flash.style.opacity=String(Math.max(Number(flash.style.opacity)||0,glow));};
- const followPosition=new T.Vector3(),followTarget=new T.Vector3(),targetPosition=new T.Vector3(),targetLook=new T.Vector3(),stormLook=new T.Vector3(),gale=new T.Vector3(),stormSky=new T.Color(0x657c91);
- const cameraOrbit=createDuelCameraOrbit(T,{camera,canvas:render.domElement,getPose:()=>({player:mage.player.group.position,position:followPosition,look:followTarget}),getReady:()=>runtime?.cameraReady?.()===true,setLocked:v=>runtime?.setCameraLocked(v),selectAt:(x,y)=>{const box=render.domElement.getBoundingClientRect(),u=(x-box.left)/box.width*2-1,v=1-(y-box.top)/box.height*2,dir=camera.getWorldDirection(new T.Vector3());const picks=(runtime?.targetCandidates?.()??[]).flatMap(t=>{if(t.chest.clone().sub(camera.position).dot(dir)<=0)return [];const p=t.chest.clone().project(camera),d=Math.hypot((p.x-u)*box.width*.5,(p.y-v)*box.height*.5);return d<Math.min(65,Math.max(30,box.height*.10))?[{id:t.id,d}]:[];}).sort((a,b)=>a.d-b.d);if(picks.length)runtime.command('target',picks[0].id);}});
+ let airFrame=0;const followPosition=new T.Vector3(),followTarget=new T.Vector3(),targetPosition=new T.Vector3(),targetLook=new T.Vector3(),stormLook=new T.Vector3(),gale=new T.Vector3(),stormSky=new T.Color(0x657c91);
+ const cameraOrbit=createDuelCameraOrbit(T,{camera,canvas:render.domElement,getPose:()=>({player:mage.player.group.position,position:followPosition,look:followTarget,airFrame}),getReady:()=>runtime?.cameraReady?.()===true,setLocked:v=>runtime?.setCameraLocked(v),selectAt:(x,y)=>{const box=render.domElement.getBoundingClientRect(),u=(x-box.left)/box.width*2-1,v=1-(y-box.top)/box.height*2,dir=camera.getWorldDirection(new T.Vector3());const picks=(runtime?.targetCandidates?.()??[]).flatMap(t=>{if(t.chest.clone().sub(camera.position).dot(dir)<=0)return [];const p=t.chest.clone().project(camera),d=Math.hypot((p.x-u)*box.width*.5,(p.y-v)*box.height*.5);return d<Math.min(65,Math.max(30,box.height*.10))?[{id:t.id,d}]:[];}).sort((a,b)=>a.d-b.d);if(picks.length)runtime.command('target',picks[0].id);}});
 
 function renderFrame({skipActorUpdate=false}={}){
  light.getWorldPosition(lightV);light.target.getWorldPosition(lightTargetV);const dir=lightTargetV.sub(lightV).normalize();
  arena.visibility?.update(camera,{lightDirection:dir});
  if(!skipActorUpdate){mage.updateActors(0,camera);runtime?.syncMovingGear?.();}
- if(!skipActorUpdate||shadowFrame++%3===0)render.shadowMap.needsUpdate=true;wardPass.render(scene,camera);
+ mage.syncHoverWorld?.();if(!skipActorUpdate||shadowFrame++%3===0)render.shadowMap.needsUpdate=true;wardPass.render(scene,camera);
 }
 function frame({dt=0,snap=true,advanceActors=true}={}){
  const isDuo=visualMatch.mode==='2v2',portrait=innerWidth<innerHeight;
@@ -53,6 +53,14 @@ function frame({dt=0,snap=true,advanceActors=true}={}){
  const snapData=runtime?.snapshot();
  if(snapData){const snap=snapData,player=mage.player.group.position,focus=snap.cameraFocus;if(focus){const dir=new T.Vector3(focus.x-player.x,0,focus.z-player.z),dist=dir.length();if(dist>.1){dir.normalize();const right=new T.Vector3(-dir.z,0,dir.x),otherAvatar=focus.y-player.y>3,nearGiant=focus.y-player.y>2.2&&dist<4&&!otherAvatar,ownGiant=snap.avatarVisualHeight>6,avatarFrame=ownGiant||otherAvatar&&dist>5,avatarHeight=ownGiant?snap.avatarVisualHeight:9;targetPosition.copy(player).addScaledVector(dir,avatarFrame?-(avatarHeight*1.30):nearGiant?-5.7:-5.35).addScaledVector(right,avatarFrame?2.5:nearGiant?1.9:1.25);targetPosition.y=player.y+(avatarFrame?avatarHeight*.51:nearGiant?2.9:2.0);targetLook.copy(player).addScaledVector(dir,nearGiant?1.5:Math.min(7,dist*.63));targetLook.y=player.y+(avatarFrame?avatarHeight*.49:nearGiant?2.5:1.15+Math.max(0,focus.y-player.y-1.0)*.40);}}}
  const freeCamera=snapData?cameraOrbit.update({isLocked:snapData.lock,player:mage.player.group.position,target:snapData.targetPoint,dt,position:targetPosition,look:targetLook}):false;
+ // Air flight camera expands softly to the familiar giant-avatar framing.
+ // The orbit/aim direction remains the same; capture normalizes the free
+ // offset so toggling lock in midair cannot compound the zoom.
+ const airHeight=mage.player.jumpState.hover?mage.player.jumpState.height:0;
+ const airTarget=T.MathUtils.smoothstep(airHeight,1.0,5.6);
+ if(dt>0)airFrame+=(airTarget-airFrame)*(1-Math.exp(-6*dt));else if(snap)airFrame=airTarget;
+ if(airFrame>.001){const player=mage.player.group.position;targetPosition.sub(player).multiplyScalar(1+1.05*airFrame).add(player);targetLook.y-=2.15*airFrame;}
+
  if(snap&&!freeCamera){followPosition.copy(targetPosition);followTarget.copy(targetLook);}else{const k=1-Math.exp(-(freeCamera?10:6)*dt);smoothDuelOrbit(followPosition,targetPosition,mage.player.group.position,k);smoothDuelOrbit(followTarget,targetLook,mage.player.group.position,k);}
  camera.position.copy(followPosition);stormLook.copy(followTarget);if(dt>0){const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,w=snapData?.stormCamera??0;stormClock+=dt;stormShake+=( (reduced?0:w)-stormShake)*(1-Math.exp(-5*dt));stormDark+=(w-stormDark)*(1-Math.exp(-1.9*dt));sky.intensity=2.4-stormDark*.85;light.intensity=2.9-stormDark*1.48;scene.background.setHex(0x9ec7d4).lerp(stormSky,stormDark*.68);gale.set(Math.sin(stormClock*29)*.025*stormShake,Math.sin(stormClock*37+1)*.018*stormShake,Math.sin(stormClock*21)*.014*stormShake);camera.position.add(gale);stormLook.add(gale);quakeShake+=((reduced?0:snapData?.quakeCamera??0)-quakeShake)*(1-Math.exp(-9*dt));gale.set(Math.sin(stormClock*28)*.045*quakeShake,Math.sin(stormClock*39+1)*.063*quakeShake,Math.sin(stormClock*19)*.023*quakeShake);camera.position.add(gale);stormLook.add(gale);fxAge+=dt;const a=Math.max(0,1-fxAge/.30);camera.position.x+=Math.sin(fxAge*61)*fxStrength*a;camera.position.y+=Math.cos(fxAge*47)*fxStrength*.35*a;camera.fov=(innerWidth<innerHeight?72:53)-fxZoom*a;camera.updateProjectionMatrix();flash.style.opacity=String(Math.max(0,Number(flash.style.opacity)-dt*.8));}camera.lookAt(stormLook);camera.updateMatrixWorld();
  if(dt>0&&advanceActors)mage.updateActors(dt,camera);

@@ -11,7 +11,7 @@ export function smoothDuelOrbit(out,dest,center,k){
 export function createDuelCameraOrbit(T,{camera,canvas,getPose,getReady,setLocked,selectAt}){
  const UP=new T.Vector3(0,1,0),view=new T.Vector3();let free=null,pointer=null,dragAge=Infinity,centerAge=0,armed=false,locked=true;
  const NDC_IN={x:.24,y:.34},NDC_OUT={x:.44,y:.55};
- const capture=()=>{const p=getPose();if(!p?.player||!p.position||!p.look)return false;free={offset:p.position.clone().sub(p.player),look:p.look.clone().sub(p.player)};dragAge=0;centerAge=0;armed=false;return true;};
+ const capture=()=>{const p=getPose();if(!p?.player||!p.position||!p.look)return false;const air=Number(p.airFrame)||0,scale=1+air*1.05;free={offset:p.position.clone().sub(p.player).multiplyScalar(1/scale),look:p.look.clone().sub(p.player)};free.look.y+=2.15*air;dragAge=0;centerAge=0;armed=false;return true;};
  const project=target=>{if(!target)return null;const v=target.clone().sub(camera.position);camera.getWorldDirection(view);if(v.dot(view)<=.04)return null;const q=target.clone().project(camera);return Number.isFinite(q.x)&&Number.isFinite(q.y)?q:null;};
  const begin=e=>{if(pointer||!getReady()||!(e.pointerType==='touch'||e.button===0||e.button===2))return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,drag:false};try{canvas.setPointerCapture?.(e.pointerId);}catch{}e.preventDefault();};
  const move=e=>{if(!pointer||pointer.id!==e.pointerId||!getReady())return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer.x=e.clientX;pointer.y=e.clientY;pointer.dx+=dx;pointer.dy+=dy;if(!pointer.drag){if(Math.hypot(pointer.dx,pointer.dy)<6)return;pointer.drag=true;if(!free&&!capture())return;setLocked(false);locked=false;}
