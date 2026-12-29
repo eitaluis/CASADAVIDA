@@ -546,7 +546,7 @@
       "license": "Zlib",
       "sha256": "83f7d4af1e2203eca26e4c8f778f96e177bfd35a1c32f129becbcadf90a7ef49",
       "bytes": 360864,
-      "credit": "assets/vfx/openvfx/LICENSE.txt; Original Fire Flame flipbook retained; superseded in fire prison by approved Unity Labs assets."
+      "credit": "assets/vfx/openvfx/LICENSE.txt; Original Fire Flame flipbook (24 native RGBA frames) retained; approved C basic-fire projectile is rotated along its path. Fire prison uses separate Unity Labs assets."
     },
     {
       "id": "mage-lightning-bilateral",
