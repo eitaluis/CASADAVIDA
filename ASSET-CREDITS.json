@@ -951,6 +951,75 @@
       "role": "Existing glyph atlas with authentic N15 and O32 shapes rasterized in unused tile 15. The compound emblem is thematic, not a canonical spell sentence.",
       "sha256": "86f3336befca6a011a76247e1465a64c417fae08080b61cd02fa2d8a543d7c41",
       "bytes": 207494
+    },
+    {
+      "id": "impact-vinish-spark",
+      "path": "assets/vfx/impact-particles/vinish-spark.png",
+      "name": "Spark Particle",
+      "author": "vinish.dev",
+      "source": "https://vinish.dev/free-vfx/particle-textures",
+      "download": "https://vinish-vfx.pages.dev/particle-textures/particle_spark.png",
+      "license": "CC BY 4.0",
+      "modifications": "Used in resized, recolored particle atlas."
+    },
+    {
+      "id": "impact-vinish-star_flare",
+      "path": "assets/vfx/impact-particles/vinish-star_flare.png",
+      "name": "Star Flare Particle",
+      "author": "vinish.dev",
+      "source": "https://vinish.dev/free-vfx/particle-textures",
+      "download": "https://vinish-vfx.pages.dev/particle-textures/particle_star_flare.png",
+      "license": "CC BY 4.0",
+      "modifications": "Used in resized, recolored particle atlas."
+    },
+    {
+      "id": "impact-vinish-smoke_wisp",
+      "path": "assets/vfx/impact-particles/vinish-smoke_wisp.png",
+      "name": "Smoke Wisp Particle",
+      "author": "vinish.dev",
+      "source": "https://vinish.dev/free-vfx/particle-textures",
+      "download": "https://vinish-vfx.pages.dev/particle-textures/particle_smoke_wisp.png",
+      "license": "CC BY 4.0",
+      "modifications": "Used in resized, recolored particle atlas."
+    },
+    {
+      "id": "impact-vinish-rock_chunk",
+      "path": "assets/vfx/impact-particles/vinish-rock_chunk.png",
+      "name": "Rock Chunk Particle",
+      "author": "vinish.dev",
+      "source": "https://vinish.dev/free-vfx/particle-textures",
+      "download": "https://vinish-vfx.pages.dev/particle-textures/particle_rock_chunk.png",
+      "license": "CC BY 4.0",
+      "modifications": "Used in resized, recolored particle atlas."
+    },
+    {
+      "id": "impact-vinish-soft_puff",
+      "path": "assets/vfx/impact-particles/vinish-soft_puff.png",
+      "name": "Soft Puff Particle",
+      "author": "vinish.dev",
+      "source": "https://vinish.dev/free-vfx/particle-textures",
+      "download": "https://vinish-vfx.pages.dev/particle-textures/particle_soft_puff.png",
+      "license": "CC BY 4.0",
+      "modifications": "Used in resized, recolored particle atlas."
+    },
+    {
+      "id": "impact-vinish-shard",
+      "path": "assets/vfx/impact-particles/vinish-shard.png",
+      "name": "Shard Particle",
+      "author": "vinish.dev",
+      "source": "https://vinish.dev/free-vfx/particle-textures",
+      "download": "https://vinish-vfx.pages.dev/particle-textures/particle_shard.png",
+      "license": "CC BY 4.0",
+      "modifications": "Used in resized, recolored particle atlas."
+    },
+    {
+      "id": "impact-particle-atlas",
+      "path": "assets/vfx/impact-particles/particles-atlas.webp",
+      "name": "Impact particle atlas (derived)",
+      "author": "VFX by vinish.dev; Kenney Particle Pack 1.1",
+      "source": "https://vinish.dev/free-vfx/particle-textures; https://kenney.nl/assets/particle-pack",
+      "license": "CC BY 4.0 (Vinish source), CC0 (Kenney source)",
+      "modifications": "Resized to 120px, packed into a 512x256 WebP atlas, tinted in runtime."
     }
   ]
 }

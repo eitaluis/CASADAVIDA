@@ -72,3 +72,5 @@ Detalhes e hashes de arquivos em ASSET-CREDITS.json. Consulte também os avisos 
 - Levitação da Drenagem Vital: reutiliza os oito canais de rotações das pernas (coxas, joelhos, pés e antepés) do AirHover original já aprovado, sem alterar tronco ou braços do DrainCast. Nenhum download externo adicional.
 
 - Correntes de sucção da Drenagem Vital: Kenney Particle Pack CC0 (smoke.webp, já aprovado para o vento da levitação C); geometria suave e fluxo convergente novos, sem novo arquivo de textura.
+
+- Dispersão de partículas no impacto: **VFX by vinish.dev**, [Particle Textures](https://vinish.dev/free-vfx/particle-textures), CC BY 4.0 (Spark, Star Flare, Smoke Wisp, Rock Chunk, Soft Puff e Shard, redimensionados e recoloridos); Kenney Particle Pack 1.1 CC0 reutilizado. Ver licenses/IMPACT-PARTICLES.md.
