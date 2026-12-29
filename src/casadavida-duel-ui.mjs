@@ -1,6 +1,6 @@
 // Casa da Vida private, approved clean visual direction. Pure UI: the caller
 // owns combat, equipment, health, energy, targeting, jumps and match result.
-import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261229-38';
+import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261229-39';
 const SVG={
  emblem:'<circle cx="28" cy="11" r="7" fill="currentColor" stroke-width="1"/><path d="M2 19h15q4 9 11 9t11-9h15M5 24h11l7 8M51 24H40l-7 8M9 31h7l5 5m26-5h-7l-5 5M28 30l-6 10 6 10 6-10Z" stroke-width="1.5"/>',
  book:'<path d="M28 12c-8-5-15-7-22-6v37c8-1 15 2 22 8 7-6 14-9 22-8V6c-7-1-14 1-22 6v39M12 15l10 3m-10 8 10 3m12-11 10-3m-10 14 10-3"/>',
@@ -281,7 +281,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
   model=snapshot;active=true;root.hidden=false;root.dataset.mode=snapshot.mode==='2v2'?'2v2':'1v1';
   team(q('.yours'),snapshot.allies);team(q('.rivals'),snapshot.rivals);renderWheel();
   const type=duelPrimaryAction(snapshot.equipped,snapshot.primaryAttack),attack=q('.cdv-attack');if(attack.dataset.kind!==type.kind){attack.dataset.kind=type.kind;attack.innerHTML=icon(type.kind)+'<span>Atacar</span><kbd>F</kbd>';attack.setAttribute('aria-label',type.aria);}attack.disabled=!snapshot.enabled;
-  const jump=q('.cdv-jump');jump.disabled=!snapshot.enabled||snapshot.jumpRemaining===0;jump.setAttribute('aria-label',Number.isInteger(snapshot.jumpRemaining)?'Pular · '+snapshot.jumpRemaining+' saltos disponíveis':'Pular');
+  const jump=q('.cdv-jump');jump.disabled=!snapshot.enabled||snapshot.jumpRemaining===0;jump.querySelector('span').textContent=snapshot.airHover?.phase==='hover'?snapshot.airHover.remaining+'s':'Pular';jump.setAttribute('aria-label',snapshot.airHover?.phase==='hover'?'Levitação · '+snapshot.airHover.remaining+' segundos':Number.isInteger(snapshot.jumpRemaining)?'Pular · '+snapshot.jumpRemaining+' saltos disponíveis':'Pular');
   const object=q('.cdv-object'),act=Object.hasOwn(snapshot,'objectAction')?snapshot.objectAction:null;
   object.hidden=!act;object.disabled=!snapshot.enabled||!act?.ready;
   if(act){const kind=act.kind;const pictogram=kind==='leopard'?'carter-leopard':kind==='giant-kite'||kind==='staff-form-pending'?'giant-kite':kind==='wax-guardian'?'wax-guardian':'staff';if(object.dataset.action!==kind){object.dataset.action=kind;object.innerHTML=icon(pictogram)+'<kbd>R</kbd>';}object.setAttribute('aria-label',act.aria??act.caption??'Ação contextual');object.title=act.caption??act.aria??'Ação contextual';}

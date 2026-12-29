@@ -1,5 +1,5 @@
 import {listCustomPlayers} from '../src/custom-player-save.mjs';
-import {MATCH_KEY} from './cdv-match.mjs?v=cdv-unified-20261229-38';
+import {MATCH_KEY} from './cdv-match.mjs?v=cdv-unified-20261229-39';
 const qs=(s)=>document.querySelector(s);
 const state={mode:'1v1',classId:'combat',elementId:'fire',profile:null,step:1,furthest:1,match:null};
 const cards=[
@@ -68,7 +68,7 @@ function beginMatch(reuse=false){
  catch{opening=false;delete document.body.dataset.matchLoading;qs('.selection-transition').textContent='Não conseguimos guardar a seleção do duelo. Tente novamente.';qs('#selectionRecovery').hidden=false;return;}
  // This paint is the same illustrated VS while navigation starts. The next
  // page owns the actual asset pipeline, with no simulated wait.
- requestAnimationFrame(()=>location.assign('./index.html?v=cdv-unified-20261229-38'));
+ requestAnimationFrame(()=>location.assign('./index.html?v=cdv-unified-20261229-39'));
 }
 qs('#next2').onclick=()=>beginMatch();
 qs('#back3').onclick=()=>{opening=false;delete document.body.dataset.matchLoading;setStep(2);};
