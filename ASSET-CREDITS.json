@@ -633,6 +633,18 @@
       "sha256": "344647578244acf9286003f1d132d694d508b1192726a26113393e998934cf30",
       "bytes": 187296,
       "role": "Shared baked atlas of authentic Egyptian Unicode signs for palm-cast effects; HA-DI O4+I10 from Frances Foster, other symbols thematic rather than claimed canonical."
+    },
+    {
+      "id": "mesh2motion-low-weapon-guard",
+      "source": "https://github.com/Mesh2Motion/mesh2motion-app/blob/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/human/animations/idle-sword.glb",
+      "author": "Mesh2Motion",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://github.com/Mesh2Motion/mesh2motion-app/blob/342da14956893dab0d2a4687588c2ce09f423e01/LICENSE-CC0.MD",
+      "role": "B — Guarda baixa: original Idle Sword retargeted to all 66 mage bones at 30Hz, corrected floor contact and neck posture. Used with staff and khopesh. A reuses existing BattleIdle (Fighting Idle) for hands free and wax. Common horizontal ankle motion removed via root track only; all authored joint rotations unchanged.",
+      "runtimeImported": true,
+      "sha256": "38d7924ee7660f60eefc246b89f4496690d220b647d1e01f78b3002dd56755af",
+      "bytes": 360231,
+      "path": "assets/animations/cdv-weapon-guard-low.json"
     }
   ]
 }

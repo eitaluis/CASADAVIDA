@@ -6,6 +6,7 @@
 const POSTURE=Object.freeze({
   Idle:[-20,10],
   BattleIdle:[-22,10],
+  WeaponGuardLow:[-22,10],
   SpellReady:[-11,7],
   StaffReady:[-17,12],
   CarterSprint:[-27,18],
