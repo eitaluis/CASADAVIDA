@@ -1,0 +1,27 @@
+{
+  "id": "fire.flame",
+  "theme": "neon",
+  "element": "fire",
+  "timing": "loop",
+  "loop": true,
+  "columns": 5,
+  "rows": 5,
+  "frames": 24,
+  "frameWidth": 192,
+  "frameHeight": 192,
+  "fps": 24,
+  "durationSeconds": 1,
+  "pivot": {
+    "x": 96,
+    "y": 146
+  },
+  "pixelsPerUnit": 37.03703703703704,
+  "order": "row-major",
+  "alpha": "straight",
+  "sha256": "83f7d4af1e2203eca26e4c8f778f96e177bfd35a1c32f129becbcadf90a7ef49",
+  "image": "fire.flame.neon.png",
+  "revision": "ef64de3347cc5eaf",
+  "license": "Zlib",
+  "source": "https://openvfx.ai/registry/effects/fire.flame.json",
+  "signals": []
+}

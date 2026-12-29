@@ -555,6 +555,16 @@
       "sourceSHA256": "8dd37dfe212f06a94cffbe29dd319f7030741b7892551a584ff687af8cb4e0c7",
       "runtimeImported": true,
       "role": "Approved B Push retarget onto native 66 mage joints, 3s grounded loop; upper-body subset shared during movement. No other donor candidate included."
+    },
+    {
+      "id": "fire.flame.png",
+      "path": "assets/vfx/openvfx/fire.flame.png",
+      "source": "https://openvfx.ai/registry/effects/fire.flame.json",
+      "author": "OpenVFX Contributors",
+      "license": "Zlib",
+      "sha256": "83f7d4af1e2203eca26e4c8f778f96e177bfd35a1c32f129becbcadf90a7ef49",
+      "bytes": 360864,
+      "credit": "assets/vfx/openvfx/LICENSE.txt; original full Fire Flame flipbook used in fire prison, 26 overlapping tangent instances."
     }
   ]
 }

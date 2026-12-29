@@ -1,53 +1,42 @@
-// Approved original 3D fire-prison ring and bounded spark pool. No unapproved solar assets are loaded.
-const TAU=Math.PI*2;
+// Approved B: original OpenVFX Fire Flame flipbook (Zlib), tangent planes
+// overlap around the exact authoritative prison radius. One atlas and one
+// instanced transparent draw per wall; phase offsets prevent synchronous flames.
+const TAU=Math.PI*2,COUNT=26,FRAME_SIZE=192,PIVOT_Y=146;
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
-const fireVert=`
-uniform float uTime,uGrow,uRadius,uHeight,uSeed;
-varying vec2 vUv;
-varying vec3 vLocal;
-void main(){
- vUv=uv;vec3 p=position;
- float spin=atan(p.z,p.x);
- float rattle=sin(spin*11.0-uTime*4.1+uSeed)+.5*sin(spin*23.0+uTime*2.8+uSeed);
- p.xz*=uRadius*(1.0+.035*rattle*sin(uv.y*4.7));
- float tip=.77+.14*sin(spin*9.0-uTime*4.3)+.07*sin(spin*23.0+uTime*4.7);
- p.y=(p.y+.5)*uHeight*uGrow*tip;
- vLocal=p;
- gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-}`;
-const fireFrag=`
-uniform float uTime,uOpacity,uSeed;
-varying vec2 vUv;varying vec3 vLocal;
-float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);}
-float fbm(vec2 p){return .56*noise(p)+.27*noise(p*2.1)+.12*noise(p*4.21)+.05*noise(p*8.2);}
-void main(){
- float y=vUv.y;vec2 p=vec2(vUv.x*31.+uSeed,y*4.1-uTime*1.8);
- float f=fbm(p+vec2(fbm(p*.7)*3.0,0.0));float height=fbm(vec2(vUv.x*24.+uSeed,uTime*.9));
- float body=smoothstep(.25,.63,f+.21*(1.-y));float crown=1.-smoothstep(height*.36+.48,height*.42+.72,y);
- float edge=body*crown;float bright=clamp((f-.19)*2.2*(1.-.56*y),0.,1.);
- vec3 color=mix(vec3(.83,.045,.003),vec3(1.,.34,.014),bright);
- color=mix(color,vec3(1.0,.91,.44),smoothstep(.51,.91,bright));
- float alpha=edge*(.94-.36*y)*uOpacity;
- if(alpha<.015)discard;
- gl_FragColor=vec4(color*1.35,alpha);
-}`;
-const createWallMat=(T,seed,opacity)=>new T.ShaderMaterial({vertexShader:fireVert,fragmentShader:fireFrag,uniforms:{uTime:{value:0},uHeight:{value:2.7},uRadius:{value:1.75},uGrow:{value:0},uOpacity:{value:opacity},uSeed:{value:seed}},side:T.DoubleSide,transparent:true,depthWrite:false,toneMapped:false});
-export function createFireSpecialVfx({T,scene,mobile=false,reducedMotion=()=>false,onExposure=()=>{}}){
+const URL=new globalThis.URL('../assets/vfx/openvfx/fire.flame.png?v=approved-20261229-wall',import.meta.url).href;
+const vert=`
+ attribute float phaseOffset;varying vec2 vUv;varying float vPhase;
+ void main(){vUv=uv;vPhase=phaseOffset;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}
+`;
+const frag=`
+ uniform sampler2D sheet;uniform float age,opacity;varying vec2 vUv;varying float vPhase;
+ void main(){float k=mod(floor((age+vPhase)*24.),24.);float col=mod(k,5.);float row=floor(k/5.);
+ vec2 cell=vec2((col+.007)/5.,1.-(row+.993)/5.);vec4 c=texture2D(sheet,cell+vUv*(.986/5.));
+ gl_FragColor=vec4(c.rgb,c.a*opacity);
+ #include <colorspace_fragment>
+ }
+`;
+export function createFireSpecialVfx({T,scene,mobile=false,camera=null,renderer=null,loader=new T.TextureLoader(),reducedMotion=()=>false,onExposure=()=>{}}){
  const root=new T.Group();root.name='Especiais de fogo · somente visual';scene.add(root);
- const cap=mobile?1:2,pool=[],active=new Map(),dummy=new T.Object3D();
- const circleGeo=new T.CylinderGeometry(1,1,1,mobile?56:96,mobile?6:10,true);
- const ringGeo=new T.RingGeometry(.965,1.035,mobile?44:72);
- const debrisGeo=new T.IcosahedronGeometry(1,0);
+ // Two simultaneous shields on mobile (four on desktop) cost the same
+ // shared atlas, and at most one draw for the flame mesh of each prison.
+ const cap=mobile?2:4,pool=[],active=new Map(),dummy=new T.Object3D();
+ const ringGeo=new T.RingGeometry(.965,1.035,mobile?44:72),cameraPosition=new T.Vector3();
+ let atlasReady=false,gpuWarm=false,texture;const loaded=new Promise(resolve=>{
+  texture=loader.load(URL,()=>{atlasReady=true;resolve(true);},undefined,()=>resolve(false));
+ });
+ texture.colorSpace=T.SRGBColorSpace;texture.generateMipmaps=false;texture.minFilter=texture.magFilter=T.LinearFilter;
+ const angles=Array.from({length:COUNT},(_,i)=>({i,angle:i/COUNT*TAU,x:Math.cos(i/COUNT*TAU),z:Math.sin(i/COUNT*TAU),depth:0}));
  function make(){
   const group=new T.Group();root.add(group);group.visible=false;
   const ring=new T.Mesh(ringGeo,new T.MeshBasicMaterial({color:0xff9e33,transparent:true,opacity:0,side:T.DoubleSide,toneMapped:false,depthWrite:false}));ring.rotation.x=-Math.PI/2;group.add(ring);
-  const walls=[new T.Mesh(circleGeo,createWallMat(T,.3,.84)),new T.Mesh(circleGeo,createWallMat(T,7.2,.62))];walls.forEach(w=>{w.visible=false;group.add(w);});walls[0].renderOrder=1;walls[1].renderOrder=2;
-  const sparks=new T.InstancedMesh(debrisGeo,new T.MeshBasicMaterial({color:0xffaa42,transparent:true,opacity:.92,toneMapped:false}),mobile?24:58);sparks.count=0;sparks.visible=false;sparks.frustumCulled=false;sparks.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(sparks);
-  const light=new T.PointLight(0xff9b36,0,12,2);group.add(light);
-  const r={group,ring,walls,sparks,light,point:new T.Vector3(),age:0};pool.push(r);return r;
+  const geo=new T.PlaneGeometry(1,1),phases=new T.InstancedBufferAttribute(new Float32Array(COUNT),1);phases.setUsage(T.DynamicDrawUsage);geo.setAttribute('phaseOffset',phases);
+  const mat=new T.ShaderMaterial({vertexShader:vert,fragmentShader:frag,uniforms:{sheet:{value:texture},age:{value:0},opacity:{value:0}},side:T.DoubleSide,transparent:true,depthTest:true,depthWrite:false,toneMapped:false,blending:T.NormalBlending});
+  const flames=new T.InstancedMesh(geo,mat,COUNT);flames.name='Fire Flame · 26 labaredas sobrepostas';flames.frustumCulled=false;flames.visible=false;flames.renderOrder=61;flames.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(flames);
+  const light=new T.PointLight(0xff761c,0,12,2);group.add(light);
+  const r={group,ring,flames,phases,light,point:new T.Vector3(),age:0};pool.push(r);return r;
  }
- function hide(r){r.ring.visible=false;r.walls.forEach(w=>w.visible=false);r.sparks.visible=false;r.light.intensity=0;}
+ function hide(r){r.ring.visible=false;r.flames.visible=false;r.light.intensity=0;}
  function free(r){active.delete(r.id);hide(r);r.group.visible=false;r.id=null;}
  function borrow(id){let r=active.get(id);if(r)return r;r=pool.find(x=>x.id==null);if(!r&&pool.length<cap)r=make();if(!r){r=[...active.values()][0];free(r);}r.id=id;r.group.visible=true;r.age=0;r.stage='charge';active.set(id,r);return r;}
  function event(phase,e){
@@ -57,23 +46,23 @@ export function createFireSpecialVfx({T,scene,mobile=false,reducedMotion=()=>fal
   if(phase==='cancel'){free(r);return;}if(phase==='end'){r.stage='end';r.endAge=0;return;}
   if(phase==='release'){r.stage='release';r.age=0;r.point.copy(e.point);r.radius=e.radius;r.warning=e.warning;r.duration=e.duration;r.height=e.height;}
  }
- const rand=i=>{const f=Math.sin(i*78.233+11.13)*43758.5453;return f-Math.floor(f);};
- function sparks(r,point,age,radius,blast=false){
-  const n=r.sparks.instanceMatrix.count;for(let i=0;i<n;i++){
-   const a=TAU*rand(i+15),phase=blast?age:(age*1.2+rand(i+41))%1.0;
-   const rad=blast?radius*(.12+phase*(.65+rand(i+2)*.52)):radius*(.96+.09*Math.sin(phase*6+i));
-   const y=blast?Math.max(.04,phase*(2.9+rand(i+5)*2.6)-phase*phase*3.1):phase*(2.4+rand(i+5)*.60);
-   dummy.position.set(point.x+Math.cos(a)*rad,point.y+y,point.z+Math.sin(a)*rad);
-   dummy.rotation.set(a,phase*6,i);const size=(.025+.032*rand(i+7))*(blast?1-smooth(age/1.45):1-smooth(phase));dummy.scale.set(size,size*(blast?2.8:4.5),size);dummy.updateMatrix();r.sparks.setMatrixAt(i,dummy.matrix);
-  }r.sparks.count=n;r.sparks.visible=true;r.sparks.instanceMatrix.needsUpdate=true;
- }
  function prison(r){
-  const t=r.age,p=r.point,rad=r.radius,warning=r.warning??.85,duration=r.duration??6.65;
-  r.ring.visible=true;r.ring.position.copy(p).y+=.035;r.ring.scale.setScalar(rad);r.ring.material.opacity=(t<warning?.82*(.5+.5*Math.sin(t*8)):.42)*(1-smooth((t-(duration-.45))/.45));
-  const grow=smooth((t-warning)/.30),fade=1-smooth((t-(warning+duration-.42))/.42);if(grow<=0)return;
-  for(let i=0;i<r.walls.length;i++){const w=r.walls[i];w.position.copy(p);w.visible=true;const u=w.material.uniforms;u.uTime.value=t*(i?1.12:1.0);u.uRadius.value=rad+(i?-.12:.14);u.uHeight.value=r.height*(i?.87:1.08);u.uGrow.value=grow;u.uOpacity.value=fade*(i?.59:.88);}
-  sparks(r,p,t,rad);r.light.position.copy(p).y+=1.2;r.light.intensity=reducedMotion()?0:8*grow*fade;
+  const t=r.age,p=r.point,rad=r.radius,warning=r.warning??.85,duration=r.duration??5.8;
+  const grow=smooth((t-warning)/.30),fade=1-smooth((t-(warning+duration-.42))/.42);
+  r.ring.visible=true;r.ring.position.copy(p).y+=.035;r.ring.scale.setScalar(rad);r.ring.material.opacity=(t<warning?.82*(.5+.5*Math.sin(t*8)):.42*(1-grow))*fade;
+  if(grow<=0||!atlasReady)return;
+  // Preserve game dimensions. The preview had width 2.8 at radius 3.2;
+  // same proportional overlap, now fitted to the actual prison ring.
+  const height=r.height??2.60,width=rad*(2.8/3.2),scaledHeight=height*grow;
+  if(camera)camera.getWorldPosition(cameraPosition);else cameraPosition.set(p.x,p.y,p.z+10);
+  for(const item of angles){const dx=p.x+item.x*rad-cameraPosition.x,dz=p.z+item.z*rad-cameraPosition.z;item.depth=dx*dx+dz*dz;}
+  // Alpha sprites must be drawn back-to-front even while the camera moves.
+  angles.sort((a,b)=>b.depth-a.depth);
+  for(let j=0;j<COUNT;j++){const a=angles[j];dummy.position.set(p.x+a.x*rad,p.y+scaledHeight*(PIVOT_Y/FRAME_SIZE-.5),p.z+a.z*rad);dummy.rotation.set(0,Math.PI/2-a.angle,0);dummy.scale.set(width,scaledHeight,1);dummy.updateMatrix();r.flames.setMatrixAt(j,dummy.matrix);r.phases.setX(j,a.i*.137);}
+  r.flames.instanceMatrix.needsUpdate=true;r.phases.needsUpdate=true;r.flames.material.uniforms.age.value=t;r.flames.material.uniforms.opacity.value=.90*grow*fade;r.flames.visible=true;
+  r.light.position.copy(p).y+=1.2;r.light.intensity=reducedMotion()?0:8*grow*fade;
  }
  function update(dt,zone){const d=Math.min(.12,Math.max(0,dt||0));for(const r of [...active.values()]){if(r.zone!==zone){free(r);continue;}r.age+=d;hide(r);if(r.stage==='end'){r.endAge+=d;if(r.endAge>.10)free(r);continue;}if(r.stage==='charge'){r.light.position.copy(r.point).y+=1;r.light.intensity=reducedMotion()?0:2.5*smooth(r.age/.3);continue;}prison(r);}onExposure(1);}
- return {prepare(){return (pool[0]??make()).group;},event,update,clear(){for(const r of [...active.values()])free(r);onExposure(1);},status:()=>({exposure:1,pool:pool.length,active:[...active.values()].map(r=>({id:r.id,spell:r.spell,stage:r.stage,age:r.age,wall:r.walls.filter(w=>w.visible).length,sparks:r.sparks.visible?r.sparks.count:0}))})};
+ async function prepareGpu(){const r=pool[0]??make();if(!await loaded)return false;if(renderer){renderer.initTexture?.(texture);const stage=new T.Scene(),mesh=r.flames.clone();mesh.visible=true;mesh.frustumCulled=false;stage.add(mesh);try{if(renderer.compileAsync)await renderer.compileAsync(stage,camera);else renderer.compile?.(stage,camera);gpuWarm=true;}finally{stage.remove(mesh);}}return true;}
+ return {prepare(){return (pool[0]??make()).group;},prepareGpu,event,update,clear(){for(const r of [...active.values()])free(r);onExposure(1);},dispose(){for(const r of pool){r.flames.geometry.dispose();r.flames.material.dispose();r.ring.material.dispose();r.group.removeFromParent();}texture.dispose();ringGeo.dispose();root.removeFromParent();},status:()=>({source:'OpenVFX fire.flame',atlasReady,gpuWarm,exposure:1,pool:pool.length,active:[...active.values()].map(r=>({id:r.id,spell:r.spell,stage:r.stage,age:r.age,wall:r.flames.visible?COUNT:0,radius:r.radius,height:r.height,sparks:0}))})};
 }

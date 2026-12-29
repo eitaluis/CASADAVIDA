@@ -85,7 +85,13 @@ export function createStaticArenaVisibility(T,{root,occluders=[],exclude=[],lodS
   // World-space bounds, collisions, and original transforms are unchanged.
   const staticByMat=new Map();
   for(const m of owned){if(m.isInstancedMesh||m.userData.visibilityOccluder||lodSpecs.has(m)||m.isSkinnedMesh)continue;
-   const key=[m.material.uuid,m.castShadow,m.receiveShadow].join('|');if(!staticByMat.has(key))staticByMat.set(key,[]);staticByMat.get(key).push(m);}
+   const geometry=m.geometry;
+   // BufferGeometryUtils requires matching index presence and attribute layouts.
+   // Separate otherwise incompatible geometry before combining, rather than
+   // triggering a warning and falling back for a whole group.
+   const attributes=Object.keys(geometry.attributes).sort().map(n=>{const a=geometry.attributes[n];return [n,a.itemSize,a.normalized,a.array?.constructor?.name,a.isInterleavedBufferAttribute??false].join(':');}).join(',');
+   if(Object.keys(geometry.morphAttributes).length)continue;
+   const key=[m.material.uuid,m.castShadow,m.receiveShadow,Boolean(geometry.index),attributes,geometry.morphTargetsRelative].join('|');if(!staticByMat.has(key))staticByMat.set(key,[]);staticByMat.get(key).push(m);}
   for(const list of staticByMat.values()){
    if(list.length<2)continue;
    const first=list[0],copies=list.map(m=>{m.updateMatrix();return m.geometry.clone().applyMatrix4(m.matrix);});
