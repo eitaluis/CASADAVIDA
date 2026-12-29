@@ -290,3 +290,29 @@ footer{max-width:1140px;margin:12px auto 4px;min-height:50px}
 #players:not(:empty){flex-direction:column;align-items:center;gap:5px}
 #players select{max-width:100%}
 .availability-notice{margin:0;max-width:550px;text-align:center;font-size:12px;color:#fff1cf}
+
+/* Paused archetypes remain visible as a promise of future gameplay, but
+   native disabled controls cannot select them or receive keyboard focus. */
+#step2 .classes{grid-template-columns:repeat(4,minmax(0,1fr));max-width:1100px}
+.class.paused,.class.paused:hover,.class.paused:active{cursor:not-allowed;border-color:#b1a89269;background:#2b4144b8;box-shadow:inset 0 0 0 1px #09191e5c;transform:none;color:#dbd5c4}
+.class.paused .mark{opacity:.48;filter:grayscale(.75)}
+.class.paused strong,.class.paused small{color:#c8c4b8}
+.class-lock{display:inline-flex;align-items:center;justify-content:center;gap:4px;color:#f6dba8;font-size:10px;font-weight:650;letter-spacing:.06em;line-height:1.2}
+.class-lock svg{width:15px;height:15px;flex:none}
+.class.paused .class-lock{position:absolute;top:12px;right:10px;background:#132b34e0;border:1px solid #b8a68170;padding:5px 6px;border-radius:4px}
+.element.paused,.element.paused:hover,.element.paused:active{cursor:not-allowed;background:#213438c9;border-color:#aaa28a75;color:#bdb9ad;box-shadow:none;transform:none}
+.element.paused .affinity-lock{display:inline-flex;gap:0;width:auto;height:auto;margin:0 0 0 2px;color:#efd2a0}
+.element.paused .affinity-lock svg{width:13px;height:13px}
+.element.paused .affinity-lock>span{display:none}
+@media(max-width:700px){
+ #step2 .classes{grid-template-columns:repeat(2,minmax(0,1fr));max-width:620px}
+ .class.paused .class-lock{top:7px;right:6px;font-size:8px;padding:4px}.class-lock svg{width:12px;height:12px}
+}
+@media(max-height:480px) and (min-width:701px){
+ #step2 .classes{max-width:780px}
+ .class.paused .class-lock{top:7px;right:5px;padding:4px;font-size:8px}
+}
+/* Safari otherwise paints the saved-mage selector white over gold text. */
+#players select{-webkit-appearance:none;appearance:none;color:#f9e5c1;background:#162e2d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23ecd39d' stroke-width='1.5' d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center/16px;padding-right:34px}
+#players option{color:#f9e5c1;background:#162e2d}
+#players option:disabled{color:#b9b4a7}

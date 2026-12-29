@@ -1,6 +1,6 @@
 import {listCustomPlayers} from '../src/custom-player-save.mjs';
-import {MATCH_KEY} from './cdv-match.mjs?v=cdv-unified-20261229-45';
-import {classAvailable,elementAvailable,profileAvailable,defaultClass,defaultElement,randomRoster} from './class-availability.mjs?v=cdv-unified-20261229-45';
+import {MATCH_KEY} from './cdv-match.mjs?v=cdv-unified-20261229-46';
+import {classAvailable,elementAvailable,profileAvailable,defaultClass,defaultElement,randomRoster} from './class-availability.mjs?v=cdv-unified-20261229-46';
 const qs=(s)=>document.querySelector(s);
 const state={mode:'1v1',classId:defaultClass(),elementId:defaultElement(),profile:null,step:1,furthest:1,match:null};
 const cards=[
@@ -25,6 +25,10 @@ const glyphs={
 };
 const glyph=(id)=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">'+(glyphs[id]??glyphs.elemental)+'</svg>';
 
+const lockBadge=(compact=false)=>{
+ const badge=document.createElement('span');badge.className='class-lock'+(compact?' affinity-lock':'');badge.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3"/><rect x="5.5" y="10" width="13" height="11" rx="2"/><path d="M12 14v3"/></svg><span>Bloqueado</span>';return badge;
+};
+const markPaused=(button,label,compact=false)=>{button.disabled=true;button.setAttribute('aria-disabled','true');button.setAttribute('aria-label',label+' — temporariamente bloqueado');button.setAttribute('title','Temporariamente indisponível');button.classList.add('paused');button.append(lockBadge(compact));};
 const classFor=id=>cards.find(c=>c[0]===id)??cards[0];
 const artFor=id=>{const im=document.createElement('img');im.className='card-art';im.src='./illustrations/'+classFor(id)[0]+'.webp';im.alt='';im.decoding='async';im.setAttribute('aria-hidden','true');return im;};
 function setStep(n){
@@ -36,10 +40,10 @@ document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const n=Numbe
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode;state.furthest=2;for(const x of document.querySelectorAll('[data-mode]')){x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',String(x===b));}qs('[data-step="3"]').disabled=true;});
 function setClass(id){if(!classAvailable(id))return false;state.classId=id;state.furthest=Math.min(state.furthest,2);qs('[data-step="3"]').disabled=true;for(const el of qs('#classes').children){el.classList.toggle('selected',el.dataset.klass===id);el.setAttribute('aria-pressed',String(el.dataset.klass===id));}qs('#affinities').hidden=id!=='elemental';}
 function setElement(id){if(!elementAvailable(id))return false;state.elementId=id;state.furthest=Math.min(state.furthest,2);for(const el of qs('#elements').children){el.classList.toggle('selected',el.dataset.element===id);el.setAttribute('aria-pressed',String(el.dataset.element===id));}qs('[data-step="3"]').disabled=true;}
-for(const [id,label,art,mark,desc] of cards.filter(c=>classAvailable(c[0]))){
- const b=document.createElement('button');b.type='button';b.className='class';b.dataset.klass=id;const m=document.createElement('span');m.className='mark';m.innerHTML=glyph(id);const t=document.createElement('strong');t.textContent=label;const s=document.createElement('small');s.textContent=desc;b.append(m,t,s);b.addEventListener('click',()=>{state.profile=null;if(qs('#savedMage'))qs('#savedMage').value='';setClass(id);});qs('#classes').append(b);
+for(const [id,label,art,mark,desc] of cards){
+ const b=document.createElement('button');b.type='button';b.className='class';b.dataset.klass=id;const m=document.createElement('span');m.className='mark';m.innerHTML=glyph(id);const t=document.createElement('strong');t.textContent=label;const s=document.createElement('small');s.textContent=desc;b.append(m,t,s);if(!classAvailable(id))markPaused(b,label);else b.addEventListener('click',()=>{state.profile=null;if(qs('#savedMage'))qs('#savedMage').value='';setClass(id);});qs('#classes').append(b);
 }
-for(const [id,label,mark,color] of elements.filter(e=>elementAvailable(e[0]))){const b=document.createElement('button');b.className='element';b.dataset.element=id;b.style.setProperty('--element',color);const s=document.createElement('span');s.innerHTML=glyph(id);b.append(s,document.createTextNode(label));b.onclick=()=>{state.profile=null;if(qs('#savedMage'))qs('#savedMage').value='';setElement(id);};qs('#elements').append(b);}
+for(const [id,label,mark,color] of elements){const b=document.createElement('button');b.type='button';b.className='element';b.dataset.element=id;b.style.setProperty('--element',color);const s=document.createElement('span');s.innerHTML=glyph(id);b.append(s,document.createTextNode(label));if(!elementAvailable(id))markPaused(b,label,true);else b.onclick=()=>{state.profile=null;if(qs('#savedMage'))qs('#savedMage').value='';setElement(id);};qs('#elements').append(b);}
 setClass(defaultClass());setElement(defaultElement());
 const saved=listCustomPlayers();if(saved.length){const select=document.createElement('select');select.id='savedMage';select.setAttribute('aria-label','Seu mago salvo');select.append(new Option('Escolher uma classe',''));for(const p of saved){const opt=new Option(p.name+(profileAvailable(p)?'':' — temporariamente indisponível'),p.id);opt.disabled=!profileAvailable(p);select.append(opt);}qs('#players').append(select);select.onchange=()=>{state.profile=saved.find(p=>p.id===select.value&&profileAvailable(p))??null;if(state.profile){setClass(state.profile.classId);setElement(state.profile.elementId??defaultElement());}};}
 function draw(){
@@ -64,7 +68,7 @@ function beginMatch(reuse=false){
  catch{opening=false;delete document.body.dataset.matchLoading;qs('.selection-transition').textContent='Não conseguimos guardar a seleção do duelo. Tente novamente.';qs('#selectionRecovery').hidden=false;return;}
  // This paint is the same illustrated VS while navigation starts. The next
  // page owns the actual asset pipeline, with no simulated wait.
- requestAnimationFrame(()=>location.assign('./index.html?v=cdv-unified-20261229-45'));
+ requestAnimationFrame(()=>location.assign('./index.html?v=cdv-unified-20261229-46'));
 }
 qs('#next2').onclick=()=>beginMatch();
 qs('#back3').onclick=()=>{opening=false;delete document.body.dataset.matchLoading;setStep(2);};

@@ -1,6 +1,6 @@
 // Casa da Vida private, approved clean visual direction. Pure UI: the caller
 // owns combat, equipment, health, energy, targeting, jumps and match result.
-import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261229-45';
+import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261229-46';
 const SVG={
  emblem:'<circle cx="28" cy="11" r="7" fill="currentColor" stroke-width="1"/><path d="M2 19h15q4 9 11 9t11-9h15M5 24h11l7 8M51 24H40l-7 8M9 31h7l5 5m26-5h-7l-5 5M28 30l-6 10 6 10 6-10Z" stroke-width="1.5"/>',
  book:'<path d="M28 12c-8-5-15-7-22-6v37c8-1 15 2 22 8 7-6 14-9 22-8V6c-7-1-14 1-22 6v39M12 15l10 3m-10 8 10 3m12-11 10-3m-10 14 10-3"/>',
@@ -70,10 +70,11 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
  const q=s=>root.querySelector(s),g=s=>grimoire.querySelector(s),i=s=>inventory.querySelector(s);
  const cleanup=[];
  const costText=s=>Number.isFinite(s?.cost)?String(s.cost)+' de magia':'';
- const needsFreeHands=s=>['elemental','fire','necro','fist'].includes(s?.kind);
+ const needsFreeHands=s=>['elemental','fire','necro','fist','veil'].includes(s?.kind);
  function unavailableSpell(id){
   const s=data.get(id),a=model?.allies?.find(a=>a.id==='player');
   const gear=model?.equipped;
+  if(a?.silenceRemaining>0)return 'Silenciado · '+Math.ceil(a.silenceRemaining)+' s restantes.';
   if(s?.staff&&gear!=='staff')return 'Equipe o cajado para '+s.name+'.';
   if(needsFreeHands(s)&&gear!=null)return 'Deixe as mãos livres para '+s.name+'.';
   if(Number.isFinite(a?.energy)&&Number.isFinite(s?.cost)&&a.energy+1e-4<s.cost)return 'Magia insuficiente · '+s.cost+' necessários.';
@@ -96,7 +97,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
   const all=(Array.isArray(actors)?actors.slice(0,2):[]).filter(a=>a&&typeof a.id==='string'&&typeof a.name==='string');
   const summons=Array.isArray(model.summons)?model.summons.filter(s=>s?.id&&typeof s.name==='string'&&visibleStat(s.health,s.maxHealth)):[];
   const ring=model.circles?.find(c=>c.team===(container.classList.contains('rivals')?'rival':'ally'));
-  const signature=JSON.stringify([all.map(a=>[a.id,a.name,Math.round(a.health),a.maxHealth,Math.round(a.energy),a.maxEnergy,a.avatarActive,Math.round(a.avatarHealth),a.maxAvatarHealth,a.id===model.targetId,a.circleHits,a.circleMax,Math.ceil(a.circleSeconds)]),summons.filter(s=>all.some(a=>a.id===s.owner)).map(s=>[s.id,s.name,Math.round(s.health),s.maxHealth]),ring?[ring.hits,ring.maxHits,Math.ceil(ring.seconds),ring.protectedIds]:null]);
+  const signature=JSON.stringify([all.map(a=>[a.id,a.name,Math.round(a.health),a.maxHealth,Math.round(a.energy),a.maxEnergy,Math.ceil(a.silenceRemaining??0),a.avatarActive,Math.round(a.avatarHealth),a.maxAvatarHealth,a.id===model.targetId,a.circleHits,a.circleMax,Math.ceil(a.circleSeconds)]),summons.filter(s=>all.some(a=>a.id===s.owner)).map(s=>[s.id,s.name,Math.round(s.health),s.maxHealth]),ring?[ring.hits,ring.maxHits,Math.ceil(ring.seconds),ring.protectedIds]:null]);
   if(signatures.get(container)===signature)return;signatures.set(container,signature);
   const current=new Map([...container.querySelectorAll(':scope > .cdv-stat')].map(n=>[n.dataset.actorId,n]));
   for(const [id,el] of current)if(!all.some(a=>a.id===id)){el.remove();current.delete(id);}
@@ -107,6 +108,11 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
    if(container.classList.contains('rivals')&&actor.health>0){section.dataset.target=actor.id;section.setAttribute('role','button');section.tabIndex=0;section.setAttribute('aria-pressed',String(actor.id===model.targetId));section.setAttribute('aria-label','Mirar em '+actor.name);}
    else{delete section.dataset.target;section.removeAttribute('role');section.removeAttribute('tabindex');section.removeAttribute('aria-pressed');section.removeAttribute('aria-label');}
    const label=section.querySelector('.cdv-name');if(label.textContent!==actor.name)label.textContent=actor.name;
+   let silence=section.querySelector(':scope > .cdv-silence');
+   if(actor.silenceRemaining>0){
+    if(!silence){silence=node(doc,'span','cdv-silence');silence.setAttribute('role','status');section.append(silence);}
+    const text='SILENCIADO · '+Math.ceil(actor.silenceRemaining)+' s';if(silence.textContent!==text)silence.textContent=text;
+   }else silence?.remove();
    syncBar(section,actor,'health','Vida');syncBar(section,actor,'energy','Magia');syncBar(section,actor.avatarActive===true?actor:{...actor,avatarHealth:null},'avatarHealth','Resistência do avatar');
    let guard=section.querySelector(':scope > .cdv-circle-charge');
    if(!Array.isArray(model.circles)&&actor.circleHits>0&&actor.circleSeconds>0&&Number.isFinite(actor.circleMax)&&actor.circleMax>0){

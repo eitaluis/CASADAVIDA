@@ -1,9 +1,9 @@
-import {GHOST_SLASH_SECONDS,ghostBladeWorld,closestBladePoint} from './shadow-clone-slash.mjs?v=cdv-unified-20261229-45';
+import {GHOST_SLASH_SECONDS,ghostBladeWorld,closestBladePoint} from './shadow-clone-slash.mjs?v=cdv-unified-20261229-46';
 // Original Casa da Vida authority adapter. Combat hooks remain the sole owners of HP, MP and status.
 export const NECROMANCY=Object.freeze({
  'necromancy-shadow-prison':Object.freeze({id:'necromancy-shadow-prison',cost:28,cooldown:7,range:8,duration:1.8,windup:.38}),
  'necromancy-shadow-clones':Object.freeze({id:'necromancy-shadow-clones',cost:25,cooldown:6,range:9,duration:4.25,windup:.24,damage:8}),
- 'necromancy-life-drain':Object.freeze({id:'necromancy-life-drain',cost:30,cooldown:9,range:7,duration:2.8,windup:.25,ticks:8,damage:20,healing:8})
+ 'necromancy-life-drain':Object.freeze({id:'necromancy-life-drain',cost:30,cooldown:9,range:7,duration:2.8,windup:.25,ticks:8,damage:8,healing:3,silence:3})
 });
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const pos=a=>a?.feet??a?.position;
@@ -41,12 +41,12 @@ function moveGhost(T,g,distance,canStand,lineClear){
 }
 const unavailable=a=>!a||a.dead||a.health<=0||a.stunned||a.frozen;
 const dist=(a,b)=>{const x=pos(a),y=pos(b);return x&&y?Math.hypot(x.x-y.x,x.y-y.y,x.z-y.z):Infinity};
-export function createNecromancyAuthority({T,readActor,targets=()=>[],spend,hit,heal,bind,beginMotion,lineClear=()=>true,canStand=()=>true,onEffect=()=>{}}){
+export function createNecromancyAuthority({T,readActor,targets=()=>[],spend,hit,heal,transferEnergy=()=>({drained:0,restored:0}),completeDrain=()=>({drained:0,restored:0,silenced:false}),bind,beginMotion,lineClear=()=>true,canStand=()=>true,onEffect=()=>{}}){
  const jobs=new Map(),cooldowns=new Map();let seq=0;
  function key(a,s){return a+'|'+s;}
- function isLegal(a,b,s){return !unavailable(a)&&b&&!b.dead&&b.health>0&&a.team!==b.team&&dist(a,b)<=s.range&&lineClear(pos(a),pos(b),b.id);}
+ function isLegal(a,b,s){return !unavailable(a)&&b&&!b.dead&&b.health>0&&!b.hidden&&a.team!==b.team&&dist(a,b)<=s.range&&lineClear(pos(a),pos(b),b.id);}
  function canCast(actorId,id,targetId=null){
-  const s=NECROMANCY[id],a=readActor(actorId);if(!s||unavailable(a)||a.profile?.classId!=='necromancy'||jobs.has(actorId)||(cooldowns.get(key(actorId,id))??0)>0||a.energy<s.cost)return false;
+  const s=NECROMANCY[id],a=readActor(actorId);if(!s||unavailable(a)||a.silenced||a.profile?.classId!=='necromancy'||jobs.has(actorId)||(cooldowns.get(key(actorId,id))??0)>0||a.energy<s.cost)return false;
   return targetId?isLegal(a,readActor(targetId),s):targets(actorId).some(t=>isLegal(a,typeof t==='string'?readActor(t):t,s));
  }
  function emit(phase,j,extra={}){
@@ -54,7 +54,14 @@ export function createNecromancyAuthority({T,readActor,targets=()=>[],spend,hit,
   onEffect(phase,{id:j.id,spell:j.s.id,actor:j.actor,target:j.target,origin:pos(a),point:pos(b),duration:j.s.duration,windup:j.s.windup,...extra});
  }
  function finish(j,reason='complete'){
-  jobs.delete(j.actor);emit('finish',j,{reason,ticks:j.ticks,damage:j.damage,healing:j.healing});
+  if(jobs.get(j.actor)!==j)return;
+  jobs.delete(j.actor);let silenced=false;
+  if(reason==='complete'&&j.s.id==='necromancy-life-drain'&&j.ticks===j.s.ticks){
+   // Only an intact completed channel grants the full refill and mana lock.
+   const result=completeDrain({actor:j.actor,target:j.target,duration:j.s.silence})??{};
+   j.manaDrained+=clamp(Number(result.drained)||0,0,100);j.manaRestored+=clamp(Number(result.restored)||0,0,100);silenced=result.silenced===true;
+  }
+  emit('finish',j,{reason,ticks:j.ticks,damage:j.damage,healing:j.healing,manaDrained:j.manaDrained,manaRestored:j.manaRestored,silenced,silenceDuration:silenced?j.s.silence:0});
  }
  function cast(actorId,id,targetId=null){
   const s=NECROMANCY[id],a=readActor(actorId);if(!s||!canCast(actorId,id,targetId))return false;
@@ -62,7 +69,7 @@ export function createNecromancyAuthority({T,readActor,targets=()=>[],spend,hit,
   if(!b||!beginMotion(actorId,id,{duration:s.duration+s.windup,hands:id==='necromancy-life-drain'?'both-low':'both',staff:false,allowMovement:false,channel:id==='necromancy-life-drain'}))return false;
   if(!spend(actorId,s.cost))return false;
   cooldowns.set(key(actorId,id),s.cooldown);
-  const j={id:'necro-'+(++seq),actor:actorId,target:b.id,s,age:0,ticks:0,damage:0,healing:0,started:false,health:a.health,applied:false,cloneHp:[4,4],cloneDashes:[null,null]};
+  const j={id:'necro-'+(++seq),actor:actorId,target:b.id,s,age:0,ticks:0,damage:0,healing:0,manaDrained:0,manaRestored:0,started:false,health:a.health,applied:false,cloneHp:[4,4],cloneDashes:[null,null]};
   jobs.set(actorId,j);emit('start',j);return true;
  }
  function attack(j,amount,kind,origin=null){
@@ -76,7 +83,8 @@ export function createNecromancyAuthority({T,readActor,targets=()=>[],spend,hit,
   for(const j of [...jobs.values()]){
    const a=readActor(j.actor),b=readActor(j.target),s=j.s;
    if(s.id==='necromancy-shadow-clones'&&j.started){if(!a||a.dead||a.health<=0||!b||b.dead||b.health<=0){finish(j,'interrupted');continue;}}else if(!isLegal(a,b,s)){finish(j,'interrupted');continue;}
-   if(s.id==='necromancy-life-drain'&&a.health<j.health-.001){finish(j,'hit-interrupt');continue;}
+   if(s.id==='necromancy-life-drain'&&(a.health<j.health-.001||a.silenced)){finish(j,'hit-interrupt');continue;}
+   if(s.id==='necromancy-life-drain'&&b.airborne){finish(j,'dodged');continue;}
    j.health=a.health;j.age+=dt;
    if(j.age<s.windup)continue;
    const t=j.age-s.windup;
@@ -126,12 +134,23 @@ export function createNecromancyAuthority({T,readActor,targets=()=>[],spend,hit,
     if(j.cloneDashes.every(g=>g?.done)){finish(j,'complete');continue;}
    }else if(s.id==='necromancy-life-drain'){
     while(j.ticks<s.ticks&&t+1e-6>=(j.ticks+1)*s.duration/s.ticks){
-     const r=attack(j,s.damage/s.ticks,'life-drain');j.ticks++;
+     const r=attack(j,s.damage/s.ticks,'life-drain');
+     if(jobs.get(j.actor)!==j)break;
      if(r.blocked||r.damage<=0){finish(j,'blocked');break;}
-     const amount=r.damage/s.damage*s.healing;
-     if(heal(j.actor,amount))j.healing+=amount;
+     j.ticks++;
+     // Divide current available mana over the remaining hits. Partial channels
+     // share only actual mana taken and cannot complete the caster's refill.
+     const remaining=s.ticks-j.ticks+1,source=readActor(j.actor),victim=readActor(j.target);
+     const amountToDrain=clamp(Number(victim?.energy)||0,0,100)/remaining;
+     const refillBudget=(100-clamp(Number(source?.energy)||0,0,100))/remaining;
+     const energy=remaining>1?transferEnergy({actor:j.actor,target:j.target,amount:amountToDrain,ratio:.5,cap:refillBudget})??{}:{};
+     const drained=clamp(Number(energy.drained)||0,0,amountToDrain),restored=clamp(Number(energy.restored)||0,0,Math.min(drained*.5,refillBudget));
+     j.manaDrained+=drained;j.manaRestored+=restored;
+     const amount=r.damage/s.damage*s.healing,actual=heal(j.actor,amount);
+     const healed=typeof actual==='number'?clamp(actual,0,amount):actual?amount:0;
+     j.healing+=healed;
      j.health=readActor(j.actor)?.health??j.health;
-     emit('tick',j,{...r,index:j.ticks-1,amount,damageTotal:j.damage,healingTotal:j.healing});
+     emit('tick',j,{...r,index:j.ticks-1,amount:healed,drained,restored,damageTotal:j.damage,healingTotal:j.healing,manaDrained:j.manaDrained,manaRestored:j.manaRestored});
      if(readActor(j.target)?.dead){finish(j,'target-defeated');break;}
     }
    }
@@ -141,5 +160,5 @@ export function createNecromancyAuthority({T,readActor,targets=()=>[],spend,hit,
  function cloneTargets(ownerId){const out=[];for(const j of jobs.values()){if(j.actor!==ownerId||j.s.id!=='necromancy-shadow-clones'||!j.started)continue;for(let i=0;i<2;i++){const g=j.cloneDashes[i];if(j.cloneHp[i]<=0||!g||g.done)continue;const pose=cloneVisualPose(T,g,Math.max(0,j.age-j.s.windup),i);if(pose.opacity<.20)continue;out.push({id:j.id+':'+i,position:pose.feet,chest:pose.center,health:j.cloneHp[i],maxHealth:4,radius:.48,owner:ownerId,receiveHit:({damage=1}={})=>{if(jobs.get(j.actor)!==j||j.cloneHp[i]<=0||!Number.isFinite(damage)||damage<=0)return false;j.cloneHp[i]=Math.max(0,j.cloneHp[i]-damage);emit(j.cloneHp[i]?'clone-hit':'clone-defeated',j,{index:i,health:j.cloneHp[i]});return true;}});}}return out;}
  function cancel(actorId,reason='cancelled'){const j=jobs.get(actorId);if(!j)return false;finish(j,reason);return true;}
  function clear(){for(const j of [...jobs.values()])finish(j,'clear');cooldowns.clear();}
- return {cast,canCast,cloneTargets,update,cancel,clear,available:Object.keys(NECROMANCY),specs:NECROMANCY,inspect:()=>({active:[...jobs.values()].map(j=>({id:j.id,actor:j.actor,target:j.target,spell:j.s.id,ticks:j.ticks,damage:j.damage,healing:j.healing,age:j.age})),cooldowns:Object.fromEntries(cooldowns)})};
+ return {cast,canCast,cloneTargets,update,cancel,clear,available:Object.keys(NECROMANCY),specs:NECROMANCY,inspect:()=>({active:[...jobs.values()].map(j=>({id:j.id,actor:j.actor,target:j.target,spell:j.s.id,ticks:j.ticks,damage:j.damage,healing:j.healing,manaDrained:j.manaDrained,manaRestored:j.manaRestored,age:j.age})),cooldowns:Object.fromEntries(cooldowns)})};
 }
