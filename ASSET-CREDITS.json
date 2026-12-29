@@ -630,9 +630,9 @@
       "source": "https://github.com/notofonts/egyptian-hieroglyphs",
       "license": "OFL-1.1 (font); raster graphics generated from font",
       "licenseUrl": "https://openfontlicense.org/open-font-license-official-text/",
-      "sha256": "344647578244acf9286003f1d132d694d508b1192726a26113393e998934cf30",
-      "bytes": 187296,
-      "role": "Shared baked atlas of authentic Egyptian Unicode signs for palm-cast effects; HA-DI O4+I10 from Frances Foster, other symbols thematic rather than claimed canonical."
+      "sha256": "b49baa3bf57c3fdeb21041b44d94daa1956c8a484012c8e5f96a2a132a0e7e47",
+      "bytes": 183554,
+      "role": "Shared baked atlas of authentic Egyptian Unicode signs for palm-cast effects; HA-DI O4+I10 from Frances Foster, other symbols thematic rather than claimed canonical. Uniform hand-sized palm signs with local additive emission and procedural 3D motes following the original glyph strokes."
     },
     {
       "id": "mesh2motion-low-weapon-guard",
