@@ -546,7 +546,7 @@
       "license": "Zlib",
       "sha256": "83f7d4af1e2203eca26e4c8f778f96e177bfd35a1c32f129becbcadf90a7ef49",
       "bytes": 360864,
-      "credit": "assets/vfx/openvfx/LICENSE.txt; original full Fire Flame flipbook used in fire prison, 26 overlapping tangent instances."
+      "credit": "assets/vfx/openvfx/LICENSE.txt; Original Fire Flame flipbook retained; superseded in fire prison by approved Unity Labs assets."
     },
     {
       "id": "mage-lightning-bilateral",
@@ -645,6 +645,52 @@
       "sha256": "38d7924ee7660f60eefc246b89f4496690d220b647d1e01f78b3002dd56755af",
       "bytes": 360231,
       "path": "assets/animations/cdv-weapon-guard-low.json"
+    },
+    {
+      "id": "unity-Flame03",
+      "path": "assets/vfx/divine/unity-flame03-cc0.webp",
+      "source": "https://unity3d.com/files/labs/downloads/vfx/assets01/Flame03/Flame03-flipbooks.zip",
+      "author": "Unity Labs Paris / Thomas Iché",
+      "license": "CC0 1.0",
+      "licenseSource": "https://unity.com/pt/blog/engine-platform/free-vfx-image-sequences-flipbooks",
+      "archiveSHA256": "248c2d09c6599ded36085633d4c7fdb9a9a05bdf1a98ab34b8f14d282cef87a9",
+      "sourceTgaSHA256": "570b4ebb2d15e2ba5f205df34a45db9bdff8d106cbfa07ae9bf6e320a9e5d68f",
+      "sha256": "5ace08d5650a7b44e523459cea6dece8ce44feea4d3aa27eb47b6f3aa70ada70",
+      "bytes": 437878,
+      "role": "Approved C, original 64-frame flipbook lossless WebP; fire prison"
+    },
+    {
+      "id": "unity-Flame03-hollow",
+      "path": "assets/vfx/divine/unity-flame03-hollow-cc0.webp",
+      "source": "https://unity3d.com/files/labs/downloads/vfx/assets01/Flame03-hollow/Flame03-hollow-flipbooks.zip",
+      "author": "Unity Labs Paris / Thomas Iché",
+      "license": "CC0 1.0",
+      "licenseSource": "https://unity.com/pt/blog/engine-platform/free-vfx-image-sequences-flipbooks",
+      "archiveSHA256": "707649ab15cc622e0080c42a8c1e6b6038aa94ec12f011718850d066029ecae9",
+      "sourceTgaSHA256": "447c60e96ab703832954d26e8d1e99bfce4f07f5635adb9c177f6d240222b5de",
+      "sha256": "147c53b28fb7e3e9549ec0e8ce45d515a8c7c314ab357a1ee428476a7a8d0634",
+      "bytes": 1126438,
+      "role": "Approved C, original 64-frame flipbook lossless WebP; fire prison"
+    },
+    {
+      "id": "fire-prison-raise-H",
+      "path": "assets/animations/cdv-fire-prison-raise.json",
+      "source": "assets/animations/cdv-storm-h-approved.json; Mage native SpellReady",
+      "license": "Existing CC0 motion derivative",
+      "sha256": "15b2240a2fa5a168c83f004dd90280a016843f089a0e0662edef62563becd59e",
+      "role": "Final H gesture remapped to 1.45 seconds; release at .90, head stabilized facing forward."
+    },
+    {
+      "id": "mesh2motion-amax-two-hand-blast",
+      "source": "https://github.com/Mesh2Motion/mesh2motion-app/blob/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/human/animations/two-hand-blast.glb",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://github.com/Mesh2Motion/mesh2motion-app/blob/342da14956893dab0d2a4687588c2ce09f423e01/LICENSE-CC0.MD",
+      "author": "Mesh2Motion",
+      "role": "Approved B Amax Two Hand Blast: donor retarget to current 66-bone mage; upper-body/lower-body blend with original recoil and bilateral fitted staff-grip IK.",
+      "runtimeImported": true,
+      "path": "assets/animations/cdv-amax-two-hand-blast.json",
+      "sha256": "6a8d2c68e298278892faf6e20df0485c9e27b39845a3f2b35e0c66a0109708e4",
+      "bytes": 94306
     }
   ]
 }

@@ -1,7 +1,7 @@
 // Authentic Unicode Egyptian signs. HA-DI is the documented spelling;
 // all other signs are thematic game emblems, not claimed canonical spell texts.
 const SIGNS={
- 'ha-di':[0,0xffce68,'staff'],'a-max':[1,0xffa72a],'fire-prison':[1,0xffba58],'fire-comet':[1,0xffa72a],
+ 'ha-di':[0,0xffce68,'staff'],'a-max':[1,0xffa72a,'staff-center'],'fire-prison':[1,0xffba58,'both'],'fire-comet':[1,0xffa72a],
  'amos-lightning':[2,0x8bdfff,'both'],'amos-storm':[9,0xb6dbff,'both'],
  'alyssa-earth':[3,0xffd482,'right'],'alyssa-quake':[3,0xffd482,'right'],
  'elemental-water-wave':[4,0xa4e7ff,'both'],'elemental-ice-trail':[4,0xbcf3ff,'right'],
@@ -80,10 +80,10 @@ export function createPalmHieroglyphs({T,root,camera,loader,renderer,ids,readPal
  }
  function clear(id){const e=pool.get(id);if(e){e.mesh.visible=false;e.light.intensity=0;e.material.uniforms.strength.value=0;e.spell=null;e.opacity=0;e.releasePose=null;}}
  function sync(id,spell,age,release){const e=pool.get(id),s=SIGNS[spell];if(!e||!s||!loaded||!Number.isFinite(age)||!Number.isFinite(release)||age<0||age>release+.13){clear(id);return;}
- const [tile,_color,side='left']=s,l=readPalm(id,'left'),r=readPalm(id,'right');let p=side==='staff'?readPalm(id,'staff'):side==='right'?r:l;if(side==='both'&&valid(l)&&valid(r))p=pos.copy(l).lerp(r,.5);if(!valid(p)){clear(id);return;}
+ const [tile,_color,side='left']=s,l=readPalm(id,'left'),r=readPalm(id,'right');let p=side==='staff-center'?readPalm(id,'staff-center'):side==='staff'?readPalm(id,'staff'):side==='right'?r:l;if(side==='both'&&valid(l)&&valid(r))p=pos.copy(l).lerp(r,.5);if(!valid(p)){clear(id);return;}
  const delay=Math.min(.13,release*.23),chargeAge=Math.max(0,age-delay),chargeWindow=Math.max(.045,release-delay);const markerFrame=age>=release&&age-release<=.035;const a=markerFrame?1:smooth(chargeAge/Math.min(.12,chargeWindow*.45))*(1-smooth((age-release)/.13));if(a<.006){clear(id);return;}
  if(e.spell!==spell){if(e.releasePose?.spell!==spell)e.releasePose=null;e.material.uniforms.tile.value.set(tile%4,3-Math.floor(tile/4));e.material.uniforms.tint.value.setHex(0xffce53);const sample=TRACE_POINTS[tile];for(let i=0;i<52;i++){e.points[3*i]=sample[2*i];e.points[3*i+1]=sample[2*i+1];e.points[3*i+2]=0;}e.pointGeo.attributes.position.needsUpdate=true;}
- const direction=readDirection(id,spell,p),pose=(age>=release&&e.releasePose?.spell===spell)?e.releasePose:glyphCastAxis(T,p,direction?.target,direction?.forward);
+ const direction=readDirection(id,spell,p),axis=valid(direction?.target)?direction.target.clone().sub(p).normalize():direction?.forward,anchor=side==='staff-center'&&valid(axis)?p.clone().addScaledVector(axis,-PALM_GLYPH_DEPTH):p,pose=(age>=release&&e.releasePose?.spell===spell)?e.releasePose:glyphCastAxis(T,anchor,direction?.target,direction?.forward);
  if(!pose){clear(id);return;}e.spell=spell;e.side=side;e.anchor.copy(pose.anchor);e.axis=pose.axis.clone();e.center=pose.center.clone();e.muzzle=pose.muzzle.clone();e.opacity=a;
  e.mesh.position.copy(pose.center);normal.copy(pose.axis).negate();up.set(0,1,0).addScaledVector(normal,-normal.y);
  if(up.lengthSq()<1e-5)up.set(0,0,1).addScaledVector(normal,-normal.z);up.normalize();right.crossVectors(up,normal).normalize();up.crossVectors(normal,right).normalize();
