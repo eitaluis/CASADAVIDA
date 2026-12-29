@@ -39,9 +39,9 @@ export function createHawiPulseVfx({T,root,camera,mobile=false,renderer}){
       prepare();const old=live.get(data.id);if(old)kill(old);
       if(live.size>=limit)kill(live.values().next().value);
       const duration=Math.max(.10,Math.min(.78,data.duration||.4)),nativeFlight=Math.min(.70,duration);
-      const r={id:data.id,origin:data.origin.clone(),end:data.point.clone(),direction:data.point.clone().sub(data.origin).normalize(),duration,wardContact:data.wardContact,phase:'flight',age:0};
+      const r={id:data.id,origin:data.origin.clone(),end:data.point.clone(),direction:data.point.clone().sub(data.origin).normalize(),duration,wardContact:data.wardContact,colors:data.colors??COLORS,backdrop:data.colors?'light':'dark',phase:'flight',age:0};
       const target=wardPoint(r);
-      r.handle=host.vfx.play('projectile.bolt',{...position(r.origin),target:target.toArray(),colors:COLORS,speed:nativeFlight/duration,params:{...BOLT_PARAMS,flight:nativeFlight},parts:FLIGHT_ONLY});
+      r.handle=host.vfx.play('projectile.bolt',{...position(r.origin),target:target.toArray(),colors:r.colors,backdrop:r.backdrop,speed:nativeFlight/duration,params:{...BOLT_PARAMS,flight:nativeFlight},parts:FLIGHT_ONLY});
       live.set(r.id,r);highWater=Math.max(highWater,live.size);idle=false;
       return;
     }
@@ -51,13 +51,13 @@ export function createHawiPulseVfx({T,root,camera,mobile=false,renderer}){
     if(phase==='impact'){
       // The author recipe's exact landing burst, pre-rolled to its contact key. The flight recipe does not
       // pre-decide damage or landing visuals, so a dodge or real barrier cannot accidentally show a body hit.
-      r.contactHandle=host.vfx.play('projectile.bolt',{...position(p),target:p.toArray(),colors:COLORS,offset:.10,
+      r.contactHandle=host.vfx.play('projectile.bolt',{...position(p),target:p.toArray(),colors:r.colors,backdrop:r.backdrop,offset:.10,
         params:{...BOLT_PARAMS,flight:.10},parts:CONTACT_ONLY});
     }else if(phase==='blocked'){
       r.handle?.kill();
       r.blockSurface=data.localizedWard===true?'localized-ward':'native-block';
       r.contactHandle=host.vfx.play('impact.block',{...position(p),direction:r.direction.toArray(),
-        colors:COLORS,params:{plateSize:.7,sparks:12},...(data.localizedWard===true?{parts:WARD_CONTACT_PARTS}:{})});
+        colors:r.colors,backdrop:r.backdrop,params:{plateSize:.7,sparks:12},...(data.localizedWard===true?{parts:WARD_CONTACT_PARTS}:{})});
     }else r.handle?.kill();
   }
   function update(dt,active=true,retain=false){

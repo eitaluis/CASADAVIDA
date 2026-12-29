@@ -1,0 +1,4 @@
+# Elemental Fire and Necromancy basic attacks
+- Fire basic: user-approved Unity Labs Paris / Thomas Iché **FireBall02** CC0 flipbook (see ASSET-CREDITS.json) https://unity3d.com/files/labs/downloads/vfx/assets01/FireBall02/FireBall02-flipbooks.zip; same original ParticleFX Fire Hit dissipation (licensed in-game export, https://particlefx.studio/terms#your-effects) at actual body or shield contact. Smaller independent effects, no A'MAX or Solar changes.
+- Necromancy: original OpenVFX **Energy Bolt** and **Block**, Zlib, existing vendored game revision, recolored purple through supported author recipe palette input; no model or graph redistribution beyond existing application.
+- Three contact animations reuse approved Earth E2 overhand R/L/R and Native AttackSword three lateral adapted staff strikes. No new donor file needed. Existing source credits remain applicable.

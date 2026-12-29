@@ -1,4 +1,4 @@
-import {fitStaffWrist} from './mage-staff-wrist.mjs?v=cdv-unified-20261229-48';
+import {fitStaffWrist} from './mage-staff-wrist.mjs?v=cdv-unified-20261229-49';
 // Casa Brooklyn Point gesture (index chain copied to middle): adapted to
 // the new left articulated hand. This is a pose overlay on the approved
 // frontal-discharge body action; no timing, movement or aim authority changes.
