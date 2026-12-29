@@ -238,7 +238,7 @@ export function createElementalSpecialVfx({T,scene,camera=null,mobile=false,load
  const LIGHTNING_VISUAL_TIME=3.13;
  function directLightning(r){
   configureLightning(r);if(!r.beams)return;
-  const hands=r.readHands?.();if(hands?.length===2){r.hands=hands.map(p=>p.clone());r.origin.copy(r.hands[0]).lerp(r.hands[1],.5);}
+  const hands=r.readHands?.(r.point);if(hands?.length===2){r.hands=hands.map(p=>p.clone());r.origin.copy(r.hands[0]).lerp(r.hands[1],.5);}
   const fade=r.phase==='ending'?1-smooth(r.endAge/.16):1,opening=smooth(r.age/Math.max(.03,r.travel)),end=r.origin.clone().lerp(r.point,opening);
   if(opening<.001||fade<.01)return;
   for(let i=0;i<2;i++){const start=r.hands?.[i]??r.origin,beam=r.beams[i],axis=end.clone().sub(start),len=axis.length();if(len<.04)continue;const mid=start.clone().lerp(end,.5),xx=axis.normalize(),normal=(camera?.position??mid.clone().add(new T.Vector3(0,0,1))).clone().sub(mid);normal.addScaledVector(xx,-normal.dot(xx));if(normal.lengthSq()<.01)normal.copy(new T.Vector3(0,1,0)).addScaledVector(xx,-xx.y);normal.normalize();const yy=normal.clone().cross(xx).normalize();beam.position.copy(mid);beam.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(xx,yy,normal));beam.scale.set(len/.80,Math.min(3.2,1.75+len*.075),1);lightningFrame(beam,r.age*30+i*11,fade*(i?.74:.96));}
