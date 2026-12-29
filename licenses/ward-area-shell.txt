@@ -1,0 +1,4 @@
+N'DAH area shader: Simple Energy Shield by MinusZero, https://godotshaders.com/shader/simple-energy-shield/
+CC0 code license displayed by the source; selected exponent-three rim alpha and emission5 are retained.
+Additional previews researched: Bubble/Forcefield by IronsideDev (CC0 shader math), https://godotshaders.com/shader/bubble-forcefield/ ; OpenVFX shield.bubble (Zlib) https://openvfx.ai/effects/shield/bubble/ .
+The final dome and cylinder use original local curved-surface water ripple math with expansion, decay, and long cylindrical altitude fade. No scene refraction, no source noise texture or external depiction included.

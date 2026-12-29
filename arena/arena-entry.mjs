@@ -1,14 +1,15 @@
-import {createDrainPeripheralWind} from '../src/drain-peripheral-wind.mjs?v=cdv-unified-20261229-51';
+import {createDrainPeripheralWind} from '../src/drain-peripheral-wind.mjs?v=cdv-unified-20261229-52';
 import {createDuatFilm} from '../src/duat-film.mjs';
-import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261229-51';
-import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261229-51';
+import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261229-52';
+import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261229-52';
 
 import * as T from 'three';
-import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261229-51';
-import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261229-51';
-import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261229-51';
-import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261229-51';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261229-51';
+import {createCircleRippleWard} from '../src/ward-area-shell.mjs?v=cdv-unified-20261229-52';
+import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261229-52';
+import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261229-52';
+import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261229-52';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261229-52';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261229-52';
 export async function bootArena({match,loading}){
 const visualMatch=match;
 loading.begin('renderer');const scene=new T.Scene();scene.background=new T.Color(0x9ec7d4);scene.fog=new T.Fog(0xddd5bd,45,115);
@@ -27,7 +28,7 @@ const floorMap=await loading.run('floor',()=>mutedTexture('../assets/textures/ti
 const optimize=true;
 loading.begin('arena');const colliders=[];const arena=buildFirstNomeArena(T,{root,stoneMap,floorMap,optimize,colliders});loading.mark('arena');
 const stages=duelStages(visualMatch.mode);
-const rings=[];for(const r of duelTeamCircles()){const ring=createCircleGlowLine(T,r);scene.add(ring.mesh);rings.push({team:r.team,ring});}
+const rings=[];for(const r of duelTeamCircles()){const ring=createCircleGlowLine(T,r);scene.add(ring.mesh);const ripple=createCircleRippleWard(T,{parent:root,pass:wardPass,radius:r.radius});rings.push({team:r.team,ring,ripple});}
 let mage;try{const ids=['player','rival1',...(visualMatch.mode==='2v2'?['ally','rival2']:[])];for(const id of ids)loading.begin('actor:'+id);mage=await createMageActors(T,{scene,stages,match:visualMatch,playBounds:FIRST_NOME.playBounds,colliders,onProgress:e=>{if(e.phase==='mage-download'&&e.total)for(const id of ids)loading.progress('actor:'+id,e.loaded/e.total*.92);}});for(const id of ids)loading.mark('actor:'+id);}catch(error){throw error;}
 const camera=new T.PerspectiveCamera(innerWidth<innerHeight?72:53,innerWidth/innerHeight,.12,150);
 const lightV=new T.Vector3(),lightTargetV=new T.Vector3();let hudStudy=null,runtime=null,shadowFrame=0;
@@ -117,7 +118,7 @@ function frame({dt=0,snap=true,advanceActors=true}={}){
  camera.lookAt(stormLook);camera.updateMatrixWorld();
  drainPeripheral.update(dt,snapData?.drainExposure??0,dFrame?.point,camera,{suppressed:duatFilmStrength>.001||solarDark>.16||solarFlash>.01});
  if(dt>0&&advanceActors)mage.updateActors(dt,camera);
- if(snapData)for(const {team,ring} of rings){const st=snapData.circles?.find(c=>c.team===team);ring.present({hits:st?.hits??0,flash:st?.flash??0});}
+ if(snapData)for(const {team,ring,ripple} of rings){const st=snapData.circles?.find(c=>c.team===team);ring.present({hits:st?.hits??0,flash:st?.flash??0});if(st)ripple.circle({t:14-st.seconds,center:st.center,hits:st.hits,contact:st.rippleContact,contactAge:st.rippleAge,phase:team==='ally'?.37:1.72,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches});}
  renderFrame({skipActorUpdate:dt>0});
  if(snapData&&hudStudy){const point=snapData.targetPoint,v=point&&point.clone().sub(camera.position).dot(camera.getWorldDirection(new T.Vector3()))>0?point.clone().project(camera):null;snapData.targetScreen=v?{x:(v.x+1)/2,y:(1-v.y)/2}:null;hudStudy.refresh(snapData);}
 }
@@ -133,7 +134,7 @@ runtime=createCasaDaVidaCombat(T,{scene,camera,renderer:render,mage,movement,war
 loading.mark('authority');
 loading.begin('hud');
 hudStudy=mountHudLive({runtime});loading.mark('hud');
-loading.begin('prewarm');wardPass.prepare();if(typeof render.compileAsync==='function')await render.compileAsync(scene,camera);frame();await new Promise(resolve=>requestAnimationFrame(resolve));loading.mark('prewarm');
+loading.begin('prewarm');wardPass.prepare();await rings[0].ripple.prepareGpu(render,camera);if(typeof render.compileAsync==='function')await render.compileAsync(scene,camera);frame();await new Promise(resolve=>requestAnimationFrame(resolve));loading.mark('prewarm');
 loading.begin('check');if(render.getContext().isContextLost())throw Error('Contexto gráfico perdido');if(mage.actors.length!==(match.mode==='2v2'?4:2))throw Error('Atores ausentes');loading.mark('check');
 function actualStep(dt){mage.updateActors(dt,camera);runtime.update(dt);movement.update(dt);runtime.syncMovingGear?.();}
 return {activate(){hudStudy.activate();let last=performance.now();function tick(now){requestAnimationFrame(tick);const dt=Math.min(.12,Math.max(0,(now-last)/1000));last=now;if(document.hidden||dt===0)return;const steps=Math.ceil(dt/.033);for(let i=0;i<steps;i++)actualStep(dt/steps);frame({dt,snap:false,advanceActors:false});}requestAnimationFrame(tick);}};

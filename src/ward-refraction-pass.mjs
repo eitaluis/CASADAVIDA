@@ -12,7 +12,7 @@ export function createWardRefractionPass(T,renderer,{variant='A',reduced=()=>fal
  function updateGlow(visible){
   let strongest=null,strength=0;
   for(const x of visible)for(const p of x.pool){
-   if(!p.mesh.visible)continue;
+   if(!p.mesh.visible||p.glow===false)continue;
    const age=p.u.age.value,life=p.u.life.value;
    const s=Math.min(1,age/.075)*Math.pow(Math.max(0,1-age/life),2);
    if(s>strength){strongest=p;strength=s;}
@@ -40,11 +40,11 @@ export function createWardRefractionPass(T,renderer,{variant='A',reduced=()=>fal
   try{
    const visible=[...roots].filter(x=>x.root.visible);updateGlow(visible);
    renderer.render(scene,camera);frames++;
-   active=visible.reduce((n,x)=>n+x.pool.filter(p=>p.mesh.visible).length,0);enabled=active>0&&!reduced()&&typeof renderer.copyFramebufferToTexture==='function';
+   active=visible.reduce((n,x)=>n+x.pool.filter(p=>p.mesh.visible).length,0);enabled=visible.some(x=>x.pool.some(p=>p.mesh.visible&&p.needsRefraction?.()!==false))&&!reduced()&&typeof renderer.copyFramebufferToTexture==='function';
    if(!active)return;
    if(enabled){const target=ensure();renderer.copyFramebufferToTexture(target,origin);copies++;}
    const amount=variantName==='B'?12:6;
-   for(const x of visible)for(const p of x.pool){p.u.refractionReady.value=enabled?1:0;p.u.refractionScene.value=texture;p.u.refractionSize.value.copy(size);p.u.refractionPixels.value=amount;}
+   for(const x of visible)for(const p of x.pool){p.u.refractionReady.value=enabled&&p.needsRefraction?.()!==false?1:0;p.u.refractionScene.value=texture;p.u.refractionSize.value.copy(size);p.u.refractionPixels.value=amount;}
    // Keep original depth buffer so pillars and mages still occlude the patch.
    camera.layers.set(WARD_LAYER);scene.background=null;renderer.autoClear=false;renderer.shadowMap.needsUpdate=false;
    renderer.render(scene,camera);

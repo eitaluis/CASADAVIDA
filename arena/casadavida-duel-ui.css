@@ -281,3 +281,12 @@
 .cdv-silence{display:inline-flex;align-items:center;padding:2px 6px;margin-top:4px;border:1px solid #b888ea8c;border-radius:4px;background:#2d174cc9;color:#f1d8ff;font:700 clamp(8px,1.45vh,12px)/1.15 system-ui,sans-serif;letter-spacing:.045em;text-shadow:0 1px 3px #1d0d2a;white-space:nowrap}
 /* Keep the rival's countdown clear of the fixed camera-lock button. */
 .cdv-teams.rivals .cdv-silence{display:table;margin-left:0;margin-right:auto}
+
+/* N'DAH always reachable, independent from the right-hand prepared magic wheel. */
+.cdv-shield{left:32px;bottom:141px;width:50px;height:50px;color:#eafaff;border-color:#def8ff;touch-action:none;pointer-events:auto}
+.cdv-shield span{font-size:9px}
+.cdv-shield.active{background:#8acbe58a;box-shadow:0 0 13px #effaffbb,inset 0 0 8px #fff8}
+.cdv-shield[aria-disabled="true"]:not(.active){opacity:.58}
+@media(max-height:480px){.cdv-shield{left:19px;bottom:120px;width:48px;height:48px}}
+@media(max-width:480px) and (orientation:portrait){.cdv-shield{left:10px;bottom:112px;width:48px;height:48px}}
+@media(pointer:fine){.cdv-shield{left:0;bottom:54px}}
