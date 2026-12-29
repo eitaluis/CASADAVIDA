@@ -3,22 +3,23 @@
 // textures and materials are shared, while skeletons and mixers are distinct.
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
-import {motionMarker} from './mage-motion-markers.mjs?v=cdv-unified-20261229-24';
+import {motionMarker} from './mage-motion-markers.mjs?v=cdv-unified-20261229-25';
 import {retimeActionClip} from './mage-action-timing.mjs';
-import {alignMageNeck} from './mage-neck-posture.mjs?v=cdv-unified-20261229-24';
-import {buildWaxPlaceClip} from './wax-place-clip.mjs?v=cdv-unified-20261229-24';
-import {createLightningShockReaction} from './lightning-shock-reaction.mjs?v=cdv-unified-20261229-24';
+import {alignMageNeck} from './mage-neck-posture.mjs?v=cdv-unified-20261229-25';
+import {buildWaxPlaceClip} from './wax-place-clip.mjs?v=cdv-unified-20261229-25';
+import {createLightningShockReaction} from './lightning-shock-reaction.mjs?v=cdv-unified-20261229-25';
 import {buildDrainClip} from './mage-drain-clip.mjs';
 import {buildAvatarGroundClips} from './mage-avatar-ground-clips.mjs';
-import {buildDoubleJumpClips,DOUBLE_JUMP_FLIP_DURATION} from './mage-doublejump-clip.mjs?v=cdv-unified-20261229-24';
+import {buildDoubleJumpClips,DOUBLE_JUMP_FLIP_DURATION} from './mage-doublejump-clip.mjs?v=cdv-unified-20261229-25';
 import {createDoubleJumpMotionTrail} from './double-jump-motion-trail.mjs';
 import {createJumpGroundDust} from './jump-ground-dust.mjs';
-import {buildNativeStaffRun,continuousNativeRun,HUMAN_RUN,HUMAN_RUN_STAFF,HUMAN_RUN_SPEED,HUMAN_RUN_STRIDE_PACE} from './mage-native-run.mjs?v=cdv-unified-20261229-24';
-import {analogMovement,fluidYaw,secondFlightPlan,secondFlightAt,flipNativePhase} from './movement-fluidity.mjs?v=cdv-unified-20261229-24';
-const assetURL=new URL('../assets/models/casadavida-mage/cdv-mage-v2-lod.glb?v=cdv-unified-20261229-24',import.meta.url).href;
+import {buildCarterSprint,buildCarterStaffSprint} from './carter-sprint.mjs?v=cdv-unified-20261229-25';
+import {continuousNativeRun,HUMAN_RUN,HUMAN_RUN_STAFF,HUMAN_RUN_SPEED,HUMAN_RUN_STRIDE_PACE} from './mage-native-run.mjs?v=cdv-unified-20261229-25';
+import {analogMovement,fluidYaw,secondFlightPlan,secondFlightAt,flipNativePhase} from './movement-fluidity.mjs?v=cdv-unified-20261229-25';
+const assetURL=new URL('../assets/models/casadavida-mage/cdv-mage-v2-lod.glb?v=cdv-unified-20261229-25',import.meta.url).href;
 // Approved Mesh2Motion Push retarget, selected B only. The full braced pose is used
 // while stationary, and the upper-body-only layer follows real grounded running.
-const windMotionURL=new URL('../assets/animations/cdv-wind-resistance-push.json?v=cdv-unified-20261229-24',import.meta.url).href;
+const windMotionURL=new URL('../assets/animations/cdv-wind-resistance-push.json?v=cdv-unified-20261229-25',import.meta.url).href;
 const STORM_WALK_SCALE=.76;
 // A monumental guardian uses the native walk cycle, never the human sprint.
 // Its legs are 4.5× the mage's height: angular speed must be much lower.
@@ -36,17 +37,17 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     fetch(new URL('../assets/animations/cdv-lightning-shakeoff.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Shock animation unavailable');return r.json();}),
     fetch(new URL('../assets/animations/cdv-hadi-knockdown.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('HA-DI recovery unavailable');return r.json();}),
     fetch(new URL('../assets/animations/cdv-storm-h-approved.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Storm H animation unavailable');return r.json();}),
-    fetch(new URL('../assets/animations/cdv-lightning-channel-legs.json?v=cdv-unified-20261229-24',import.meta.url)).then(r=>{if(!r.ok)throw Error('Lightning channel animation unavailable');return r.json();})
+    fetch(new URL('../assets/animations/cdv-lightning-channel-legs.json?v=cdv-unified-20261229-25',import.meta.url)).then(r=>{if(!r.ok)throw Error('Lightning channel animation unavailable');return r.json();})
   ]);
   const windClip=T.AnimationClip.parse(windData);windClip.name='WindResistanceB';
   const windUpper=new T.AnimationClip('WindResistanceBUpper',windClip.duration,windClip.tracks.filter(t=>/^(?:spine|neck|head|clavicle|upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)/.test(t.name)).map(t=>t.clone()));
   const clips=new Map(gltf.animations.map(c=>[c.name,c]));
   clips.set(windClip.name,windClip);
   clips.set('DrainCast',buildDrainClip(T));
-  const source=clips.get(HUMAN_RUN);if(!source)throw Error('Native fitted run unavailable');
-  const native=continuousNativeRun(T,source);clips.set(HUMAN_RUN,native);
-  const carry=buildNativeStaffRun(T,gltf.scene,native);
-  clips.set(HUMAN_RUN_STAFF,continuousNativeRun(T,carry,{only:new Set(['upperarm_r.quaternion','lowerarm_r.quaternion','hand_r.quaternion'])}));
+  const native=clips.get('Run');if(!native)throw Error('Native fitted run unavailable');
+  clips.set('Run',continuousNativeRun(T,native)); // retained for Shabti contact approach
+  const bank=buildCarterSprint(T,gltf.scene,{authored:true});
+  clips.set(HUMAN_RUN,bank);clips.set(HUMAN_RUN_STAFF,buildCarterStaffSprint(T,gltf.scene,bank));
   for(const clip of [...buildAvatarGroundClips(T),...buildDoubleJumpClips(T)])clips.set(clip.name,clip);
   for(const [name,clip] of clips)clips.set(name,retimeActionClip(clip));
   const lightningChannel=T.AnimationClip.parse(channelData);lightningChannel.name='LightningDoubleMirrored';clips.set(lightningChannel.name,lightningChannel);
@@ -319,12 +320,31 @@ export function createMovementPreview(T,{mage,camera,playBounds,colliders=[],onJ
     camera.getWorldDirection(forward);forward.y=0;if(forward.lengthSq()<.0001)forward.set(0,0,-1);else forward.normalize();
     right.set(-forward.z,0,forward.x);const speed=mage.walkSpeed(player);
     desired.copy(forward).multiplyScalar(y*speed).addScaledVector(right,x*speed);
+    // Lateral direction changes are visually exposed in profile. Turn to
+    // the requested heading before feeding full forward sprint velocity;
+    // otherwise a 90/180° pivot slides sideways/backwards at 5.6 m/s while
+    // the body still performs its previous forward gait.
+    const lateral=!player.avatarActive&&state.grounded&&n>.02&&Math.abs(x)>.12&&!player.movementCast&&player.current!=='HaDiKnockdown';
+    if(lateral){
+      const heading=Math.atan2(desired.x,desired.z),turn=fluidYaw(player.group.rotation.y,heading,player.turnVelocity,dt,{maxTurn:17,response:30,gain:22});
+      player.group.rotation.y=turn.yaw;player.turnVelocity=turn.velocity;
+      const alignment=Math.max(0,Math.cos(normAngle(heading-turn.yaw)));
+      desired.multiplyScalar(alignment);
+    }
     velocity.lerp(desired,exp(player.avatarActive?(n>.02?7:10):(n>.02?13:18),dt));
+    if(lateral&&velocity.lengthSq()>.001){
+      const facing=new T.Vector3(Math.sin(player.group.rotation.y),0,Math.cos(player.group.rotation.y));
+      const vDot=velocity.dot(facing);
+      // Remove only the backward component during a direction reversal.
+      // Existing sideways inertia dies naturally rather than snapping yaw
+      // to the almost-zero, noisy velocity vector.
+      if(vDot<0)velocity.addScaledVector(facing,-vDot);
+    }
     const p=player.group.position,px=p.x+velocity.x*dt,pz=p.z+velocity.z*dt;
     if(!blocked(px,p.z))p.x=px;else velocity.x=0;
     if(!blocked(p.x,pz))p.z=pz;else velocity.z=0;
     const s=velocity.length();
-    if(player.current==='HaDiKnockdown'||player.movementCast&&player.lock>0){player.turnVelocity=0;}else if(s>.28){const yaw=Math.atan2(velocity.x,velocity.z),turn=fluidYaw(player.group.rotation.y,yaw,player.turnVelocity,player.avatarActive?dt*.64:dt);player.group.rotation.y=turn.yaw;player.turnVelocity=turn.velocity;}else player.turnVelocity*=Math.exp(-18*dt);
+    if(player.current==='HaDiKnockdown'||player.movementCast&&player.lock>0){player.turnVelocity=0;}else if(lateral){}else if(s>.28){const yaw=Math.atan2(velocity.x,velocity.z),turn=fluidYaw(player.group.rotation.y,yaw,player.turnVelocity,player.avatarActive?dt*.64:dt);player.group.rotation.y=turn.yaw;player.turnVelocity=turn.velocity;}else player.turnVelocity*=Math.exp(-18*dt);
     mage.stepJumpActor(player,dt);
     p.y=player.ground+Math.max(0,state.height);
     mage.locomotion(player,s,dt);

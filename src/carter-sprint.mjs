@@ -39,7 +39,7 @@ function denseCycle(T,source,sub=4){
  }
  return out;
 }
-export function buildCarterSprint(T,model){
+export function buildCarterSprint(T,model,{authored=false}={}){
  // Convert the original source world deltas into this rig's local tracks.
  // This shorter, stylized body cannot use the service model's crouched hip
  // offset unchanged; correct its silhouette and sample the actual boot sole.
@@ -96,7 +96,7 @@ export function buildCarterSprint(T,model){
   root.position.copy(rootPos);
   model.updateWorldMatrix(true,true);
   for(const j of joints){
-   delta.fromArray(row,1+j.i*4).normalize();upright(j,delta);
+   delta.fromArray(row,1+j.i*4).normalize();if(!authored)upright(j,delta);
    j.bone.parent.getWorldQuaternion(parentInv).invert();
    local.copy(parentInv).multiply(modelQ).multiply(delta).multiply(j.worldRest).normalize();
    if(j.values.length){const prev=new T.Quaternion().fromArray(j.values,j.values.length-4);if(prev.dot(local)<0)local.set(-local.x,-local.y,-local.z,-local.w);}

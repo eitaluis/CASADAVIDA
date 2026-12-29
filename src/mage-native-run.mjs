@@ -2,7 +2,7 @@
 // retarget, the source is the exact full 66-joint animation embedded in
 // the mage GLB; authored body/hip/leg positions, rotations and scales.
 export const HUMAN_RUN_SPEED=5.6,HUMAN_RUN_STRIDE_PACE=5.6;
-export const HUMAN_RUN='Run',HUMAN_RUN_STAFF='MageNativeStaffRun';
+export const HUMAN_RUN='CarterSprint',HUMAN_RUN_STAFF='CarterSprintStaff';
 export const RUN_CARRY_PALM=[0,.072,.018],RUN_CARRY_AXIS=[-1,0,0];
 export function buildNativeStaffRun(T,model,baseClip){
  const all=new Map();model.traverse(b=>{if(b.isBone)all.set(b.name,b);});

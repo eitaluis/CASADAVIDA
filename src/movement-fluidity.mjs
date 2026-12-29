@@ -8,9 +8,9 @@ export function analogMovement(x,y,dead=.10){
  return {x:x/n*strength,y:y/n*strength,strength};
 }
 // Bounded angular acceleration keeps the actual body turn from snapping.
-export function fluidYaw(current,target,velocity,dt){
+export function fluidYaw(current,target,velocity,dt,{maxTurn=8,response=18,gain=14}={}){
  const diff=normAngle(target-current);if(Math.abs(diff)<.001)return {yaw:current+diff,velocity:0};
- const desired=clamp(diff*14,-8,8),next=velocity+(desired-velocity)*exp(18,dt),delta=next*dt;
+ const desired=clamp(diff*gain,-maxTurn,maxTurn),next=velocity+(desired-velocity)*exp(response,dt),delta=next*dt;
  if(delta*diff>0&&Math.abs(delta)>=Math.abs(diff))return {yaw:current+diff,velocity:0};
  return {yaw:current+delta,velocity:next};
 }
