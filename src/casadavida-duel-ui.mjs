@@ -166,7 +166,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
  }
  function openDialog(dialog){
   if(!active||modal||!model?.enabled)return false;modal=dialog;onModal(true);
-  if(joystickPointer!==null){joystickPointer=null;q('.cdv-joystick span').style.transform='translate(0,0)';onCommand('move',{x:0,y:0});}
+  resetJoystick();
   dialog.showModal();return true;
  }
  function openGrimoire(){if(!openDialog(grimoire))return false;draft=ids.slice();selected=0;g('.cdv-save-status').textContent='Alterações salvas automaticamente';renderGrimoire();return true;}
@@ -212,17 +212,25 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
  for(const d of [grimoire,inventory,result])listen(d,'close',()=>{if(modal===d){modal=null;onModal(false);}});
  listen(result,'click',e=>{if(e.target.closest('.cdv-retry'))onCommand('retry');else if(e.target.closest('.cdv-back'))onCommand('exit');});
  const joystick=q('.cdv-joystick');
+ function resetJoystick(){
+  const pointer=joystickPointer;joystickPointer=null;
+  joystick.firstElementChild.style.transform='translate(0,0)';
+  onCommand('move',{x:0,y:0});
+  if(pointer!==null&&joystick.hasPointerCapture?.(pointer)){try{joystick.releasePointerCapture(pointer);}catch{}}
+ }
+ listen(doc.defaultView,'blur',resetJoystick);
+ listen(doc,'visibilitychange',()=>{if(doc.hidden)resetJoystick();});
  function movement(e){
   const rect=joystick.getBoundingClientRect(),r=Math.min(rect.width,rect.height)*.42;let x=(e.clientX-(rect.x+rect.width*.5))/r,y=(e.clientY-(rect.y+rect.height*.5))/r;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}
   joystick.firstElementChild.style.transform='translate('+x*r+'px,'+y*r+'px)';command('move',{x,y:-y});
  }
- listen(joystick,'pointerdown',e=>{if(modal||!active||joystickPointer!==null)return;joystickPointer=e.pointerId;joystick.setPointerCapture?.(e.pointerId);movement(e);});
+ listen(joystick,'pointerdown',e=>{if(modal||!active||joystickPointer!==null)return;joystickPointer=e.pointerId;if(e.cancelable)e.preventDefault();try{joystick.setPointerCapture?.(e.pointerId);}catch{}movement(e);});
  listen(joystick,'pointermove',e=>{if(joystickPointer===e.pointerId)movement(e);});
- for(const ev of ['pointerup','pointercancel','lostpointercapture'])listen(joystick,ev,e=>{if(joystickPointer!==e.pointerId)return;joystickPointer=null;joystick.firstElementChild.style.transform='translate(0,0)';command('move',{x:0,y:0});});
+ for(const ev of ['pointerup','pointercancel','lostpointercapture'])listen(doc,ev,e=>{if(joystickPointer===e.pointerId)resetJoystick();},true);
  listen(doc,'keydown',e=>{if(!active||e.repeat||e.target.closest?.('input,select,textarea,[contenteditable]'))return;if(modal){if(['Space','KeyF','KeyR','KeyE','KeyL','KeyQ','KeyW','KeyA','KeyS','KeyD','Digit1','Digit2','Digit3','Digit4'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();}return;}const k=e.code;const card=e.target.closest?.('[data-target]');if(card&&['Enter','Space'].includes(k)){command('target',card.dataset.target);e.preventDefault();e.stopImmediatePropagation();return;}const slot=/^Digit([1-4])$/.exec(k);if(slot){const id=ids[+slot[1]-1];if(id)command('cast',id);}else if(k==='KeyF')command('attack');else if(k==='KeyR')command('object');else if(k==='KeyE')command('interact');else if(k==='Space'){if(model?.jumpRemaining!==0)command('jump');}else if(k==='KeyL')command('lock');else if(k==='KeyQ')command('target-next');else if(k==='KeyB')openGrimoire();else if(k==='KeyI')openInventory();else return;e.preventDefault();e.stopImmediatePropagation();},true);
  function update(snapshot){
   // Caller is authoritative; omit unknown stats. Do not derive HP from mana.
-  if(!snapshot||snapshot.active===false){active=false;root.hidden=true;return;}
+  if(!snapshot||snapshot.active===false){active=false;resetJoystick();root.hidden=true;return;}
   model=snapshot;active=true;root.hidden=false;root.dataset.mode=snapshot.mode==='2v2'?'2v2':'1v1';
   team(q('.yours'),snapshot.allies);team(q('.rivals'),snapshot.rivals);renderWheel();
   const type=duelPrimaryAction(snapshot.equipped),attack=q('.cdv-attack');if(attack.dataset.kind!==type.kind){attack.dataset.kind=type.kind;attack.innerHTML=icon(type.kind)+'<span>Atacar</span><kbd>F</kbd>';attack.setAttribute('aria-label',type.aria);}attack.disabled=!snapshot.enabled;
@@ -237,6 +245,6 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
  }
  function feedback(message){const msg=typeof message==='string'?message.trim():'';if(!msg||msg===lastFeedback)return;lastFeedback=msg;const tip=q('.cdv-combat-feedback');tip.textContent=msg;tip.hidden=false;clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>{tip.hidden=true;lastFeedback='';},2200);}
  function showResult(snapshot){if(!snapshot||!['victory','defeat','draw','interrupted'].includes(snapshot.outcome))return false;
- const labels={victory:'Vitória',defeat:'Derrota',draw:'Empate',interrupted:'Duelo encerrado'};result.dataset.outcome=snapshot.outcome;result.querySelector('h2').textContent=labels[snapshot.outcome];result.querySelector('.cdv-result-detail').textContent=String(snapshot.detail??'');if(modal)modal.close();modal=result;onModal(true);result.showModal();return true;}
- return {update,showResult,feedback,openGrimoire,openInventory,get ids(){return ids.slice();},get catalog(){return catalog.slice();},destroy(){clearTimeout(feedbackTimer);for(const f of cleanup)f();if(modal)modal.close();[root,grimoire,inventory,result].forEach(n=>n.remove());}};
+ const labels={victory:'Vitória',defeat:'Derrota',draw:'Empate',interrupted:'Duelo encerrado'};result.dataset.outcome=snapshot.outcome;result.querySelector('h2').textContent=labels[snapshot.outcome];result.querySelector('.cdv-result-detail').textContent=String(snapshot.detail??'');if(modal)modal.close();modal=result;resetJoystick();onModal(true);result.showModal();return true;}
+ return {update,showResult,feedback,openGrimoire,openInventory,get ids(){return ids.slice();},get catalog(){return catalog.slice();},destroy(){resetJoystick();clearTimeout(feedbackTimer);for(const f of cleanup)f();if(modal)modal.close();[root,grimoire,inventory,result].forEach(n=>n.remove());}};
 }

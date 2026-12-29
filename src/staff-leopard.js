@@ -7,6 +7,7 @@ import {createStaffThrowArc,sampleStaffThrowArc,crossedStaffThrowApex,staffThrow
 // Approved Leopard Animation Run by GremorySaiyan (CC BY 4.0). Native run; other takes adapted from Grab3D Snow Leopard CC0.
 // Asset has the original skin, scaled uniformly to metres, +Y up, facing +Z.
 const POUNCE_DURATION=.78,POUNCE_CONTACT=.78*(.31/1.0833334);
+const POUNCE_STOP=1.35,POUNCE_RESUME=1.65,POUNCE_SETTLE=.18;
 const LEOPARD_URLS = [
   new URL('../assets/models/leopard-gremory.glb?v=leopard-native-pounce-20261226a',import.meta.url).href
 ];
@@ -36,7 +37,7 @@ export function createStaffLeopard({
   let state = 'idle';
   let stateTime = 0;
   const maxHealth = 3;
-  const vulnerable = () => Boolean(leopard && ['hunting','sniffing','lying','pouncing','recoiling'].includes(state));
+  const vulnerable = () => Boolean(leopard && ['hunting','ready','sniffing','lying','pouncing','recoiling'].includes(state));
   let health = 0;
   let hitGrace = 0;
   let returnToHand = false;
@@ -412,7 +413,7 @@ export function createStaffLeopard({
       onMessage('O modelo do leopardo falhou antes. Tentando carregar novamente.');
       loadLeopardAsset();
     }
-    health = maxHealth; hitGrace = 0; returnToHand = false;summonSerial++;
+    health = maxHealth; hitGrace = 0; attackCooldown=0; returnToHand = false;summonSerial++;
     staff = staffObject;
     staffReveal.value = 1;
     reveal.value = 1;
@@ -445,7 +446,11 @@ export function createStaffLeopard({
     target = nextTarget;
     state = 'hunting';
     stateTime = 0;
-    play('run');
+  }
+
+  function beginReady(nextTarget) {
+    target=nextTarget; state='ready'; stateTime=0;
+    play('idle',.14);
   }
 
   function beginSniffing() {
@@ -492,7 +497,7 @@ export function createStaffLeopard({
 
   function update(dt, playerPosition, forward, zone) {
     if (disposed || state === 'idle') return;
-    if(target&&!targetVisible(target)&&(state==='hunting'||state==='pouncing'))beginSniffing();
+    if(target&&!targetVisible(target)&&['hunting','ready','pouncing'].includes(state))beginSniffing();
     stateTime += dt;
     attackCooldown = Math.max(0, attackCooldown - dt);
     hitGrace=Math.max(0,hitGrace-dt);
@@ -578,22 +583,22 @@ export function createStaffLeopard({
         reveal.value = 1;
         leopard.position.y = floorY;
         leopardCastsShadow(true);
-        play('run',.14);
+        play('idle',.14);
         state = 'hunting';
         stateTime = 0;
       }
       return;
     }
 
-    if(duelSummon&&leopard&&['hunting','pouncing','sniffing','lying'].includes(state)&&onDuelMotion(leopard.position,leopard.position,{probe:true})==='return'){
+    if(duelSummon&&leopard&&['hunting','ready','pouncing','sniffing','lying'].includes(state)&&onDuelMotion(leopard.position,leopard.position,{probe:true})==='return'){
       leopardCastsShadow(false);state='transforming-back';stateTime=0;
     }
-    if (state === 'hunting' || state === 'sniffing' || state === 'lying') {
+    if (state === 'hunting' || state === 'ready' || state === 'sniffing' || state === 'lying') {
       const nextTarget = nearestTarget(leopard?.position || playerPosition, summonZone || zone);
       if (nextTarget) {
-        if (state !== 'hunting' && state !== 'pouncing') beginHunt(nextTarget);
+        if (state !== 'hunting' && state !== 'ready') beginHunt(nextTarget);
         target = nextTarget;
-      } else if (state === 'hunting') {
+      } else if (state === 'hunting' || state === 'ready') {
         beginSniffing();
       }
     }
@@ -606,14 +611,16 @@ export function createStaffLeopard({
       destination.y = floorY;
       const toTarget = destination.sub(leopard.position);
       const distance = Math.hypot(toTarget.x, toTarget.z);
-      if (distance <= 1.45 && attackCooldown <= 0) {
-        beginPounce(target);
+      if (distance <= POUNCE_STOP + .01) {
+        setDirection(toTarget);
+        beginReady(target);
         return;
       }
       if (distance > 0.08) {
         const direction = toTarget.setY(0).normalize();
         setDirection(direction);
-        const step = Math.min(distance - 1.15, 4.2 * dt);
+        const step = Math.min(distance - POUNCE_STOP, 4.2 * dt);
+        const beforeStep=leopard.position.clone();
         if (step > 0) {
           const candidate = leopard.position.clone().addScaledVector(direction, step);
           const court=duelSummon?onDuelMotion(leopard.position,candidate):null;
@@ -629,30 +636,32 @@ export function createStaffLeopard({
             if (alternatives.length) leopard.position.copy(alternatives[0]);
           }
         }
-        play('run');
+        if(leopard.position.distanceToSquared(beforeStep)>1e-8)play('run',.14);
+        else play('idle',.14);
       }
+      return;
+    }
+
+    if (state === 'ready' && leopard && target) {
+      const toTarget=target.position.clone().sub(leopard.position).setY(0);
+      const distance=toTarget.length();
+      if(distance>POUNCE_RESUME){beginHunt(target);return;}
+      setDirection(toTarget);
+      if(attackCooldown<=0 && stateTime>=POUNCE_SETTLE)beginPounce(target);
       return;
     }
 
     if (state === 'pouncing' && leopard && target) {
       attackTime += dt;
-      const phase = THREE.MathUtils.clamp(attackTime / POUNCE_DURATION, 0, 1);
-      const direction = target.position.clone().sub(leopard.position).setY(0);
-      if (direction.lengthSq() > 0.001) setDirection(direction);
-      // The donor has its own airborne pose and lift. Only safe horizontal approach belongs to the gameplay group.
-      const distance=Math.hypot(direction.x,direction.z);
-      const travel=phase<.43?Math.min(Math.max(0,distance-.67),dt*2.9):0;
-      const lungePosition=leopard.position.clone().addScaledVector(lastDirection,travel);
-      lungePosition.y = floorY;
-      const court=duelSummon?onDuelMotion(leopard.position,lungePosition):null;
-      if(court==='return'){leopardCastsShadow(false);state='transforming-back';stateTime=0;return;}
-      if (!isBlocked(lungePosition)&&court!=='wall') leopard.position.copy(lungePosition);
+      // Planted body: the approved pounce clip supplies crouch and forepaw
+      // movement. Do not run or drag the root toward a moving target.
       leopard.position.y=floorY;
       // Source pounce forepaws reach forward between 0.25 and 0.35 seconds.
       if (!attackResolved && attackTime >= POUNCE_CONTACT) {
         attackResolved = true;
         const livePosition = target.state?.group?.position || target.position;
-        const inReach = Math.hypot(livePosition.x - leopard.position.x, livePosition.z - leopard.position.z) <= 1.85;
+        const offset=livePosition.clone().sub(leopard.position);
+        const inReach=offset.lengthSq()<=1.85*1.85 && (offset.x*lastDirection.x+offset.z*lastDirection.z)>=-.05;
         if (inReach) {
           const message = attackTarget(target.state || target, lastDirection.clone(),leopard.position.clone());
           if (message) onMessage(message);
@@ -661,9 +670,7 @@ export function createStaffLeopard({
       }
       if (attackTime >= POUNCE_DURATION) {
         leopard.position.y = floorY;
-        state = 'hunting';
-        stateTime = 0;
-        play('run');
+        beginReady(target);
       }
       return;
     }
@@ -723,14 +730,14 @@ export function createStaffLeopard({
       if(!duelSummon||summonZone!==zone||!vulnerable()||health<=0)return null;
       const chest=leopardChest?.getWorldPosition(new THREE.Vector3())??leopard.position.clone().add(new THREE.Vector3(0,.40,0));
       const feet=leopard.position.clone();feet.y=Math.max(floorY,chest.y-.42);
-      return {id:'leopard-'+summonSerial,kind:'leopard',position:feet,chest,radius:.53,health,maxHealth,engaged:Boolean(target?.waltDuel&&['hunting','pouncing'].includes(state)),receiveHit};
+      return {id:'leopard-'+summonSerial,kind:'leopard',position:feet,chest,radius:.53,health,maxHealth,engaged:Boolean(target?.waltDuel&&['hunting','ready','pouncing'].includes(state)),receiveHit};
     },
     get pickupInteractable() {
       return state === 'staff-dropped' ? staffInteractable : null;
     },
     get status() {
       return { state, health, maxHealth, loadState, loadError, modelUrl: LEOPARD_URLS[loadAttemptIndex], credit: LEOPARD_CREDIT,
-        animation:activeAction?.getClip()?.name??null,
+        animation:activeAction?.getClip()?.name??null,position:leopard?.position.toArray()??null,attackCooldown,attackTime,
         flight:flight?{elapsed:flight.elapsed,apex:flight.arc.apexTime,apexY:flight.arc.apexY,travelTime:flight.arc.travelTime,
           position:flight.position.toArray(),velocity:flight.velocity.toArray(),morphAt:flight.morphStarted,staffVisible:staff?.visible,animalVisible:Boolean(leopard),reveal:reveal.value,shaft:shaftAim.measure(staff,flight.velocity)}:null };
     },
