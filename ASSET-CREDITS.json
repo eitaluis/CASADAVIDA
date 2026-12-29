@@ -755,6 +755,30 @@
       "sha256": "072571dac5fe2448b7e51b9daf76dbe62659ec1bab45c335ceded02903e04971",
       "runtimeImported": true,
       "role": "HitChest official source animation retargeted to current 66-joint mage; static tracks compacted, source poses retained."
+    },
+    {
+      "id": "necromancy-abyss-pool",
+      "path": "assets/vfx/divine/necromancy-abyss-pool-floor.png",
+      "source": "https://vinish-vfx.pages.dev/dark-and-shadow/abyss_pool_loop_sheet_1024.png",
+      "author": "vinish.dev",
+      "license": "CC BY 4.0",
+      "licenseSource": "https://vinish.dev/free-vfx/dark-and-shadow",
+      "sha256": "6ea0ead84be42a5d9d3dd101bb98e248bef990762f9e65ff86b40251f6f6656c",
+      "sourceSHA256": "b6fa564451f8cdc73455f8298bba4e80fd85719018d0cda81250c0010d7760a6",
+      "bytes": 671115,
+      "role": "Approved A portal; 64 original frames cropped to circular floor projection"
+    },
+    {
+      "id": "necromancy-wraith-smoke",
+      "path": "assets/vfx/divine/necromancy-wraith-smoke.png",
+      "source": "https://vinish-vfx.pages.dev/dark-and-shadow/wraith_smoke_loop_sheet_1024.png",
+      "author": "vinish.dev",
+      "license": "CC BY 4.0",
+      "licenseSource": "https://vinish.dev/free-vfx/dark-and-shadow",
+      "sha256": "11408f8d7d2a524e6de006cf2fb2ed4cfff27cfd5ef5fe65ed495ac24858588c",
+      "sourceSHA256": "11408f8d7d2a524e6de006cf2fb2ed4cfff27cfd5ef5fe65ed495ac24858588c",
+      "bytes": 590440,
+      "role": "Original 64-frame Wraith Smoke transparent sheet; subtle smoke surrounding portal."
     }
   ]
 }

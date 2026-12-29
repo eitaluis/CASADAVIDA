@@ -48,3 +48,5 @@ Detalhes e hashes de arquivos em ASSET-CREDITS.json. Consulte também os avisos 
 
 - **Fire Prison approved C:** Unity Labs Paris / Thomas Iché, [free CC0 VFX flipbooks](https://unity.com/pt/blog/engine-platform/free-vfx-image-sequences-flipbooks), Flame03 and Flame03-hollow, original 64 frames converted losslessly to WebP. Bilateral raising gesture derived from existing CC0 approved Storm H + native SpellReady; release at 0.90 s, head stable.
 - A'MAX postura B: **Mesh2Motion** [Two Hand Blast](https://github.com/Mesh2Motion/mesh2motion-app/blob/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/human/animations/two-hand-blast.glb), CC0 1.0, retarget e ajuste bilateral ao cajado com centro fixo. Preserva o efeito visual aprovado, o impulso e a locomoção durante feitiço; ver licenses/AMAX-TWO-HAND-BLAST-CC0.md.
+
+- **Prisão sombria A:** [Abyss Pool Loop and Wraith Smoke Loop](https://vinish.dev/free-vfx/dark-and-shadow) by vinish.dev, CC BY 4.0. Pool frames cropped for floor projection; smoke unchanged. Continuous articulated hands reuse original Casa da Vida fitted hand mesh (same anatomical chirality and grip), scaled to target ankle.
