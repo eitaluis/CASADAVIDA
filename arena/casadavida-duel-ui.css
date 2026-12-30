@@ -301,3 +301,12 @@
 .cdv-intro-title::after{content:"";display:block;margin:.65rem auto 0;width:6rem;height:1px;background:linear-gradient(90deg,transparent,#ffdf97,transparent)}
 .cdv-intro-skip{position:absolute;right:max(1.15rem,env(safe-area-inset-right));bottom:max(1.15rem,env(safe-area-inset-bottom));pointer-events:auto;color:#ffedbf;font:500 .78rem system-ui;background:#172323a6;backdrop-filter:blur(5px);border:1px solid #e5bf78a8;border-radius:999px;padding:.65rem 1rem;min-height:44px;cursor:pointer;touch-action:manipulation}
 .cdv-intro-skip:focus-visible{outline:2px solid #ffdf97;outline-offset:3px}
+/* A single contextual staff button opens both companion forms; no new spell
+   slot or input modal. Each option can be used with the other thumb moving. */
+.cdv-familiar-choice{position:absolute;right:calc(var(--right) + var(--attack) + 132px);bottom:calc(var(--bottom) + 5px + var(--skill)*1.96 + 52px);display:flex;gap:6px;background:#132531ed;padding:6px;border:1px solid #bd985e;border-radius:11px;box-shadow:0 6px 22px #10131b70;z-index:14;pointer-events:auto}
+.cdv-familiar-choice[hidden]{display:none}
+.cdv-familiar-choice button{display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:70px;min-height:53px;border:1px solid #9f804b;border-radius:8px;background:#213846;color:#ffe4ae;font:600 11px/1.1 system-ui,sans-serif;padding:5px;gap:3px;touch-action:none}
+.cdv-familiar-choice button:disabled{opacity:.42}
+.cdv-familiar-choice svg{width:27px;height:27px;stroke:#ffe2a4;fill:none}
+@media(max-height:480px){.cdv-familiar-choice{right:calc(var(--right) + var(--attack) + 93px);bottom:calc(var(--bottom) + var(--skill)*2 + 50px)}.cdv-familiar-choice button{min-width:58px;min-height:46px}}
+@media(max-width:480px) and (orientation:portrait){.cdv-familiar-choice{right:calc(var(--right) + 115px);bottom:calc(var(--bottom) + 145px)}}

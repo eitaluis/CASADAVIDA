@@ -27,9 +27,20 @@
       "license": "CC BY 4.0",
       "bytes": 2456428,
       "sha256": "889bebb10d63e1ded02df17cd55f25e3f0308bfde75244b025e6a99d2ee3827f",
-      "runtimeImported": true,
+      "runtimeImported": false,
       "role": "Milhafre gigante transformado a partir de cajado; modelo e movimentos adaptados.",
       "path": "assets/models/sadie/sadie-kite.glb"
+    },
+    {
+      "id": "beasts-golden-eagle",
+      "source": "https://github.com/danielgruginski/Beasts/tree/7158db36ad97b968c861f830185d78c3a39f70d6",
+      "author": "Daniel Gruginski",
+      "license": "CC0-1.0",
+      "bytes": 3196564,
+      "sha256": "10a7aa8cbe827df126bc555e5be9bf09fdcb37ad053b74a46812ace04d56c9c0",
+      "runtimeImported": true,
+      "role": "Staff raptor: source-native flight, talon Dive strike, adapted route and attack contacts.",
+      "path": "assets/models/sadie/beasts-golden-eagle.glb"
     },
     {
       "id": "openvfx-hawi-openvfx-crescent-flight-centered",

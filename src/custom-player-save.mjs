@@ -34,7 +34,7 @@ export function profileFromCustomSave(save){
  return Object.freeze({...p,custom:true,shortName:p.name.split(' ')[0],mageClass:p.classId==='divine-words'?'divine':p.classId,ready:true,
   source:toAraCreatorSource(p.appearance,{name:p.name}),sourceKind:'ara-source',attachCarterAccessories:false,sharedMotion:true,appearanceReady:true,
   characterDetail:'low',horusAvatar:combat,horusFists:combat,maxJumps:2,canKhopesh:combat,combatCombo:combat,staffEquipmentReady:true,
-  birdForm:'falcon',birdReady:true,staffSummon:divine?'giant-kite':'leopard',staffSummonReady:true,staffSummonChoices:[{id:divine?'giant-kite':'leopard',label:divine?'Milhafre':'Leopardo',ready:true}],waxGuardian:true,
+  birdForm:'falcon',birdReady:true,staffSummon:divine?'giant-kite':'leopard',staffSummonReady:true,staffSummonChoices:[{id:'leopard',label:'Felino',ready:true},{id:'giant-kite',label:'Milhafre',ready:true}],waxGuardian:true,
   specialtySpells:Object.freeze(specialtySpells)});
 }
 const elementalMap=Object.freeze({'a-max':['fire'],'fire-prison':['fire'],'fire-comet':['fire'],'earth-wave':['earth'],'earthquake':['earth'],'alyssa-earth':['earth'],'alyssa-quake':['earth'],'water-wave':['water'],'water-prison':['water'],'elemental-water-wave':['water'],'elemental-ice-trail':['water'],lightning:['air','lightning'],storm:['air','lightning'],'amos-lightning':['air','lightning'],'amos-storm':['air','lightning']});

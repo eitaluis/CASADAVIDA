@@ -5,16 +5,16 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {createFlightAssetBuffer,parseFlightAsset} from './flight-asset-buffer.mjs?v=approved-20261227-01';
 
-// Sadie's independent staff companion. Approved Restore50-derived kite;
-// no dependency on Carter's player flight shell or leopard actor.
-export const KITE_ASSET=new URL('../assets/models/sadie/sadie-kite.glb?v=sadie-kite-20261226a',import.meta.url);
+// Staff raptor: approved Beasts Golden Eagle, original CC0 native flight and Dive.
+// World trajectory and physical contact are authoritative, skeleton remains native.
+export const KITE_ASSET=new URL('../assets/models/sadie/beasts-golden-eagle.glb?v=beasts-cc0-20261229',import.meta.url);
 export const GIANT_KITE_WINGSPAN=4.6;
-const CREDIT='Peregrine Falcon In Flight, restore50, CC BY 4.0; adapted into Sadie\'s kite';
+const CREDIT='Golden Eagle — Daniel Gruginski, Beasts, CC0 1.0; native flight and Dive strike.';
 const MAX_HEALTH=3;
-const MAX_SEEK=24;
-const MAX_ACTIVE=24;
+const MAX_SEEK=42;
+const MAX_ACTIVE=30;
 const NUMBER_STEPS=1/45;
-const vulnerableState=new Set(['hunting','hovering','swooping','recoiling']);
+const vulnerableState=new Set(['hunting','hovering','swooping','circling','recoiling']);
 const cleanText=m=>typeof m==='string'?m.replace(/leopardo/gi,'milhafre').replace(/Carter/g,'Sadie'):m;
 
 function revealMaterials(root,uniform){
@@ -57,7 +57,7 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
  let state='idle',stateTime=0,elapsed=0,health=0,hitGrace=0,cooldown=0;
  let zone=null,bounds=null,floor=0,duel=false,lastFree=null,heading=new THREE.Vector3(0,0,1);
  let target=null,noTarget=0,flight=null,bird=null,mixer=null,actions={},activeAction=null,staff=null,pickup=null;
- let returnToHand=false,attack=null,misses=0,summonSerial=0,hitVisual=null,bodyCenter=null;
+ let returnToHand=false,attack=null,misses=0,summonSerial=0,hitVisual=null,bodyCenter=null,feet=[],passes=0,orbit=null,wind=null,lastContact=null;
  const reveal={value:0},staffReveal={value:1};const up=new THREE.Vector3(0,1,0),shaftAim=createStaffShaftAim(THREE);
  const clamp=THREE.MathUtils.clamp,smooth=THREE.MathUtils.smoothstep;
  const message=m=>{if(m)onMessage(cleanText(m));};
@@ -67,7 +67,7 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
   const geometry=new THREE.BufferGeometry(),positions=new Float32Array(24*3);
   geometry.setAttribute('position',new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
   const material=new THREE.PointsMaterial({color:0xffce7d,size:.075,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
-  const obj=new THREE.Points(geometry,material);obj.name='Sadie · metamorfose do cajado';obj.visible=false;obj.frustumCulled=false;scene.add(obj);
+  const obj=new THREE.Points(geometry,material);obj.name='Metamorfose do cajado';obj.visible=false;obj.frustumCulled=false;scene.add(obj);
   motes={obj,geometry,material,positions};return motes;
  }
  function pulse(at,p,spread){
@@ -88,11 +88,11 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
     if(loadAsset)gltf=await loadAsset();else{const bytes=await buffer.take();gltf=await parseFlightAsset(()=>loader.parseAsync(bytes,new URL('.',assetUrl).href));}
     if(disposed){disposeSource(gltf?.scene);return false;}
     const root=gltf.scene,clips=gltf.animations??[];
-    const names=new Set(clips.map(c=>c.name.toLowerCase()));
-    if(!root||!names.has('fly')||!names.has('glide')||!names.has('land'))throw Error('O modelo aprovado não tem Fly, Glide e Land.');
+    const names=new Set(clips.map(c=>c.name.replace(/^Eagle[_ :.-]*/i,'').toLowerCase()));
+    if(!root||!names.has('fly')||!names.has('glide')||!names.has('land')||!names.has('dive'))throw Error('O modelo aprovado não tem Fly, Glide, Land e Dive.');
     const bb=new THREE.Box3().setFromObject(root),width=bb.max.x-bb.min.x;
     if(!Number.isFinite(width)||width<.1)throw Error('Malha da ave inválida.');
-    scale=GIANT_KITE_WINGSPAN/width;source=root;sourceClips=clips;
+    scale=GIANT_KITE_WINGSPAN/width;source=root;sourceClips=clips.map(c=>new THREE.AnimationClip(c.name.replace(/^Eagle[_ :.-]*/i,''),c.duration,c.tracks.filter(t=>!/(^|[/:.])Motion[.]position$/i.test(t.name))));
     revealMaterials(source,reveal);loadState='loaded';return true;
    }catch(e){if(gltf?.scene&&gltf.scene!==source)disposeSource(gltf.scene);if(!disposed){loadState='error';loadError=e;message('Não foi possível carregar o milhafre. Tente o cajado novamente.');}return false;}
    finally{loading=null;}
@@ -134,26 +134,26 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
   }
   return null;
  }
- function play(name,fade=.15){
+ function play(name,fade=.15,rate=1.22,once=false){
   const a=actions[name];if(!a||activeAction===a)return;
-  a.reset();a.enabled=true;a.setEffectiveWeight(1);a.setEffectiveTimeScale(1);a.setLoop(THREE.LoopRepeat,Infinity);a.play();
+  a.reset();a.enabled=true;a.setEffectiveWeight(1);a.setEffectiveTimeScale(rate);a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);a.clampWhenFinished=once;a.play();
   if(activeAction)activeAction.crossFadeTo(a,fade,false);activeAction=a;
  }
  function attach(p){
   if(!source)return false;
-  const model=cloneSkeleton(source);bird=new THREE.Group();bird.name='Milhafre gigante do cajado de Sadie';bird.add(model);
+  const model=cloneSkeleton(source);bird=new THREE.Group();bird.name='Milhafre gigante do cajado';bird.add(model);
   // Uniform outer scale is independent of native skeleton/wing keyframes.
-  bird.scale.setScalar(scale);bird.position.copy(p);setHeading(heading);bird.visible=true;
+  bird.scale.setScalar(scale);bird.position.copy(p);model.position.y=-1.5;setHeading(heading);bird.visible=true;
   model.traverse(n=>{if(n.isMesh){n.frustumCulled=false;n.castShadow=true;n.receiveShadow=true;}});
-  scene.add(bird);bodyCenter=model.getObjectByName('BirdBody')??null;
+  scene.add(bird);bodyCenter=model.getObjectByName('Hips')??model.getObjectByName('BirdBody')??null;feet=['Toe2_2L','Toe3_2L','Toe2_2R','Toe3_2R'].map(n=>model.getObjectByName(n)).filter(Boolean);
   hitVisual=createSummonHitVisual(THREE,{root:bird,model,height:1.02,width:.65,scale:.23,maxHealth:MAX_HEALTH});
   mixer=new THREE.AnimationMixer(model);actions={};
-  for(const clip of sourceClips){const k=clip.name.toLowerCase();if(['fly','glide','land'].includes(k))actions[k]=mixer.clipAction(clip);}
+  for(const clip of sourceClips){const k=clip.name.toLowerCase();if(['fly','glide','land','dive','hit'].includes(k))actions[k]=mixer.clipAction(clip);}
   play('fly');return true;
  }
  function discardBird(){
   if(bird){hitVisual?.dispose();hitVisual=null;bodyCenter=null;scene.remove(bird);mixer?.stopAllAction();for(const action of Object.values(actions))action.stop();mixer?.uncacheRoot(bird.children[0]);}
-  bird=null;mixer=null;actions={};activeAction=null;target=null;attack=null;
+  bird=null;mixer=null;actions={};activeAction=null;target=null;attack=null;feet=[];orbit=null;hideWind();
  }
  function removePickup(){if(pickup){removeInteractable(pickup);pickup=null;}}
  function reset(){
@@ -163,7 +163,7 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
   // The same held item survives the conjuration; restore its dissolve shader
   // before inventory makes it visible, or an equipped staff is invisible.
   staffReveal.value=1;
-  if(onPickup()){message('O milhafre voltou à forma de cajado e retornou à mão de Sadie.');reset();return true;}
+  if(onPickup()){message('O milhafre voltou à forma de cajado e retornou à mão do mago.');reset();return true;}
   transition('returning-to-hand');return false;
  }
  function beginReturn(toHand=false){
@@ -177,18 +177,18 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
   discardBird();hideVfx();staffReveal.value=1;staff.visible=true;
   staff.position.copy(position).setY(floor+.055);staff.quaternion.setFromUnitVectors(up,heading);staff.updateMatrixWorld(true);
   transition('staff-dropped');
-  pickup={name:'Cajado de Sadie no chão',label:'Cajado branco',description:'O milhafre voltou a ser o cajado. Aproxime-se para recolher.',prompt:'E / INTERAGIR · recolher cajado',position:staff.position,radius:1.85,
+  pickup={name:'Cajado no chão',label:'Cajado branco',description:'O milhafre voltou a ser o cajado. Aproxime-se para recolher.',prompt:'E / INTERAGIR · recolher cajado',position:staff.position,radius:1.85,
    onInteract:()=>{
     if(state!=='staff-dropped'||!staff)return null;
     if(!onPickup())return 'Não foi possível recolher o cajado agora.';
-    reset();return 'Cajado de Sadie recolhido.';
+    reset();return 'Cajado recolhido.';
    }};
   addInteractable(pickup);message('O milhafre voltou a ser o cajado. Aproxime-se para recolhê-lo.');
  }
  function summon({staff:obj,position,forward,zone:where,floor:base,bounds:limit,duel:match=false}={}){
   if(disposed||state!=='idle'||!obj||!position||!forward||!where)return false;
   if(loadState!=='loaded'){void prepare(true);return false;}
-  floor=Number.isFinite(base)?base:position.y;zone=where;bounds=limit??null;duel=match;health=MAX_HEALTH;hitGrace=0;cooldown=0;elapsed=0;noTarget=0;misses=0;returnToHand=false;
+  floor=Number.isFinite(base)?base:position.y;zone=where;bounds=limit??null;duel=match;health=MAX_HEALTH;hitGrace=0;cooldown=0;elapsed=0;noTarget=0;misses=0;returnToHand=false;passes=0;orbit=null;lastContact=null;
   setHeading(forward);lastFree=position.clone().setY(floor+.075);
   // Require a plausible large-wing opening before spending energy or throwing.
   const start=obj.position.clone(),launchPad=start.clone().addScaledVector(heading,1.65);launchPad.y=Math.max(floor+.8,start.y+.15);
@@ -196,7 +196,7 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
   if(!open){zone=null;bounds=null;duel=false;health=0;message('É preciso espaço para abrir as asas do milhafre gigante.');return false;}
   summonSerial++;staff=obj;reveal.value=0;staffReveal.value=1;revealMaterials(staff,staffReveal);staff.visible=true;removePickup();
   const arc=createStaffThrowArc(start.y,floor);flight={arc,position:start,velocity:heading.clone().multiplyScalar(staffThrowForwardSpeed(zone)).add(new THREE.Vector3(0,arc.launchY,0)),time:0,morphAt:null};shaftAim.align(staff,flight.velocity);
-  transition('staff-flight');message('Sadie arremessa o cajado branco.');return true;
+  transition('staff-flight');message('O mago arremessa o cajado.');return true;
  }
  function nearest(p){
   const list=getTargets({position:p.clone(),zone,duelSummon:duel})??[];
@@ -205,13 +205,13 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
    const dd=Math.hypot(q.x-p.x,q.z-p.z);if(dd<dist){dist=dd;best=t;}}
   return best;
  }
- function moveTo(goal,dt,speed=4.8){
+ function moveTo(goal,dt,speed=9.5,preserveHeading=false){
   const p=bird.position,d=getDirection(goal.clone().sub(p));
   const flatDistance=Math.hypot(goal.x-p.x,goal.z-p.z),q=p.clone();
-  if(birdClear(p,d))setHeading(d);
+  if(preserveHeading?birdClear(p,heading):birdClear(p,d)){if(!preserveHeading)setHeading(d);}
   else if(flatDistance>.025){misses+=dt;if(misses>2.1)beginReturn(false);return false;}
   if(flatDistance>.025)q.addScaledVector(d,Math.min(flatDistance,speed*dt));
-  q.y+=clamp(goal.y-q.y,-2.8*dt,2.8*dt);
+  q.y+=clamp(goal.y-q.y,-(preserveHeading?18:8.5)*dt,(preserveHeading?18:8.5)*dt);
   let result=walkSafe(p,q,heading);
   if(result==='return'){beginReturn(true);return false;}
   if(result==='wall'){
@@ -224,12 +224,25 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
   bird.position.copy(q);lastFree=grounded(q);misses=0;return true;
  }
  const targetPoint=t=>t?.state?.group?.position??t?.position;
- function startSwoop(t){target=t;attack={hit:false,origin:bird.position.clone(),p:targetPoint(t)?.clone()};transition('swooping');play('fly');}
+ const strikeAt=38/30,diveDuration=2.6;
+ function actualTalon(){bird.updateMatrixWorld(true);const points=feet.map(b=>b.getWorldPosition(new THREE.Vector3()));return points.length?points:null;}
+ function contactAt(t){const body=targetPoint(t);if(!body)return null;const q=(typeof t.chest==='function'?t.chest():t.chest)??body.clone().add(new THREE.Vector3(0,.95,0));return q;}
+ function startSwoop(t,mode='near'){target=t;const q=targetPoint(t);attack={hit:false,origin:bird.position.clone(),p:q?.clone(),direction:getDirection(q.clone().sub(bird.position)),mode,previous:null};transition('swooping');play('dive',.10,1.34,true);if(mode==='near'&&activeAction)activeAction.time=.86;}
+ function beginCircle(t){target=t;const q=targetPoint(t);const radial=getDirection(bird.position.clone().sub(q));orbit={angle:Math.atan2(radial.x,radial.z),age:0};transition('circling');play('fly',.18,1.32);}
+ function hideWind(){if(wind)wind.forEach(g=>g.visible=false);}
+ function wingWind(dt){if(!bird||!activeAction||!vulnerableState.has(state)||activeAction.getClip().name.toLowerCase()!=='fly'){hideWind();return;}const phase=activeAction.time/Math.max(.1,activeAction.getClip().duration),p=((phase+.75)%1)/.42;if(p>=1){hideWind();return;}
+  if(!wind){wind=Array.from({length:4},()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(19*3),3));const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xdfedff,transparent:true,opacity:0,depthWrite:false,toneMapped:false}));l.frustumCulled=false;scene.add(l);return l;});}
+  wind.forEach((g,i)=>{const side=i%2?1:-1,a=g.geometry.attributes.position;for(let k=0;k<19;k++){const u=k/18-.5;const v=new THREE.Vector3(side*(.9+p*1.2)+u*(1+p),-.15-p*.52-(i>1?.25:0),-.18-.55*u*u-p*.92).applyAxisAngle(up,bird.rotation.y).add(bird.position);a.setXYZ(k,v.x,v.y,v.z);}a.needsUpdate=true;g.material.opacity=.19*(1-p);g.visible=true;});
+ }
+ function strikeContact(t,at){const q=contactAt(t),pts=actualTalon();if(!q||!pts||!targetVisible(t))return null;
+  const last=attack.previous??pts;let best=null,bestD=Infinity;for(let i=0;i<pts.length;i++){const seg=pts[i].clone().sub(last[i]),l=seg.lengthSq(),k=l?clamp(q.clone().sub(last[i]).dot(seg)/l,0,1):0,p=last[i].clone().addScaledVector(seg,k);const d=p.distanceTo(q);if(d<bestD){bestD=d;best=p;}}attack.previous=pts;
+  lastContact={mode:attack.mode,distance:bestD,time:at,point:best?.toArray(),aim:q.toArray()};if(bestD>.53||!pointClear(best,.04,.12,t.state?.collider))return null;let clear=true;for(let i=1;i<4;i++){const p=best.clone().lerp(q,i/4);if(!pointClear(p,.04,.10,t.state?.collider)){clear=false;break;}}return clear?best:null;
+ }
  function receiveHit({attacker,zone:where,reach,kind='melee'}={}){
   if(!bird||!vulnerableState.has(state)||hitGrace>0||!attacker||where!==zone||!Number.isFinite(reach)||reach<0)return false;
-  if((kind==='melee'&&Math.abs(attacker.y-bird.position.y)>1.05)||Math.hypot(attacker.x-bird.position.x,attacker.z-bird.position.z)>reach)return false;
+  if((kind==='melee'&&Math.abs(attacker.y-bird.position.y)>1.45)||Math.hypot(attacker.x-bird.position.x,attacker.z-bird.position.z)>reach)return false;
   health=Math.max(0,health-1);hitGrace=.55;hitVisual?.trigger(attacker);if(health<=0){message('O milhafre perdeu a vitalidade. O cajado retorna à mão.');beginReturn(true);}
-  else {target=null;attack=null;transition('recoiling');play('glide',.08);message('O milhafre foi atingido · vitalidade '+health+'/'+MAX_HEALTH);}return true;
+  else {target=null;attack=null;transition('recoiling');play('hit',.08,1.2,true);message('O milhafre foi atingido · vitalidade '+health+'/'+MAX_HEALTH);}return true;
  }
  function step(dt,player,forward,where){
   if(state==='idle')return;
@@ -241,7 +254,7 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
   stateTime+=dt;elapsed+=dt;cooldown=Math.max(0,cooldown-dt);hitGrace=Math.max(0,hitGrace-dt);
   if(state==='returning-to-hand'){finishHand();return;}
   if(state==='staff-dropped')return;
-  if(state!=='transforming-back')mixer?.update(dt);
+  if(state!=='transforming-back')mixer?.update(dt);wingWind(dt);
   if(bird)hitVisual?.update(dt,health,duel&&vulnerableState.has(state));
   if(state==='recoiling'){if(stateTime>=.38){transition('hunting');play('fly');}return;}
   if(elapsed>MAX_ACTIVE&&vulnerableState.has(state)){beginReturn(false);return;}
@@ -264,39 +277,37 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
   if(state==='hunting'||state==='hovering'){
    if(duel&&court(bird.position,bird.position,true)==='return'){beginReturn(true);return;}
    target=nearest(bird.position);
-   if(target){noTarget=0;if(state!=='hunting')transition('hunting');const q=targetPoint(target);
-    const dist=Math.hypot(q.x-bird.position.x,q.z-bird.position.z);
-    if(dist<=1.70&&cooldown<=0){startSwoop(target);return;}
-    const goal=q.clone().addScaledVector(getDirection(bird.position.clone().sub(q)),1.27);goal.y=floor+.83;
-    if(dist>1.37){moveTo(goal,dt);play('fly');}else{play('fly');}
+   if(target){noTarget=0;if(state!=='hunting')transition('hunting');const q=targetPoint(target),contact=contactAt(target),dist=Math.hypot(q.x-bird.position.x,q.z-bird.position.z);
+    if(passes>=2&&cooldown<=0){beginCircle(target);return;}
+    const goal=q.clone().addScaledVector(getDirection(bird.position.clone().sub(q)),1.65);goal.y=contact.y+.43;
+    if(dist<=1.98&&Math.abs(goal.y-bird.position.y)<.85&&cooldown<=0){startSwoop(target,'near');return;}
+    moveTo(goal,dt,10.2);if(dist<2.1){setHeading(getDirection(q.clone().sub(bird.position)));}play('fly');
    }else{
-    noTarget+=dt;if(state!=='hovering')transition('hovering');
-    play('fly');
-    if(noTarget>=7){beginReturn(false);return;}
-    // A soft hover, not translation through the player or an artificial orbit.
-    const p=bird.position.clone();p.y=floor+.73+Math.sin(noTarget*3.2)*.10;
-    moveTo(p,dt,1.4);
+    noTarget+=dt;if(state!=='hovering')transition('hovering');play('fly');if(noTarget>=7){beginReturn(false);return;}
+    const p=bird.position.clone();p.y=floor+1.65+Math.sin(noTarget*3.2)*.10;moveTo(p,dt,1.4);
    }return;
   }
+  if(state==='circling'){
+   const q=targetPoint(target),contact=contactAt(target);if(!q||!targetVisible(target)){passes=0;transition('hunting');return;}
+   orbit.age+=dt;orbit.angle+=dt*1.45;const radius=5.8,goal=q.clone().add(new THREE.Vector3(Math.sin(orbit.angle)*radius,0,Math.cos(orbit.angle)*radius));goal.y=contact.y+3.0;
+   moveTo(goal,dt,12.5);if(state!=='circling')return;
+   if(orbit.age>=2.5&&Math.hypot(q.x-bird.position.x,q.z-bird.position.z)>=3.2){startSwoop(target,'pass');return;}
+   if(orbit.age>4.6){passes=0;transition('hunting');}return;
+  }
   if(state==='swooping'){
-   const q=targetPoint(target);
-   if(!q||!targetVisible(target)){target=null;transition('hunting');return;}
-   const p=clamp(stateTime/.66,0,1),d=getDirection(q.clone().sub(bird.position));
-   const goal=q.clone().addScaledVector(d,-1.14);goal.y=floor+.73-Math.sin(p*Math.PI)*.58;
-   if(p<.62)moveTo(goal,dt,4.8);else{const retreat=bird.position.clone().addScaledVector(d,-1.6*dt);retreat.y=floor+.83;moveTo(retreat,dt,3.4);}
-   if(state!=='swooping')return; // a shield or terrain interrupted before contact
-   if(!attack.hit&&p>=.49){
-    attack.hit=true;const live=targetPoint(target);const dist=Math.hypot(live.x-bird.position.x,live.z-bird.position.z);
-    // A single real physical contact per swoop, never a wing-wide hit.
-    if(dist<=1.85&&Math.abs(live.y-bird.position.y)<=1.05&&targetVisible(target)){
-      const end=grounded(live),start=grounded(bird.position);let clear=true;
-      // Training targets have solid bodies: probe only to 0.4m short of their centers.
-      for(let i=1;i<=4;i++){const t=start.clone().lerp(end,i/5);t.y=floor+.25;if(!pointClear(t,.06,.15,target.state?.collider)){clear=false;break;}}
-      if(clear)message(attackTarget(target.state??target,heading.clone(),start));
-    }
-    cooldown=duel?3.25:2.30;
-   }
-   if(p>=1){attack=null;transition('hunting');}return;
+   const q=targetPoint(target),aim=contactAt(target);if(!q||!aim||!targetVisible(target)){passes=0;attack=null;transition('hunting');return;}
+   const time=activeAction?.time??0,near=attack.mode==='near',u=clamp((time-(near?.86:0))/(strikeAt-(near?.86:0)),0,1),d=getDirection(q.clone().sub(bird.position),attack.direction);
+   // Fit native talons to the actual chest at the source's Strike mark. Only
+   // translation changes; original neck, feet and wing rotations stay native.
+   const pts=actualTalon();const center=pts?.reduce((acc,p)=>acc.add(p),new THREE.Vector3()).multiplyScalar(1/Math.max(1,pts?.length??1));
+   let goal;
+   if(time<=strikeAt+.10){goal=bird.position.clone();if(center)goal.add(aim.clone().sub(center).multiplyScalar(Math.min(1,.2+u*.8)));else goal.copy(aim);goal.y=clamp(goal.y,floor+.25,aim.y+4.2);if(!near&&time<strikeAt-.35)attack.direction.copy(d);setHeading(attack.direction);moveTo(goal,dt,near?15:16.5,true);}
+   else if(near){goal=q.clone().addScaledVector(attack.direction,-1.7);goal.y=aim.y+.65;setHeading(attack.direction);moveTo(goal,dt,10.3,true);}
+   else{goal=bird.position.clone().addScaledVector(attack.direction,12.3*dt);goal.y=aim.y+3.4;setHeading(attack.direction);moveTo(goal,dt,14.2,true);}
+   if(state!=='swooping')return;
+   if(!attack.hit&&time>=strikeAt-.17&&time<=strikeAt+.20){const p=strikeContact(target,time);if(p){attack.hit=true;message(attackTarget(target.state??target,heading.clone(),bodyCenter?.getWorldPosition(new THREE.Vector3())??p));}}
+   if(time>=strikeAt+.25&&!attack.hit)attack.previous=null;
+   if((near&&time>=1.86)||(!near&&time>=diveDuration-.04)){passes=near?passes+1:2;cooldown=near?.75:.15;attack=null;transition('hunting');play('fly',.18);if(!near)beginCircle(target);}return;
   }
   if(state==='transforming-back'){
    const p=smooth(stateTime,0,.72);reveal.value=1-p;pulse(bird.position,p,1.1);
@@ -316,10 +327,10 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
   combatPosition(where){return bird&&where===zone&&vulnerableState.has(state)?bird.position.clone():null;},
   combatTarget(where){if(!duel||!bird||where!==zone||!vulnerableState.has(state)||health<=0)return null;
     const chest=bodyCenter?.getWorldPosition(new THREE.Vector3())??bird.position.clone().add(new THREE.Vector3(0,.38,0));
-    return {id:'kite-'+summonSerial,kind:'kite',position:bird.position.clone(),chest,radius:.48,health,maxHealth:MAX_HEALTH,engaged:Boolean(target?.waltDuel&&['hunting','swooping'].includes(state)),receiveHit};},
+    return {id:'kite-'+summonSerial,kind:'kite',position:bird.position.clone(),chest,radius:.48,health,maxHealth:MAX_HEALTH,engaged:Boolean(target?.waltDuel&&['hunting','swooping','circling'].includes(state)),receiveHit};},
   get pickupInteractable(){return state==='staff-dropped'?pickup:null;},
-  get status(){return {state,health,maxHealth:MAX_HEALTH,loadState,loadError,modelUrl:assetUrl,credit:CREDIT,wingspan:GIANT_KITE_WINGSPAN,zone,clip:activeAction?.getClip().name??null,visible:Boolean(bird),position:bird?.position.clone()??null,flight:flight?{elapsed:flight.time,apex:flight.arc.apexTime,morphAt:flight.morphAt,position:flight.position.toArray(),shaft:shaftAim.measure(staff,flight.velocity)}:null};},
+  get status(){return {state,health,maxHealth:MAX_HEALTH,loadState,loadError,modelUrl:assetUrl,credit:CREDIT,lastContact,attackMode:attack?.mode??null,passes,wingspan:GIANT_KITE_WINGSPAN,zone,clip:activeAction?.getClip().name??null,visible:Boolean(bird),position:bird?.position.clone()??null,flight:flight?{elapsed:flight.time,apex:flight.arc.apexTime,morphAt:flight.morphAt,position:flight.position.toArray(),shaft:shaftAim.measure(staff,flight.velocity)}:null};},
   get active(){return state!=='idle'&&state!=='staff-dropped';},
-  dispose(){disposed=true;staffReveal.value=1;buffer?.dispose();removePickup();discardBird();hideVfx();if(motes){scene.remove(motes.obj);motes.geometry.dispose();motes.material.dispose();}if(staff&&state!=='idle')onPickup();disposeSource(source);source=null;}
+  dispose(){disposed=true;staffReveal.value=1;buffer?.dispose();removePickup();discardBird();hideVfx();if(wind){for(const g of wind){scene.remove(g);g.geometry.dispose();g.material.dispose();}wind=null;}if(motes){scene.remove(motes.obj);motes.geometry.dispose();motes.material.dispose();}if(staff&&state!=='idle')onPickup();disposeSource(source);source=null;}
  };
 }
