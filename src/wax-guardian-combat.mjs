@@ -1,6 +1,6 @@
 // Original guardian authority: actual socket-relative latch and repeated contacts.
 // Pure numeric state; host owns HP, shield, line-of-sight and opponent rig sockets.
-const LIFETIME=32, SEEK=6.2, TETHER=7.2, RELEASE=.233, LIMIT=3, STRIKE_INTERVAL=.92;
+const LIFETIME=32, SEEK=6.2, TETHER=7.2, RELEASE=.233, LIMIT=3, STRIKE_INTERVAL=.92, ARENA_SEEK=68, ARENA_SPRINT=5.9, MAX_LATCH_ATTEMPTS=8;
 export const GUARDIAN_CLIMB_RATE=1.15, GUARDIAN_PERCH_SECONDS=.17;
 const planar=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const point=(x,y,z)=>({x,y,z}),copy=p=>point(p.x,p.y,p.z);
@@ -13,7 +13,7 @@ function inverse(q){return{x:-q.x,y:-q.y,z:-q.z,w:q.w};}
 function rotate(q,v){const r=qmul(qmul(q,{...v,w:0}),inverse(q));return point(r.x,r.y,r.z);}
 function yawQ(y){return{x:0,y:Math.sin(y/2),z:0,w:Math.cos(y/2)};}
 export function createGuardianCombat({floor,clear,targets,hit,clips}){
- let phase='follow',age=0,time=0,lock=null,base=null,offset=null,success=0,lift=0,body=null,releaseFrom=null,contact=null,lastImpact=null,expired=false,trail=[],lastTrail=null,strikeCount=0,latchLocal=null,latchTurn=null,previousImpactCycle=-1,velocity=0;
+ let phase='follow',age=0,time=0,lock=null,base=null,offset=null,success=0,lift=0,body=null,releaseFrom=null,contact=null,lastImpact=null,expired=false,trail=[],lastTrail=null,strikeCount=0,latchLocal=null,latchTurn=null,previousImpactCycle=-1,velocity=0,attemptsOnLatch=0,stalled=0;
  const retry=new Map();
  function go(next){if(next!==phase){phase=next;time=0;}}
  function release(delay=.85){
@@ -21,7 +21,7 @@ export function createGuardianCombat({floor,clear,targets,hit,clips}){
   lock=null;offset=null;latchLocal=null;latchTurn=null;releaseFrom=copy(body??base);contact=null;go(lift>.03?'release':'follow');
  }
  const joint=t=>({position:t.latch?.position??t.crown,quaternion:t.latch?.quaternion??unit});
- const valid=(t,p)=>t&&t.health>0&&joint(t).position&&planar(t.position,p)<TETHER;
+ const valid=(t,p,arena)=>t&&t.health>0&&joint(t).position&&(arena||planar(t.position,p)<TETHER);
  function standoff(t,from){const dx=from.x-t.position.x,dz=from.z-t.position.z,d=Math.hypot(dx,dz),r=t.grip??.38;return d>.04?point(dx/d*r,0,dz/d*r):point(0,0,-r);}
  function floorAt(t,ref){const r=add(t.position,offset??point(0,0,0)),y=floor(r.x,r.z,ref.y);return Number.isFinite(y)?point(r.x,y,r.z):null;}
  function clearLane(a,t){const head=joint(t).position;if(!head)return false;const top=point(a.x,head.y+.10,a.z);return head.y>a.y+.68&&head.y<a.y+2.6&&clear(a,top,t.obstacle)&&clear(top,head,t.obstacle);}
@@ -49,14 +49,18 @@ export function createGuardianCombat({floor,clear,targets,hit,clips}){
  function step(dt,ctx,p){
   if(!base){base=copy(p);body=copy(p);}
   dt=Math.min(.05,dt);age+=dt;time+=dt;
-  if(!ctx.available||age>=LIFETIME||planar(ctx.position,base)>24)expired=true;
+  const arena=ctx.zone==='first-nome'&&ctx.duel===true;
+  // A summoned guardian in the arena is a combatant, not a short-radius
+  // pet. The two starting circles are 18m apart; retain the old leash
+  // outside the arena, but let the guardian pursue its opponent independently.
+  if(!ctx.available||age>=LIFETIME||(!arena&&planar(ctx.position,base)>24))expired=true;
   if(expired&&!['release','land'].includes(phase)){if(lift>.025)release();else return{expire:true,position:base};}
   if(!expired&&ctx.grounded!==false&&(!lastTrail||planar(ctx.position,lastTrail)>.27||Math.abs(ctx.position.y-lastTrail.y)>.23)){
    if(lastTrail&&planar(ctx.position,lastTrail)>10)trail=[];lastTrail=copy(ctx.position);trail.push(lastTrail);if(trail.length>270)trail.shift();
   }
   const combatZone=['first-nome','training'].includes(ctx.zone),list=combatZone?targets(base):[];
   let t=lock&&list.find(row=>row.id===lock.id);
-  if(lock&&!valid(t,ctx.position))release();
+  if(lock&&!valid(t,ctx.position,arena))release();
   const startPhase=phase;let facing=null,moving=false,position=base,orientation=null,grip=null,attached=false,poseTime=null,moveSpeed=0;
   if(phase==='release'){
    const u=ease(time/.65);position=mix(releaseFrom,base,u);position.y+=Math.sin(Math.PI*u)*.08;lift=Math.max(0,position.y-base.y);
@@ -64,10 +68,10 @@ export function createGuardianCombat({floor,clear,targets,hit,clips}){
   }else if(phase==='land'){position=base;lift=0;if(time>=Math.min(.45,clips.land??.35))go('follow');
   }else if(phase==='follow'){
    if(!expired&&success<LIMIT&&combatZone){
-    for(const row of list.filter(r=>valid(r,ctx.position)&&!r.recoiling&&(retry.get(r.id)||0)<=age&&planar(r.position,base)<SEEK).sort((a,b)=>planar(a.position,base)-planar(b.position,base))){
+    for(const row of list.filter(r=>valid(r,ctx.position,arena)&&!r.recoiling&&(retry.get(r.id)||0)<=age&&planar(r.position,base)<(arena?ARENA_SEEK:SEEK)).sort((a,b)=>planar(a.position,base)-planar(b.position,base))){
      offset=standoff(row,base);const next=floorAt(row,base);
      if(!next||Math.abs(next.y-base.y)>.30||!clear(base,next,row.obstacle)||!clearLane(next,row))continue;
-     lock=row;t=row;go('approach');break;
+     lock=row;t=row;stalled=0;go('approach');break;
     }
    }
    if(phase==='follow'&&!expired){
@@ -78,9 +82,9 @@ export function createGuardianCombat({floor,clear,targets,hit,clips}){
    }
   }
   if(t&&lock&&phase==='approach'){
-   const next=floorAt(t,base);if(!next||time>5.5||!clearLane(next,t)){release(1.2);}
-   else if(planar(base,next)>.09){const d=planar(base,next),desired=d>1.3?1.9:.72;velocity+=(desired-velocity)*Math.min(1,dt*7);const v=stepTo(base,next,velocity,dt,t.obstacle);if(v){moveSpeed=planar(base,v)/dt;moving=moveSpeed>.02;base=v;facing=t.position;}else release(1.2);}
-   else {facing=t.position;initLatch(t);go('enter');velocity=0;}
+   const next=floorAt(t,base);if(!next||(!arena&&time>5.5)||!clearLane(next,t)){release(1.2);}
+   else if(planar(base,next)>.09){const d=planar(base,next),desired=arena?(d>1.3?ARENA_SPRINT:Math.min(ARENA_SPRINT,.72+d*2.2)):(d>1.3?1.9:.72);velocity+=(desired-velocity)*Math.min(1,dt*7);const v=stepTo(base,next,velocity,dt,t.obstacle);if(v){moveSpeed=planar(base,v)/dt;moving=moveSpeed>.02;stalled=moving?0:stalled+dt;base=v;facing=t.position;if(stalled>.8)release(1.2);}else release(1.2);}
+   else {facing=t.position;initLatch(t);go('enter');velocity=0;attemptsOnLatch=0;}
   }else if(t&&lock&&['enter','climb','perch','strike'].includes(phase)){
    const next=floorAt(t,base),a=attachment(t);
    // Last clear floor follows a mobile opponent while latched, not a stale
@@ -111,14 +115,14 @@ export function createGuardianCombat({floor,clear,targets,hit,clips}){
       poseTime=Math.min(clips.strike??.75,ageIn*(clips.strike??.75)/STRIKE_INTERVAL);
       const marker=RELEASE/(clips.strike??.75)*STRIKE_INTERVAL;
       if(ageIn>=marker&&cycle>previousImpactCycle&&!ctx.recoiling&&success<LIMIT){
-       previousImpactCycle=cycle;strikeCount++;
+       previousImpactCycle=cycle;strikeCount++;attemptsOnLatch++;
        const result=hit(t,position,{phase,time:RELEASE,over:contact,anchor:a.joint,grip,orientation,attached:true,cycle});
        if(result){success++;lastImpact={age,target:t.id,remaining:result.remaining,foot:position.y};}
        if(result?.remaining<=0){body=position;release(2.2);}
       }
       // Preserve the approved three-success limit, but all three are delivered
       // in one continuous hold, not three independent climbs.
-      if(success>=LIMIT&&ageIn>=STRIKE_INTERVAL*.84||strikeCount>=6){body=position;release(1.2);}
+      if(success>=LIMIT&&ageIn>=STRIKE_INTERVAL*.84||attemptsOnLatch>=(arena?MAX_LATCH_ATTEMPTS:6)){body=position;release(1.2);}
      }
     }
    }
