@@ -290,3 +290,14 @@
 @media(max-height:480px){.cdv-shield{left:19px;bottom:120px;width:48px;height:48px}}
 @media(max-width:480px) and (orientation:portrait){.cdv-shield{left:10px;bottom:112px;width:48px;height:48px}}
 @media(pointer:fine){.cdv-shield{left:0;bottom:54px}}
+
+/* Brief arena reveal, separate from the actual combat HUD. Only skip is
+   interactive; the authority is still in its pre-duel phase. */
+.cdv-battle-intro{position:fixed;inset:0;z-index:14;pointer-events:none;display:flex;justify-content:center;align-items:flex-start;padding:clamp(1.15rem,6vh,3.5rem) 1rem;box-sizing:border-box}
+.cdv-battle-intro[hidden]{display:none}
+.cdv-intro-title{text-align:center;letter-spacing:.19em;color:#ffedbd;text-shadow:0 1px 4px #56370f,0 0 18px #715020b3;transition:none;font-family:CasaDisplay,Georgia,serif;line-height:1.15}
+.cdv-intro-title strong{font-size:clamp(1.18rem,3.6vw,2.25rem);font-weight:600;display:block}
+.cdv-intro-title small{font:500 clamp(.65rem,1.5vw,.85rem) system-ui;letter-spacing:.16em;display:block;margin-top:.65rem;color:#fff4d9}
+.cdv-intro-title::after{content:"";display:block;margin:.65rem auto 0;width:6rem;height:1px;background:linear-gradient(90deg,transparent,#ffdf97,transparent)}
+.cdv-intro-skip{position:absolute;right:max(1.15rem,env(safe-area-inset-right));bottom:max(1.15rem,env(safe-area-inset-bottom));pointer-events:auto;color:#ffedbf;font:500 .78rem system-ui;background:#172323a6;backdrop-filter:blur(5px);border:1px solid #e5bf78a8;border-radius:999px;padding:.65rem 1rem;min-height:44px;cursor:pointer;touch-action:manipulation}
+.cdv-intro-skip:focus-visible{outline:2px solid #ffdf97;outline-offset:3px}

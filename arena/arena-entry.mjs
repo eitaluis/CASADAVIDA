@@ -1,16 +1,17 @@
-import {AIR_FLIGHT_HEIGHT} from '../src/air-hover.mjs?v=cdv-unified-20261229-55';
-import {createDrainPeripheralWind} from '../src/drain-peripheral-wind.mjs?v=cdv-unified-20261229-55';
+import {createBattleIntroCamera} from '../src/battle-intro-camera.mjs?v=cdv-unified-20261230-56';
+import {AIR_FLIGHT_HEIGHT} from '../src/air-hover.mjs?v=cdv-unified-20261230-56';
+import {createDrainPeripheralWind} from '../src/drain-peripheral-wind.mjs?v=cdv-unified-20261230-56';
 import {createDuatFilm} from '../src/duat-film.mjs';
-import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261229-55';
-import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261229-55';
+import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261230-56';
+import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261230-56';
 
 import * as T from 'three';
-import {createCircleRippleWard} from '../src/ward-area-shell.mjs?v=cdv-unified-20261229-55';
-import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261229-55';
-import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261229-55';
-import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261229-55';
-import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261229-55';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261229-55';
+import {createCircleRippleWard} from '../src/ward-area-shell.mjs?v=cdv-unified-20261230-56';
+import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261230-56';
+import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261230-56';
+import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261230-56';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261230-56';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261230-56';
 export async function bootArena({match,loading}){
 const visualMatch=match;
 loading.begin('renderer');const scene=new T.Scene();scene.background=new T.Color(0x9ec7d4);scene.fog=new T.Fog(0xddd5bd,45,115);
@@ -32,6 +33,18 @@ const stages=duelStages(visualMatch.mode);
 const rings=[];for(const r of duelTeamCircles()){const ring=createCircleGlowLine(T,r);scene.add(ring.mesh);const ripple=createCircleRippleWard(T,{parent:root,pass:wardPass,radius:r.radius});rings.push({team:r.team,ring,ripple});}
 let mage;try{const ids=['player','rival1',...(visualMatch.mode==='2v2'?['ally','rival2']:[])];for(const id of ids)loading.begin('actor:'+id);mage=await createMageActors(T,{scene,stages,match:visualMatch,playBounds:FIRST_NOME.playBounds,colliders,onProgress:e=>{if(e.phase==='mage-download'&&e.total)for(const id of ids)loading.progress('actor:'+id,e.loaded/e.total*.92);}});for(const id of ids)loading.mark('actor:'+id);}catch(error){throw error;}
 const camera=new T.PerspectiveCamera(innerWidth<innerHeight?72:53,innerWidth/innerHeight,.12,150);
+const reduceIntro=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const intro=createBattleIntroCamera(T,{center:FIRST_NOME.center,enabled:!reduceIntro()});
+let introPlaying=false,skipIntro=false,battleStarted=false;
+const introOverlay=document.createElement('div');introOverlay.className='cdv-battle-intro';introOverlay.hidden=true;
+introOverlay.innerHTML='<div class="cdv-intro-title" aria-hidden="true"><strong>PRIMEIRO NOMO</strong><small>CASA DA VIDA</small></div><button type="button" class="cdv-intro-skip">Pular introdução</button>';
+document.body.append(introOverlay);
+const introTitle=introOverlay.querySelector('.cdv-intro-title'),introButton=introOverlay.querySelector('.cdv-intro-skip');
+const requestIntroSkip=e=>{e.preventDefault();e.stopPropagation();skipIntro=true;};
+introButton.addEventListener('click',requestIntroSkip);
+const introKey=e=>{if(!introPlaying)return;if(e.code==='Escape'){requestIntroSkip(e);e.stopImmediatePropagation();}};
+document.addEventListener('keydown',introKey,true);
+
 const lightV=new T.Vector3(),lightTargetV=new T.Vector3();let hudStudy=null,runtime=null,shadowFrame=0;
 const movement=createMovementPreview(T,{mage,camera,playBounds:FIRST_NOME.playBounds,colliders,onJump:()=>hudStudy?.refresh(),getMovementForward:out=>out.copy(followTarget).sub(followPosition)});
 let fxAge=1,fxStrength=0,fxZoom=0,stormShake=0,stormClock=0,stormDark=0,quakeShake=0,solarDark=0,drainDark=0,drainFrameLift=0,drainShake=0,solarWide=0,solarFlash=0,solarFallShake=0,solarLastFrame=null;const flash=document.createElement('div');flash.style.cssText='position:fixed;inset:0;pointer-events:none;background:#fff;opacity:0;z-index:3';document.body.append(flash);
@@ -50,7 +63,7 @@ function renderFrame({skipActorUpdate=false}={}){
  if(!skipActorUpdate){mage.updateActors(0,camera);runtime?.syncMovingGear?.();}
  const vis=()=>mage.actors.map(a=>({a,visible:a.group.visible}));let actorVis=null;
  runtime?.renderDuatPortal?.(camera,{renderView:cam=>wardPass.renderPortal(scene,cam),prepareView:portalCamera=>{actorVis=vis();for(const {a} of actorVis)a.group.visible=a!==mage.player;arena.visibility?.update(portalCamera,{lightDirection:dir});},restoreView:main=>{for(const {a,visible} of actorVis??[])a.group.visible=visible;arena.visibility?.update(main,{lightDirection:dir});}});
- mage.syncHoverWorld?.();if(!skipActorUpdate||shadowFrame++%3===0)render.shadowMap.needsUpdate=true;wardPass.render(scene,camera);duatFilm.render(duatFilmStrength,duatFilmAge);drainPeripheral.render();
+ mage.syncHoverWorld?.();if((!skipActorUpdate&&!intro.active)||shadowFrame++%3===0)render.shadowMap.needsUpdate=true;wardPass.render(scene,camera);duatFilm.render(duatFilmStrength,duatFilmAge);drainPeripheral.render();
 }
 function frame({dt=0,snap=true,advanceActors=true}={}){
  const isDuo=visualMatch.mode==='2v2',portrait=innerWidth<innerHeight;
@@ -116,11 +129,12 @@ function frame({dt=0,snap=true,advanceActors=true}={}){
  gale.set(Math.sin(stormClock*29)*.025*stormShake,Math.sin(stormClock*37+1)*.018*stormShake,Math.sin(stormClock*21)*.014*stormShake);camera.position.add(gale);stormLook.add(gale);quakeShake+=((reduced?0:snapData?.quakeCamera??0)-quakeShake)*(1-Math.exp(-9*dt));gale.set(Math.sin(stormClock*28)*.045*quakeShake,Math.sin(stormClock*39+1)*.063*quakeShake,Math.sin(stormClock*19)*.023*quakeShake);camera.position.add(gale);stormLook.add(gale);solarFallShake+=((reduced?0:snapData?.solarFallShake??0)-solarFallShake)*(1-Math.exp(-18*dt));gale.set((Math.sin(stormClock*49)+.35*Math.sin(stormClock*71))*.82*solarFallShake,Math.sin(stormClock*41+.3)*.51*solarFallShake,Math.cos(stormClock*39)*.24*solarFallShake);camera.position.add(gale);stormLook.addScaledVector(gale,.25);fxAge+=dt;const a=Math.max(0,1-fxAge/.30);camera.position.x+=Math.sin(fxAge*61)*fxStrength*a;camera.position.y+=Math.cos(fxAge*47)*fxStrength*.35*a;camera.fov=(innerWidth<innerHeight?72:53)-fxZoom*a;camera.updateProjectionMatrix();if(solarFlash>0){solarFlash=Math.max(0,solarFlash-dt*6.0);flash.style.opacity=String(solarFlash);}else flash.style.opacity=String(Math.max(0,Number(flash.style.opacity)-dt*.8));}const approach=runtime?.duatCameraApproach?.();duatFilmStrength=0;duatFilmAge+=dt;if(approach&&approach.weight>0){duatFilmStrength=approach.weight>.94?.40*T.MathUtils.smoothstep(approach.weight,.94,1):0;camera.position.lerp(approach.position,approach.weight);stormLook.lerp(approach.look,approach.weight);camera.near=.012;camera.updateProjectionMatrix();}
  else if(duatRecovery){duatRecovery.age+=dt;duatFilmStrength=Math.max(0,1-duatRecovery.age/.27)*.86;const t=Math.min(1,duatRecovery.age/.70),k=t*t*(3-2*t);camera.position.lerpVectors(duatRecovery.position,camera.position,k);stormLook.lerpVectors(duatRecovery.look,stormLook,k);camera.near=.012+(normalNear-.012)*k;camera.updateProjectionMatrix();if(t>=1)duatRecovery=null;}
  else if(camera.near!==normalNear){camera.near=normalNear;camera.updateProjectionMatrix();}
+ if(intro.active){const shot=intro.pose(followPosition,followTarget,{portrait});camera.position.copy(shot.position);stormLook.copy(shot.look);}
  camera.lookAt(stormLook);camera.updateMatrixWorld();
  drainPeripheral.update(dt,snapData?.drainExposure??0,dFrame?.point,camera,{suppressed:duatFilmStrength>.001||solarDark>.16||solarFlash>.01});
  if(dt>0&&advanceActors)mage.updateActors(dt,camera);
- if(snapData)for(const {team,ring,ripple} of rings){const st=snapData.circles?.find(c=>c.team===team);ring.present({hits:st?.hits??0,flash:st?.flash??0});if(st)ripple.circle({t:14-st.seconds,center:st.center,hits:st.hits,contact:st.rippleContact,contactAge:st.rippleAge,phase:team==='ally'?.37:1.72,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches});}
- renderFrame({skipActorUpdate:dt>0});
+ if(snapData)for(const {team,ring,ripple} of rings){const st=snapData.circles?.find(c=>c.team===team);ring.present({hits:st?.hits??0,flash:st?.flash??0});if(st)ripple.circle({t:14-st.seconds,center:st.center,hits:st.hits,contact:st.rippleContact,contactAge:st.rippleAge,phase:team==='ally'?.37:1.72,reduced:intro.active||matchMedia('(prefers-reduced-motion: reduce)').matches});}
+ renderFrame({skipActorUpdate:dt>0&&!intro.active});
  if(snapData&&hudStudy){const point=snapData.targetPoint,v=point&&point.clone().sub(camera.position).dot(camera.getWorldDirection(new T.Vector3()))>0?point.clone().project(camera):null;snapData.targetScreen=v?{x:(v.x+1)/2,y:(1-v.y)/2}:null;hudStudy.refresh(snapData);}
 }
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?72:53;camera.updateProjectionMatrix();render.setSize(innerWidth,innerHeight);frame();});
@@ -138,5 +152,29 @@ hudStudy=mountHudLive({runtime});loading.mark('hud');
 loading.begin('prewarm');wardPass.prepare();await rings[0].ripple.prepareGpu(render,camera);if(typeof render.compileAsync==='function')await render.compileAsync(scene,camera);frame();await new Promise(resolve=>requestAnimationFrame(resolve));loading.mark('prewarm');
 loading.begin('check');if(render.getContext().isContextLost())throw Error('Contexto gráfico perdido');if(mage.actors.length!==(match.mode==='2v2'?4:2))throw Error('Atores ausentes');loading.mark('check');
 function actualStep(dt){mage.updateActors(dt,camera);runtime.update(dt);movement.update(dt);runtime.syncMovingGear?.();}
-return {activate(){hudStudy.activate();let last=performance.now();function tick(now){requestAnimationFrame(tick);const dt=Math.min(.12,Math.max(0,(now-last)/1000));last=now;if(document.hidden||dt===0)return;const steps=Math.ceil(dt/.033);for(let i=0;i<steps;i++)actualStep(dt/steps);frame({dt,snap:false,advanceActors:false});}requestAnimationFrame(tick);}};
+function beginBattle(){
+ if(battleStarted)return false;
+ introPlaying=false;intro.finish();introOverlay.remove();document.removeEventListener('keydown',introKey,true);
+ // No queued held movement, pointer or spell survives the reveal.
+ movement.clear?.();hudStudy.activate();battleStarted=true;frame({dt:0,snap:true,advanceActors:false});return true;
+}
+function cinematicStep(dt){
+ if(!introPlaying)return false;
+ if(skipIntro||reduceIntro())intro.finish();else intro.advance(dt);
+ // Freeze real encounter clocks and actor positions until the final view.
+ // Rendering still updates visibility/LOD; all effects remain prewarmed.
+ if(!intro.active){beginBattle();return false;}
+ const alpha=1-T.MathUtils.smoothstep(intro.progress,.16,.68);introTitle.style.opacity=String(alpha);
+ frame({dt:0,snap:true,advanceActors:false});return true;
+}
+return {activate(){
+ if(battleStarted||introPlaying)return;
+ if(intro.active&&!reduceIntro()){introPlaying=true;introOverlay.hidden=false;}
+ else beginBattle();
+ let last=performance.now();
+ function tick(now){requestAnimationFrame(tick);const realDt=Math.max(0,(now-last)/1000),dt=Math.min(.12,realDt);last=now;if(document.hidden||dt===0)return;
+  if(introPlaying){cinematicStep(Math.min(.25,realDt));return;}
+  const steps=Math.ceil(dt/.033);for(let i=0;i<steps;i++)actualStep(dt/steps);frame({dt,snap:false,advanceActors:false});
+ }requestAnimationFrame(tick);
+}};
 }
