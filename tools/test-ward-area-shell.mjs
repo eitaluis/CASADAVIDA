@@ -15,7 +15,7 @@ ring.circle({t:.44,center:pos,hits:4});assert(ring.inspect().visible);ring.circl
 ring.circle({t:.44,center:pos,hits:0});assert(!ring.inspect().visible);
 const contact=pos.clone().add(new T.Vector3(0,1,5.6));ring.circle({t:2,center:pos,hits:0,contact,contactAge:.2});assert(ring.inspect().visible&&ring.inspect().contactAmount>.9);assert(Math.abs(ring.inspect().contactUv[0])<1e-6);ring.circle({t:2,center:pos,hits:0,contact,contactAge:1});assert(!ring.inspect().visible);
 ring.circle({t:.44,center:pos,hits:4,reduced:true});assert(!ring.inspect().visible);
-for(const spell of ['fire-comet','fire-prison','amos-storm','alyssa-quake'])assert(isWardAreaSpell(spell));
+for(const spell of ['fire-comet','fire-prison','amos-storm','alyssa-quake','elemental-frost-field'])assert(isWardAreaSpell(spell));
 for(const spell of ['a-max','ha-wi','ha-di','amos-lightning','animate-shabti'])assert(!isWardAreaSpell(spell));
 const catalog=['ndah','a-max','fire-prison','fire-comet','ha-di','l-mun'].map(id=>({id}));
 const loadout=validDuelLoadout(['ndah','a-max','ha-di','l-mun'],catalog,{classId:'elemental',elementId:'fire'});assert(!loadout.includes('ndah'));assert.deepEqual(assignDuelSlot(loadout,0,'ndah',catalog,{classId:'elemental',elementId:'fire'}),loadout);

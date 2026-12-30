@@ -1,7 +1,7 @@
 // Selected CC0 rim-alpha (MinusZero, Simple Energy Shield); original curved-surface
 // concentric water waves. No scene sampling or distortion on dome/cylinder.
 // Same lightweight shield-only rendering pass as directional contact shield.
-export const WARD_AREA_SPELLS=new Set(['fire-comet','fire-prison','alyssa-quake','amos-storm']);
+export const WARD_AREA_SPELLS=new Set(['fire-comet','fire-prison','alyssa-quake','amos-storm','elemental-frost-field']);
 export const isWardAreaSpell=id=>WARD_AREA_SPELLS.has(id);
 export function circleRippleEnvelope(clock,phase=0){
  const period=5.5,width=.88,age=((clock+phase)%period+period)%period;

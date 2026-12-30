@@ -5,7 +5,7 @@ const SIGNS={
  'ha-di':[0,0xffce68,'hadi-left'],'a-max':[1,0xffa72a,'staff-center'],'fire-prison':[1,0xffba58,'both'],'fire-comet':[1,0xffa72a,'both'],
  'amos-lightning':[2,0x8bdfff,'both'],'amos-storm':[9,0xb6dbff,'both'],
  'alyssa-earth':[3,0xffd482,'right'],'alyssa-quake':[3,0xffd482,'right'],
- 'elemental-water-wave':[4,0xa4e7ff,'both'],'elemental-ice-trail':[4,0xbcf3ff,'right'],
+ 'elemental-water-wave':[4,0xffd488,'both'],'elemental-ice-trail':[4,0xffd488,'right'],'elemental-frost-field':[4,0xffd488,'right'],
  'basic-heal':[5,0xd6ffbb],ndah:[5,0xffd98c],tyet:[5,0xffd89f],'ha-tep':[6,0xffd98c],tas:[7,0xffd98c],
  'horus-avatar':[10,0xffd170,'both'],khefa:[8,0xffd170,'both'],'hah-ri':[11,0xbcddff],
  'l-mun':[12,0xc6b8ff,'both'],'hi-nehm':[13,0xffd99a],'necromancy-skeletons':[12,0xc4a7ff],

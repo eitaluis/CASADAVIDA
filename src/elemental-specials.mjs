@@ -1,11 +1,12 @@
-import {QUAKE_FRONT,quakeDistanceAt,quakeFrontContains,fitQuakeDiamond} from './quake-front.mjs?v=cdv-unified-20261230-61';
+import {QUAKE_FRONT,quakeDistanceAt,quakeFrontContains,fitQuakeDiamond} from './quake-front.mjs?v=cdv-unified-20261230-62';
 // Character-specific original game adaptations, not purported canonical words.
 // This controller owns release/telegraph/timing only. The arena/training adapter
 // remains authoritative for shield, damage, energy, knockback and target state.
 const make=(id,actor,name,short,cost,range,color,blurb,extra)=>Object.freeze({id,actor,name,short,cost,range,color,blurb,...extra});
 export const ELEMENTAL_SPELLS=Object.freeze({
- 'elemental-water-wave':make('elemental-water-wave','water','ONDA','Onda de impacto',27,6.4,0x84bdce,'Uma onda de água avança, atinge e empurra o adversário.',{motion:'water-wave',width:1.95,speed:5.8,recover:1.35,cooldown:4.2,damage:17,push:.76}),
- 'elemental-ice-trail':make('elemental-ice-trail','water','GELO','Trilha congelante',35,7.0,0xa3d9ed,'Cristais de gelo surgem sucessivamente no chão. Ao atingir o adversário, causam dano e o imobilizam temporariamente.',{motion:'ice-trail',width:.60,speed:7.4,recover:1.95,cooldown:7.0,damage:12,push:0,freezeDuration:1.75}),
+ 'elemental-water-wave':make('elemental-water-wave','water','MAW','Onda de impacto',27,28,0x84bdce,'Uma onda de água avança, atinge e empurra o adversário.',{motion:'water-wave',width:2.8,speed:13.4,recover:1.35,cooldown:4.8,damage:17,push:2.5}),
+ 'elemental-ice-trail':make('elemental-ice-trail','water','SE-KEBEB','Trilha congelante',35,28,0xa3d9ed,'Cristais de gelo surgem sucessivamente no chão. Ao atingir o adversário, causam dano e o imobilizam temporariamente.',{motion:'ice-trail',width:.85,speed:15.2,recover:1.95,cooldown:7.0,damage:12,push:0,freezeDuration:2.3}),
+ 'elemental-frost-field':make('elemental-frost-field','water','GEADA DO NILO','Piso congelado e escorregadio',58,27,0xadeaff,'A geada se alastra a partir do mago e congela uma ampla área, fazendo os inimigos terrestres escorregarem. Magos de água são imunes.',{motion:'frost-field',radius:27,frontSpeed:15,duration:6.6,cooldown:13.0,recover:2.1,damage:8,strikes:8}),
  'alyssa-earth':make('alyssa-earth','alyssa','TERRA','Fratura em onda',24,30,0xb39761,'Uma sequência de rochas alcança o adversário a até 30 metros; a última, maior, o lança para trás se não for bloqueada.',{motion:'earth-palm',width:.78,speed:13.2,recover:1.95,damage:14}),
  'alyssa-quake':make('alyssa-quake','alyssa','TERREMOTO','Abalo sísmico',44,20,0xb39761,'Um abalo sísmico em losango nasce junto ao mago, atravessa a arena na direção do rival e mantém instável todo o piso atingido.',{motion:'earth-quake',radius:16.8,frontWidth:QUAKE_FRONT.width,frontLength:QUAKE_FRONT.length,frontSpeed:QUAKE_FRONT.speed,duration:8.8,cooldown:12.6,recover:2.77,strikes:8,damage:6,knockdown:true}),
  'amos-lightning':make('amos-lightning','amos','RELÂMPAGO','Descarga contínua',27,20,0x94d5ff,'Mantém uma descarga elétrica por três segundos e imobiliza o rival atingido.',{motion:'lightning-cast',travel:.13,recover:3.45,cooldown:7.8,duration:3.0,tickInterval:.50,ticks:6,damage:3.5}),
@@ -38,7 +39,7 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
  }
  function trace(c,s,origin){
   const path=[origin.clone()];let d=0;
-  const bounds=s.motion==='earth-palm'?readRoomBounds(c.zone):null;
+  const bounds=readRoomBounds(c.zone);
   const ignoreObstacles=targets(c).map(t=>t.obstacle).filter(Boolean);
   for(let along=.20;along<=s.range+.20;along+=.20){
    const q=atFloor(origin.clone().addScaledVector(c.forward,Math.min(along,s.range)),c),last=path[path.length-1];
@@ -52,13 +53,13 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
   // Revalidate the ID immediately before handing over to authoritative combat.
   const current=targets(c).find(x=>x.id===t?.id);
   if(!current)return {kind:'miss',point};
-  const hit=resolveContact?.({spell:r.spec.id,actor:c.id,profile:c.profile,target:current.id,targetRef:current,zone:c.zone,point:point.clone(),origin:origin.clone(),...(r.spec.motion==='earth-quake'?{fieldCenter:r.point.clone()}:{}),damage:r.spec.damage,channelTick:r.spec.motion==='lightning-cast',ticket:r.ticket,castId:r.id,strike})??{kind:'miss'};
+  const hit=resolveContact?.({spell:r.spec.id,actor:c.id,profile:c.profile,target:current.id,targetRef:current,zone:c.zone,point:point.clone(),origin:origin.clone(),...(['earth-quake','frost-field'].includes(r.spec.motion)?{fieldCenter:r.point.clone()}:{}),damage:r.spec.damage,channelTick:r.spec.motion==='lightning-cast',ticket:r.ticket,castId:r.id,strike})??{kind:'miss'};
   const kind=['impact','blocked','miss'].includes(hit.kind)?hit.kind:'miss';
   return {kind,point:snapshotPoint(hit.point)??point,normal:snapshotPoint(hit.normal),freezeDuration:Number.isFinite(hit.freezeDuration)?hit.freezeDuration:0,targetPoint:snapshotPoint(hit.targetPoint)};
  }
  function finish(r,reason='complete'){
   if(r.shocked){r.shocked=false;onShock({target:r.target,active:false,castId:r.id,reason});}
-  for(const [id,m] of r.balancing??[])if(m.active)onBalance({target:id,active:false,castId:r.id,reason});
+  for(const [id,m] of r.balancing??[])if(m.active)onBalance({target:id,active:false,castId:r.id,reason,spell:r.spec.id});
   live.delete(r.id);event('end',r,{reason});
  }
  function release(task,data={}){
@@ -68,7 +69,7 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
   let origin=snapshotPoint(data.position);
   if(!origin){pending=null;stopMotion(s);event('cancel',task,{reason:'no-authored-palm'});return false;}
   // Never pretend a palm contacted a floor if the donor/new rig missed.
-  if(s.motion==='earth-palm'||s.motion==='earth-quake'||s.motion==='ice-trail'){
+  if(s.motion==='earth-palm'||s.motion==='earth-quake'||s.motion==='ice-trail'||s.motion==='frost-field'){
    const ground=atFloor(origin,c);
    if(!ground||Math.abs(origin.y-ground.y)>.13){pending=null;stopMotion(s);event('cancel',task,{reason:'no-floor-contact'});return false;}
    origin=ground;
@@ -82,13 +83,16 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
    // Earth starts at the authored palm, then follows the actual selected
    // target's bearing (including a rival behind the caster). The ray stays
    // straight after release, so a lateral dodge is a genuine escape.
-   if(s.motion==='earth-palm'){
+   if(['earth-palm','water-wave','ice-trail'].includes(s.motion)){
     const target=targets(c).find(t=>t.id===c.targetId)??(!c.strictTarget?targets(c).sort((a,b)=>flatDistance(a.position,origin)-flatDistance(b.position,origin))[0]:null);
     const direction=target?.position.clone().sub(origin).setY(0);
     if(direction&&direction.lengthSq()>.0025)r.forward.copy(direction.normalize());
    }
    const q=trace({...c,forward:r.forward},s,origin);r.path=q.path;r.length=q.length;
    r.point=r.path[r.path.length-1].clone();event('release',r,{path:r.path.map(p=>p.clone()),length:r.length,speed:s.speed,width:s.width,freezeDuration:s.freezeDuration??0});
+  }else if(s.motion==='frost-field'){
+   r.radius=s.radius;r.speed=s.frontSpeed;r.travel=s.radius/r.speed;r.total=r.travel+s.duration;r.balancing=new Map();
+   event('release',r,{radius:r.radius,duration:s.duration,total:r.total,travel:r.travel,frontSpeed:r.speed});
   }else if(s.motion==='earth-quake'){
    const pick=choose(c,s,origin.clone().add(new T.Vector3(0,.2,0)));
    // Palm contact is the nearest vertex of a rotated square, never a target-centered epicenter.
@@ -194,6 +198,24 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
    finish(r);
   }
  }
+ function updateFrost(r,c,previous){
+  const s=r.spec,age=r.age,front=Math.min(r.radius,r.age*r.speed);r.progress=front;
+  event('progress',r,{distance:front,length:r.radius});
+  const eligible=t=>!(t.classId==='elemental'&&t.elementId==='water')&&t.kind!=='construct'&&t.kind!=='summon'&&flatDistance(t.position,r.origin)<=front&&Math.abs(t.position.y-(floor(t.position,c)??-999))<=.14&&clear(r.origin.clone().add(new T.Vector3(0,.15,0)),t.position.clone().add(new T.Vector3(0,.15,0)),c,t);
+  const current=new Map(targets(c).filter(eligible).map(t=>[t.id,t]));
+  for(const [id,m] of r.balancing){const t=current.get(id),shield=t&&previewContact({spell:s.id,actor:c.id,target:id,origin:r.origin.clone(),point:chest(t),zone:c.zone});
+   if(m.active&&(!t||isPoint(shield?.point))){m.active=false;onBalance({target:id,active:false,castId:r.id,spell:s.id,reason:t?'ward':'escape'});}
+  }
+  for(const [id,t] of current){
+   let m=r.balancing.get(id);if(!m){if(r.balancing.size>=s.strikes)continue;m={index:r.balancing.size,active:false,done:false};r.balancing.set(id,m);}
+   if(m.done)continue;
+   const ward=previewContact({spell:s.id,actor:c.id,target:id,origin:r.origin.clone(),point:chest(t),zone:c.zone});
+   if(isPoint(ward?.point)){m.done=true;const h=settle(r,c,t,chest(t),r.origin,m.index);event(h.kind,r,{point:h.point,normal:h.normal});continue;}
+   if(!m.active&&age<r.total-.05){m.active=true;onBalance({target:id,active:true,castId:r.id,spell:s.id,duration:r.total-age,origin:r.origin.clone()});}
+  }
+  if(previous<r.total&&age>=r.total){for(const [id,m] of r.balancing){if(m.active){m.active=false;onBalance({target:id,active:false,spell:s.id,castId:r.id,reason:'field-end'});}
+    if(m.done||!current.has(id))continue;const h=settle(r,c,current.get(id),chest(current.get(id)),r.origin,m.index);event(h.kind,r,{point:h.point,normal:h.normal});}finish(r);}
+ }
  function updateLightning(r,c,prev){
   const s=r.spec,hands=readLightningHands?.(c);if(Array.isArray(hands)&&hands.length===2&&hands.every(isPoint))r.origin.copy(hands[0]).lerp(hands[1],.5);
   if(c.blocked||c.grounded===false){finish(r,'interrupted');return;}
@@ -281,6 +303,7 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
    const prev=r.age;r.age+=d;
    if(['earth-palm','water-wave','ice-trail'].includes(r.spec.motion))updateEarth(r,c,r.progress);
    else if(r.spec.motion==='earth-quake')updateQuake(r,c,prev);
+   else if(r.spec.motion==='frost-field')updateFrost(r,c,prev);
    else if(r.spec.motion==='lightning-cast')updateLightning(r,c,prev);
    else updateStorm(r,c);
   }

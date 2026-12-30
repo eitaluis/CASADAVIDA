@@ -1,6 +1,6 @@
 // Casa da Vida private, approved clean visual direction. Pure UI: the caller
 // owns combat, equipment, health, energy, targeting, jumps and match result.
-import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261230-61';
+import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261230-62';
 const SVG={
  emblem:'<circle cx="28" cy="11" r="7" fill="currentColor" stroke-width="1"/><path d="M2 19h15q4 9 11 9t11-9h15M5 24h11l7 8M51 24H40l-7 8M9 31h7l5 5m26-5h-7l-5 5M28 30l-6 10 6 10 6-10Z" stroke-width="1.5"/>',
  book:'<path d="M28 12c-8-5-15-7-22-6v37c8-1 15 2 22 8 7-6 14-9 22-8V6c-7-1-14 1-22 6v39M12 15l10 3m-10 8 10 3m12-11 10-3m-10 14 10-3"/>',
@@ -26,6 +26,8 @@ const SVG={
  'basic-heal':'<path d="M23 8h10v15h15v10H33v15H23V33H8V23h15Z"/>',
  'elemental-water-wave':'<path d="M4 41c11-4 10-25 27-27 12-2 19 5 19 14-10-10-17-6-19 3-2 9 10 9 20 11M5 48c14-4 18 6 28 0 6-4 11 4 18 0"/>',
  'elemental-ice-trail':'<path d="M28 3v50M6 15l44 26M6 41l44-26M18 10l10 8 10-8M18 46l10-8 10 8M5 26l10 2-3-11M51 30l-10-2 3 11"/>',
+ 'water-basic':'<path d="m9 45 8-12m-4 10 5-1M19 34l8-18 19-8-5 20-17 14Z M27 16l7 8 7 4m-7-4-10 18M9 23l7-3"/>',
+ 'elemental-frost-field':'<path d="M3 42h50M28 7v27M16 14l24 14M16 28l24-14M9 42l9-12 8 12m4 0 9-13 9 13"/><path d="M10 49h11m10 0h15"/>',
  'fire-basic':'<path d="M28 5c6 12-1 15 8 21 5-3 7-7 7-11 10 15 2 36-15 36S7 34 15 22c2 6 5 8 9 6-2-11 4-16 4-23Z"/>',
  'necro-basic':'<path d="M9 28h11m-7-10 8 5m-8 15 8-5M22 28a13 13 0 1 0 26 0 13 13 0 1 0-26 0Z"/><circle cx="35" cy="28" r="6"/>',
  'air-basic':'<path d="M5 17h29c9 0 9-12 1-12-5 0-7 4-7 6M3 29h40c13 0 12 16 2 16-5 0-7-3-7-6M8 41h17"/>',

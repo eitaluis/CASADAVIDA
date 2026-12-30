@@ -1,0 +1,47 @@
+{
+  "source": "https://openvfx.ai/registry/js/",
+  "revision": "98f8a333f2ceefad",
+  "license": "Zlib, vendor/openvfx-hawi/LICENSE.txt",
+  "files": [
+    {
+      "path": "effects/ice/spikes.js",
+      "sha256": "336aaf7ab7758f64928821b2565224bff8581cfa78456340fd1ff29992ec5cb3"
+    },
+    {
+      "path": "effects/ice/frost-spread.js",
+      "sha256": "64c20b2ccf26f8676dd216ccdb6648b456282835b94509a992bdbcfc1e352d20"
+    },
+    {
+      "path": "effects/ice/shard-volley.js",
+      "sha256": "c638ecf0b415b73a6ef31b1db3d1530e506d91d7f7e055f7bdb0fb5f5867c19e"
+    },
+    {
+      "path": "effects/water/tidal-wave.js",
+      "sha256": "d178585b23e0fb07412a205580f87d0091f1dfc8514e940e71280769fc5c11c4"
+    },
+    {
+      "path": "effects/water/splash.js",
+      "sha256": "c0e3f6020fd8919f7971d9754ddde02421bb32d54ce0a5c5b46e5ca6430b19c4"
+    },
+    {
+      "path": "shapes/frost-spread.js",
+      "sha256": "80e16680eb63d9555c7e0df4832ceb172fe89464be8496e652a3ff8e4a70099f"
+    },
+    {
+      "path": "shapes/ice-shard.js",
+      "sha256": "1e5ba6397b5cfda98d1d76cc8814e7cf7a57f37b6e117606ba47da5a01126d64"
+    },
+    {
+      "path": "shapes/ice-spikes.js",
+      "sha256": "db36388628a2548292048724bc9a01186a6c00715e11d3d9a57ad4304cfc7c1c"
+    },
+    {
+      "path": "shapes/splash.js",
+      "sha256": "17dbda859322f1ca484ffcde29ccb834d27478a8f6bd52bbe9dbee781e7bcbad"
+    },
+    {
+      "path": "shapes/tidal-wave.js",
+      "sha256": "0dd7f33425c055cb6607745af2ba1ed95383821dd219cd2998204a6b69962502"
+    }
+  ]
+}

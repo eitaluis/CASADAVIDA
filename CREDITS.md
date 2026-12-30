@@ -80,3 +80,7 @@ Detalhes e hashes de arquivos em ASSET-CREDITS.json. Consulte também os avisos 
 
 - Golpe alto do Shabti: derivação do punch_jab nativo do próprio Shabti (Quaternius/KinemIQ, CC0), com ajuste anatômico apenas do braço esquerdo para golpear diretamente o torso do mago em voo, preservando tronco e passos.
 - Combo aéreo do Shabti: três socos derivados do jab aprovado e do combo Carter/Shabti original (Quaternius/KinemIQ CC0), sem joelhada, adaptados à altura do torso em voo.
+
+- **Mago de água (prévia):** [ambientCG Ice002](https://ambientcg.com/view?id=Ice002), CC0 1.0, color, OpenGL normal e roughness, WebP 1K. Projétil de gelo e rastro geométricos próprios, texturas CC0 Kenney reutilizadas; partículas de impacto Vinish CC BY 4.0 e Kenney CC0 já creditadas. Conjuração, arremesso tríplice, reação ao impacto e desequilíbrio reutilizam clipes CC0 já integrados no banco do mago.
+
+- **OpenVFX Contributors**, Zlib, [Shard volley](https://openvfx.ai/effects/ice/shard-volley/), [Ice spikes](https://openvfx.ai/effects/ice/spikes/), [Frost spread](https://openvfx.ai/effects/ice/frost-spread/), [Tidal wave](https://openvfx.ai/effects/water/tidal-wave/), [Splash](https://openvfx.ai/effects/water/splash/), registry JS revision 98f8a333f2ceefad. Source modules unmodified; native formation glints, shatter/foam/mist, ground frost and veins only, attached to authoritative 3D travel and contact. Source hashes and license in vendor/openvfx-hawi.

@@ -36,7 +36,7 @@ const SPECS=Object.freeze({
  'necro-basic':['necro',8],'necromancy-shadow-clones':['necro',10],'necromancy-life-drain':['necro',3],'necromancy-shadow-prison':['necro',4],'necromancy-skeletons':['necro',3],
  'earth-basic':['earth',7],'alyssa-earth':['earth',15],'alyssa-quake':['earth',10],
  'air-basic':['air',5],'elemental-air-basic':['air',5],'amos-lightning':['lightning',12],'amos-storm':['lightning',12],
- 'elemental-water-wave':['water',9],'elemental-ice-trail':['water',12],
+ 'water-basic':['water',9],'elemental-water-wave':['water',13],'elemental-ice-trail':['water',14],'elemental-frost-field':['water',10],
  'ha-wi':['light',8],'ha-di':['hadi',16],
  'melee':['light',3],'ground-melee':['light',4],'khopesh':['light',4],'khefa':['light',5],
  'avatar-ground-slam':['hadi',12],'avatar-punch':['light',8],'avatar-khopesh':['light',8],

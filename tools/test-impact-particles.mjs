@@ -14,7 +14,7 @@ try{
  await fx.ready();
  const point=new T.Vector3(0,1.2,0),origin=new T.Vector3(0,1.2,4),normal=new T.Vector3(0,0,1);
  const call=(spell,kind='hit',extra={})=>fx.burst({spell,kind,point,origin,normal,floor:0,...extra});
- const ids=['fire-basic','a-max','fire-comet','fire-prison','necro-basic','necromancy-shadow-clones','necromancy-life-drain','necromancy-shadow-prison','necromancy-skeletons','earth-basic','alyssa-earth','alyssa-quake','air-basic','amos-lightning','amos-storm','elemental-water-wave','elemental-ice-trail','ha-wi','ha-di','melee','ground-melee','khopesh','khefa','avatar-ground-slam','avatar-punch','avatar-khopesh','staff-leopard','staff-kite','wax-guardian','animate-shabti','hah-ri','tas','ha-tep','tyet'];
+ const ids=['fire-basic','a-max','fire-comet','fire-prison','necro-basic','necromancy-shadow-clones','necromancy-life-drain','necromancy-shadow-prison','necromancy-skeletons','earth-basic','alyssa-earth','alyssa-quake','air-basic','amos-lightning','amos-storm','water-basic','elemental-water-wave','elemental-ice-trail','elemental-frost-field','ha-wi','ha-di','melee','ground-melee','khopesh','khefa','avatar-ground-slam','avatar-punch','avatar-khopesh','staff-leopard','staff-kite','wax-guardian','animate-shabti','hah-ri','tas','ha-tep','tyet'];
  for(const id of ids){fx.clear();assert.ok(impactParticleSpec(id));assert.ok(call(id));fx.update(1/60);assert.ok(fx.inspect().active>0);assert.equal(fx.inspect().events.at(-1).style,'cinematic');fx.clear();assert.ok(call(id,'blocked'));fx.update(1/60);assert.ok(fx.inspect().particles.every(p=>['spark','glint'].includes(p.type)),id);}
  fx.clear();assert.equal(call('a-max','miss'),false);assert.equal(fx.inspect().active,0);
  assert.ok(call('a-max'));assert.equal(fx.inspect().active,31);

@@ -1,0 +1,3 @@
+Ice002 by ambientCG, Creative Commons CC0 1.0.
+https://ambientcg.com/view?id=Ice002
+Color, normal (OpenGL) and roughness maps remapped to 1024px WebP for game runtime.

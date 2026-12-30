@@ -2,7 +2,7 @@
 // from these arrays. All saved profiles, spells, models and animations retain
 // their original IDs and definitions; no migration or deletion is needed.
 export const PAUSED_CLASSES=Object.freeze(['combat','divine-words']);
-export const PAUSED_ELEMENTS=Object.freeze(['water']);
+export const PAUSED_ELEMENTS=Object.freeze([]);
 const classes=['combat','elemental','divine-words','necromancy'];
 const elements=['fire','earth','water','air'];
 export const ENABLED_CLASSES=Object.freeze(classes.filter(x=>!PAUSED_CLASSES.includes(x)));
