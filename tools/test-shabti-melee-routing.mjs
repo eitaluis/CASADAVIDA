@@ -10,7 +10,7 @@ function exercise(targetHeight,altitude=0,{evade=false,blocked=false}={}){
 }
 for(const h of [.22,1.57]){const r=exercise(h);assert(r.attack?.startsWith('ground-'));assert(r.hits.some(x=>x.downward));}
 for(const h of [SHABTI_HEIGHT,9]){const r=exercise(h);assert.equal(r.attack,'combo');assert(r.hits.length>=4);assert(r.hits.every(x=>x.kind==='shabti-combo'));}
-const air=exercise(1.57,SHABTI_HEIGHT-1.22);assert.equal(air.attack,'high-strike');assert(air.hits.length>0);assert(air.hits.every(x=>x.kind==='shabti-high-strike'&&!x.downward));
+const air=exercise(1.57,SHABTI_HEIGHT-1.22);assert.equal(air.attack,'high-strike');assert(air.hits.length>=3);assert.equal(air.hits.slice(0,3).reduce((n,h)=>n+h.damage,0),32);assert.equal(new Set(air.hits.slice(0,3).map(x=>x.castId)).size,3);assert(air.hits.every(x=>x.kind==='shabti-high-strike'&&!x.downward));
 const ward=exercise(1.57,SHABTI_HEIGHT-1.22,{blocked:true});assert(ward.hits.length>0);
 const impossible=exercise(1.57,SHABTI_HEIGHT+1.0);assert.equal(impossible.attack,undefined);assert.equal(impossible.hits.length,0);
 console.log('Shabti routing: small targets alternate approved ground attacks; comparable/larger targets use four-contact original combo.');

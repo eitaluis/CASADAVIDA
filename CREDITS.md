@@ -79,3 +79,4 @@ Detalhes e hashes de arquivos em ASSET-CREDITS.json. Consulte também os avisos 
 - **OpenVFX Contributors**, [Fire Flame](https://openvfx.ai/effects/fire/flame/), Zlib. Approved C for small fire basic attacks only: unmodified 24-frame PNG atlas, oriented and scaled along the individual authoritative projectile path. Original source, SHA-256, and license retained under assets/vfx/openvfx. The prior ParticleFX Fire Hit contact visual remains unchanged.
 
 - Golpe alto do Shabti: derivação do punch_jab nativo do próprio Shabti (Quaternius/KinemIQ, CC0), com ajuste anatômico apenas do braço esquerdo para golpear diretamente o torso do mago em voo, preservando tronco e passos.
+- Combo aéreo do Shabti: três socos derivados do jab aprovado e do combo Carter/Shabti original (Quaternius/KinemIQ CC0), sem joelhada, adaptados à altura do torso em voo.

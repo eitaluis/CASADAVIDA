@@ -825,6 +825,16 @@
       "bytes": 94215
     },
     {
+      "id": "shabti-air-punch-combo",
+      "path": "assets/animations/cdv-shabti-air-combo.json",
+      "source": "Existing CC0 Quaternius/KinemIQ native jab and approved Carter/Shabti combo",
+      "license": "CC0-1.0",
+      "runtimeImported": true,
+      "modifications": "Three punches, knee excluded, grounded stance, fitted arm contacts; no new model.",
+      "sha256": "cd2eb033eac3cb2aa00f413c5a9d4fb4abe794dcce7f673c4ec64ccc654c7c28",
+      "bytes": 1664423
+    },
+    {
       "id": "shabti-high-strike-native",
       "path": "assets/animations/cdv-shabti-high-strike.json",
       "source": "https://kinemiq.app/animations/punch-jab-left-2/",

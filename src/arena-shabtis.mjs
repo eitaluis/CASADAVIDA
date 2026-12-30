@@ -2,7 +2,7 @@
 // CC0 clip-baked rig. State authority is separate from scene presentation.
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as skeletonClone} from 'three/addons/utils/SkeletonUtils.js';
-import {createArenaShabtiState,SHABTI_RULES,ARENA_SHABTI_POSITIONS,SHABTI_PEDESTAL,SHABTI_HEIGHT,canAwakenShabti,SHABTI_AWAKEN_ID} from './arena-shabti-state.mjs?v=cdv-unified-20261230-57';
+import {createArenaShabtiState,SHABTI_RULES,ARENA_SHABTI_POSITIONS,SHABTI_PEDESTAL,SHABTI_HEIGHT,canAwakenShabti,SHABTI_AWAKEN_ID} from './arena-shabti-state.mjs?v=cdv-unified-20261230-58';
 export {SHABTI_RULES,ARENA_SHABTI_POSITIONS,SHABTI_PEDESTAL,SHABTI_HEIGHT,canAwakenShabti,SHABTI_AWAKEN_ID};
 const ASSETS=Object.freeze({stone:new URL('../assets/models/shabti/ritual-shabti-terracotta-mini.glb',import.meta.url),living:new URL('../assets/models/shabti/training-shabti-terracotta.glb',import.meta.url)});
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{const u=clamp(x);return u*u*(3-2*u);};
@@ -62,22 +62,22 @@ export function createArenaShabtis({T,root,scene=root,loader=new GLTFLoader(),po
    const hit=contactRay.intersectObject(e.statue,true)[0];if(hit&&(!best||hit.distance<best.distance))best=hit;
   }return best?best.point:null;
  }
- const clipFor=a=>a.style==='combo'?'MeleeCombo':a.style==='high-strike'?'HighStrike':a.style==='ground-punch'?'GroundFist':a.style==='ground-stomp'?'GroundStomp':a.style==='kick'?'kick':'punch_jab';
+ const clipFor=a=>a.style==='combo'?'MeleeCombo':a.style==='high-strike'?'AirPunchCombo':a.style==='ground-punch'?'GroundFist':a.style==='ground-stomp'?'GroundStomp':a.style==='kick'?'kick':'punch_jab';
  function sampleStrike(s,a,age){
   const e=entries.get(s.id);if(!e)return null;makeLive(e);e.holder.position.set(s.position.x,s.position.y,s.position.z);e.holder.rotation.y=s.yaw;
   const dt=e.poseDt;e.poseDt=0;pose(e,clipFor(a),age/a.timeScale);e.poseDt=dt;e.holder.updateWorldMatrix(true,true);
-  const limb=e.live.getObjectByName(a.style==='combo'?(a.limb??'hand_r'):a.style==='ground-stomp'?'foot_r':a.style==='high-strike'?'hand_l':'hand_r');
-  const p=limb?.getWorldPosition(new T.Vector3());if(p&&a.style==='high-strike'){const elbow=e.live.getObjectByName('lowerarm_l')?.getWorldPosition(new T.Vector3());if(elbow)p.addScaledVector(p.clone().sub(elbow).normalize(),.20);}
+  const limb=e.live.getObjectByName(a.style==='combo'?(a.limb??'hand_r'):a.style==='ground-stomp'?'foot_r':a.style==='high-strike'?(a.limb??'hand_l'):'hand_r');
+  const p=limb?.getWorldPosition(new T.Vector3());if(p&&a.style==='high-strike'){const elbow=e.live.getObjectByName(a.limb==='hand_r'?'lowerarm_r':'lowerarm_l')?.getWorldPosition(new T.Vector3());if(elbow)p.addScaledVector(p.clone().sub(elbow).normalize(),.20);}
   return p?{x:p.x,y:p.y,z:p.z}:null;
  }
  const state=createArenaShabtiState({positions,readActors,readTargets,lineClear,resolveContact,canWalk,damageActor,sampleStrike,groundImpact,onEvent:e=>{
   const visual=entries.get(e.shabti?.id);if(e.type==='destroyed'&&visual)startFragments(visual,e.shabti);
   onEvent(e);onVisual(e);
  }});
- const ready=Promise.all([source(loader),fetch(new URL('../assets/animations/cdv-shabti-ground-fist.json',import.meta.url)).then(r=>r.json()),fetch(new URL('../assets/animations/cdv-shabti-ground-stomp.json',import.meta.url)).then(r=>r.json()),fetch(new URL('../assets/animations/cdv-shabti-melee-combo.json',import.meta.url)).then(r=>r.json()),fetch(new URL('../assets/animations/cdv-shabti-high-strike.json',import.meta.url)).then(r=>r.json())]).then(([[stone,living],fist,stomp,combo,high])=>{
+ const ready=Promise.all([source(loader),fetch(new URL('../assets/animations/cdv-shabti-ground-fist.json',import.meta.url)).then(r=>r.json()),fetch(new URL('../assets/animations/cdv-shabti-ground-stomp.json',import.meta.url)).then(r=>r.json()),fetch(new URL('../assets/animations/cdv-shabti-melee-combo.json',import.meta.url)).then(r=>r.json()),fetch(new URL('../assets/animations/cdv-shabti-air-combo.json',import.meta.url)).then(r=>r.json())]).then(([[stone,living],fist,stomp,combo,high])=>{
   if(disposed)return false;stoneSource=stone.scene;liveSource=living.scene;
   clipBank=new Map(living.animations.map(c=>[c.name,c]));for(const data of [fist,stomp,combo,high]){const c=T.AnimationClip.parse(data);clipBank.set(c.name,c);}
-  for(const id of ['sword_idle','walk_formal_loop','punch_jab','kick','MeleeCombo','HighStrike','hit_chest','hit_knockback'])if(!clipBank.has(id))throw Error('Shabti missing original clip: '+id);
+  for(const id of ['sword_idle','walk_formal_loop','punch_jab','kick','MeleeCombo','AirPunchCombo','hit_chest','hit_knockback'])if(!clipBank.has(id))throw Error('Shabti missing original clip: '+id);
   const sm=firstMesh(stoneSource),lm=firstMesh(liveSource);if(!sm||!lm?.isSkinnedMesh)throw Error('Shabti original geometry/skin unavailable');
   const stoneScale=height/.1752;stoneMaterial=normalizeMaterial(T,sm.material,true);liveMaterial=normalizeMaterial(T,lm.material);materials.add(stoneMaterial);materials.add(liveMaterial);
   fragments=fragmentGeometry(T,sm,stoneScale);for(const f of fragments)geometries.add(f.geometry);
