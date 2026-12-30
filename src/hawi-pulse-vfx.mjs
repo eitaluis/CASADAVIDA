@@ -38,9 +38,13 @@ export function createHawiPulseVfx({T,root,camera,mobile=false,renderer}){
       if(!finite(data.origin)||!finite(data.point))return;
       prepare();const old=live.get(data.id);if(old)kill(old);
       if(live.size>=limit)kill(live.values().next().value);
-      const duration=Math.max(.10,Math.min(.78,data.duration||.4)),nativeFlight=Math.min(.70,duration);
-      const r={id:data.id,origin:data.origin.clone(),end:data.point.clone(),direction:data.point.clone().sub(data.origin).normalize(),duration,wardContact:data.wardContact,colors:data.colors??COLORS,backdrop:data.colors?'light':'dark',phase:'flight',age:0};
-      const target=wardPoint(r);
+      const tracked=data.worldTracked===true;
+      const duration=tracked?1.5:Math.max(.10,Math.min(.78,data.duration||.4)),nativeFlight=Math.min(.70,duration);
+      const r={id:data.id,origin:data.origin.clone(),end:data.point.clone(),direction:data.point.clone().sub(data.origin).normalize(),duration,tracked,current:data.origin.clone(),wardContact:data.wardContact,colors:data.colors??COLORS,backdrop:data.colors?'light':'dark',phase:'flight',age:0};
+      // Native two-dimensional target math cannot represent camera-depth travel.
+      // In tracked mode the author recipe has no local travel; its actual world
+      // anchor carries the head, native trail (anchor history) and embers.
+      const target=r.tracked?r.current:wardPoint(r);
       r.handle=host.vfx.play('projectile.bolt',{...position(r.origin),target:target.toArray(),colors:r.colors,backdrop:r.backdrop,speed:nativeFlight/duration,params:{...BOLT_PARAMS,flight:nativeFlight},parts:FLIGHT_ONLY});
       live.set(r.id,r);highWater=Math.max(highWater,live.size);idle=false;
       return;
@@ -48,6 +52,7 @@ export function createHawiPulseVfx({T,root,camera,mobile=false,renderer}){
     const r=live.get(data.id);if(!r||r.phase!=='flight'||!['impact','blocked','miss'].includes(phase))return;
     const p=finite(data.point)?data.point:r.end;
     r.phase=phase;r.age=0;r.contact=p.clone();
+    if(r.tracked)r.handle?.kill();
     if(phase==='impact'){
       // The author recipe's exact landing burst, pre-rolled to its contact key. The flight recipe does not
       // pre-decide damage or landing visuals, so a dodge or real barrier cannot accidentally show a body hit.
@@ -60,6 +65,11 @@ export function createHawiPulseVfx({T,root,camera,mobile=false,renderer}){
         colors:r.colors,backdrop:r.backdrop,params:{plateSize:.7,sparks:12},...(data.localizedWard===true?{parts:WARD_CONTACT_PARTS}:{})});
     }else r.handle?.kill();
   }
+  function move(id,p,d){
+    const r=live.get(id);if(!r?.tracked||r.phase!=='flight'||!finite(p))return;
+    r.current.copy(p);if(finite(d))r.direction.copy(d);
+    r.handle?.moveTo(p.x,p.y,p.z);r.handle?.aim(p.x,p.y,p.z);
+  }
   function update(dt,active=true,retain=false){
     if(!active&&!retain){release();return;}
     if(!host||live.size===0){if(host&&!idle){host.vfx.clear();host.sync();idle=true;}return;}
@@ -67,15 +77,15 @@ export function createHawiPulseVfx({T,root,camera,mobile=false,renderer}){
     for(const r of live.values()){
       r.age+=step;
       if(r.phase==='flight'){
-        const end=wardPoint(r);r.handle?.aim(end.x,end.y,end.z);
+        if(!r.tracked){const end=wardPoint(r);r.handle?.aim(end.x,end.y,end.z);}
         if(r.age>r.duration+.65)kill(r);
       }else if(r.age>(r.phase==='miss'?.20:.68))kill(r);
     }
     host.update(step);
     if(!live.size){host.vfx.clear();host.sync();idle=true;}
   }
-  return {prepare,async prepareGpu(){const h=prepare();await h.warmed;return group;},event,update,clear,release,
+  return {prepare,async prepareGpu(){const h=prepare();await h.warmed;return group;},event,move,update,clear,release,
     snapshot:()=>({loaded:!!host,pool:highWater,limit,live:[...live.values()].map(r=>({id:r.id,phase:r.phase,age:r.age,duration:r.duration,
       blockSurface:r.blockSurface??null,projectileVisible:r.phase==='flight'&&!!r.handle?.alive,contactVisible:!!r.contactHandle?.alive,
-      position:(r.phase==='flight'?r.origin.clone().lerp(wardPoint(r),Math.min(1,r.age/r.duration)):r.contact).toArray()}))})};
+      position:(r.phase==='flight'?(r.tracked?r.current:r.origin.clone().lerp(wardPoint(r),Math.min(1,r.age/r.duration))):r.contact).toArray(),worldTracked:r.tracked}))})};
 }

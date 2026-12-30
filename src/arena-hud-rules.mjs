@@ -5,7 +5,7 @@ const PREPARED={
 };
 export function validDuelLoadout(raw,catalog=[],profile={}){
  catalog=catalog.filter(s=>s.id!=='ndah');
- const data=new Map(catalog.map(s=>[s.id,s])),veil=data.has('l-mun'),key=profile.elementId??profile.classId??catalog.find(s=>s.elementId)?.elementId??catalog.find(s=>s.classId)?.classId,defaults=PREPARED[key]??catalog.map(s=>s.id),next=Array(4).fill(null),seen=new Set(veil?['l-mun']:[]);
+ const data=new Map(catalog.map(s=>[s.id,s])),veil=data.has('l-mun'),key=(profile.classId==='elemental'?profile.elementId:profile.classId)??catalog.find(s=>s.elementId)?.elementId??catalog.find(s=>s.classId)?.classId,defaults=PREPARED[key]??catalog.map(s=>s.id),next=Array(4).fill(null),seen=new Set(veil?['l-mun']:[]);
  if(veil)next[3]='l-mun';const n=veil?3:4;
  if(Array.isArray(raw))for(let i=0;i<n;i++){const id=raw[i];if(data.has(id)&&!seen.has(id)){next[i]=id;seen.add(id);}}
  for(let i=0;i<n;i++)if(next[i]===null){const id=defaults.find(id=>data.has(id)&&!seen.has(id))??catalog.find(v=>!seen.has(v.id))?.id??null;next[i]=id;if(id)seen.add(id);}

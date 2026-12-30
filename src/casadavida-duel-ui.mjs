@@ -1,6 +1,6 @@
 // Casa da Vida private, approved clean visual direction. Pure UI: the caller
 // owns combat, equipment, health, energy, targeting, jumps and match result.
-import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261230-58';
+import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261230-59';
 const SVG={
  emblem:'<circle cx="28" cy="11" r="7" fill="currentColor" stroke-width="1"/><path d="M2 19h15q4 9 11 9t11-9h15M5 24h11l7 8M51 24H40l-7 8M9 31h7l5 5m26-5h-7l-5 5M28 30l-6 10 6 10 6-10Z" stroke-width="1.5"/>',
  book:'<path d="M28 12c-8-5-15-7-22-6v37c8-1 15 2 22 8 7-6 14-9 22-8V6c-7-1-14 1-22 6v39M12 15l10 3m-10 8 10 3m12-11 10-3m-10 14 10-3"/>',
@@ -182,7 +182,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
   dialog.showModal();return true;
  }
  function openGrimoire(){if(!openDialog(grimoire))return false;draft=ids.slice();selected=0;g('.cdv-save-status').textContent='Alterações salvas automaticamente';renderGrimoire();return true;}
- function openInventory(){if(!openDialog(inventory))return false;const list=i('.cdv-items');list.replaceChildren();for(const item of itemCatalog){const b=node(doc,'button','cdv-option');b.type='button';b.dataset.item=item.id;b.innerHTML=icon(item.icon??'bag');b.append(node(doc,'strong','',item.label));b.disabled=Boolean(item.disabled);b.setAttribute('aria-pressed',String(item.id===model.equipped));list.append(b);}return true;}
+ function openInventory(){if(!openDialog(inventory))return false;const list=i('.cdv-items');list.replaceChildren();for(const item of itemCatalog){const b=node(doc,'button','cdv-option');b.type='button';b.dataset.item=item.id;b.innerHTML=icon(item.icon??'bag');b.append(node(doc,'strong','',item.label));b.disabled=Boolean(item.disabled||model.staffAway);const selected=item.id===(model.equipped??(model.staffAway?'':'none'));b.setAttribute('aria-pressed',String(selected));if(item.id==='staff'&&selected){b.title='Guardar cajado no Duat';b.setAttribute('aria-label','Cajado equipado · guardar no Duat');b.append(node(doc,'small','','Toque novamente para guardar no Duat'));}else if(item.id==='staff'&&model.staffAway){b.title='Cajado transformado · aguarde o retorno do familiar';b.append(node(doc,'small','','Familiar ativo · aguarde o retorno'));}list.append(b);}return true;}
  // On iOS, a second finger during a held joystick gesture need not
  // synthesize either a click or a correctly targeted pointerdown. Native
  // TouchEvents expose each physical contact independently. Route by the

@@ -2,14 +2,17 @@
 // rendered live with a camera transformed through the paired world-space
 // planes. No external recordings, recursive passes or image impostor.
 export const DUAT_PORTAL=Object.freeze({id:'necromancy-duat-portal',name:'PORTAL DO DUAT',desc:'Abre uma fenda real; atravesse para chegar ao outro lado',cost:28,cooldown:13,duration:7,kind:'portal',classId:'necromancy',theme:'bone',staff:false});
-const CENTER_Y=1.59,OPEN=.54,CLOSE=.27,RAW_APERTURE=[
- [-.10,-1.21],[-.42,-.94],[-.59,-.82],[-.49,-.51],[-.76,-.38],[-.62,.16],[-.87,.40],[-.51,.67],[-.43,.99],[-.14,1.28],[.02,.95],[.49,1.11],[.46,.72],[.70,.49],[.60,.05],[.84,-.22],[.51,-.50],[.60,-.80],[.28,-1.16]
-];
-const APERTURE=RAW_APERTURE.map(([x,y])=>[x*1.55,y*1.29]);
+const CENTER_Y=1.59,OPEN=.54,CLOSE=.27;
+// Full-open mask envelope measured from every one of the 48 actual OpenVFX
+// atlas frames, in metres on the 12.5×5.65 plane. The obsolete hand-drawn
+// outline was narrower than the visible aperture (especially at waist height).
+const APERTURE_BANDS=[[-1.50,-.33,.26],[-1.35,-.39,.39],[-1.15,-.52,.59],[-.95,-.78,.72],[-.85,-.91,.85],[-.65,-1.11,.98],[-.45,-1.37,1.11],[-.25,-1.30,1.24],[0,-1.43,1.17],[.25,-1.30,1.17],[.5,-1.11,1.11],[.75,-1.04,.72],[1,-.72,.59],[1.25,-.65,.39],[1.5,-.33,.20]];
 const smooth=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
 export function apertureContains(x,y,margin=0){
- function inside(px,py){let c=false;for(let i=0,j=APERTURE.length-1;i<APERTURE.length;j=i++){const a=APERTURE[i],b=APERTURE[j];if((a[1]>py)!==(b[1]>py)&&px<(b[0]-a[0])*(py-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
- return inside(x,y)&&inside(x-margin,y)&&inside(x+margin,y)&&inside(x,y-.27)&&inside(x,y+.27);
+ function inside(px,py){for(let i=1;i<APERTURE_BANDS.length;i++){const a=APERTURE_BANDS[i-1],b=APERTURE_BANDS[i];if(py<a[0]||py>b[0])continue;const f=(py-a[0])/(b[0]-a[0]);return px>=a[1]+(b[1]-a[1])*f&&px<=a[2]+(b[2]-a[2])*f;}return false;}
+ // A magical aperture lets the edge wrap around the shoulders; require the
+ // swept waist centre and its small central footprint to be inside the real mask.
+ return inside(x,y)&&inside(x-margin,y)&&inside(x+margin,y)&&inside(x,y-.14)&&inside(x,y+.14);
 }
 export function planDuatPortal(T,{feet,direction,target,bounds,ground,canStand,clearSegment}){
  const up=new T.Vector3(0,1,0),f=direction.clone().setY(0).normalize();if(f.lengthSq()<.9||!target||!bounds)return null;
@@ -35,8 +38,8 @@ export function planDuatPortal(T,{feet,direction,target,bounds,ground,canStand,c
  }
  return null;
 }
-export function portalWorldTransform(T,entryMatrix,exitMatrix){
- const half=new T.Matrix4().makeRotationY(Math.PI);
+export function portalWorldTransform(T,entryMatrix,exitMatrix,back=false){
+ const half=new T.Matrix4().makeRotationY(back?0:Math.PI);
  return new T.Matrix4().multiplyMatrices(exitMatrix,half).multiply(new T.Matrix4().copy(entryMatrix).invert());
 }
 export function createDuatPortal(T,{root,scene,renderer,mobile=false,enabled=true}){
@@ -103,23 +106,32 @@ export function createDuatPortal(T,{root,scene,renderer,mobile=false,enabled=tru
   openingShape(s);
   if(s.closing){s.closeAge+=dt;if(s.closeAge>=CLOSE)clear();return;}
   if(s.age>=DUAT_PORTAL.duration||!ownerFeet){s.closing=true;return;}
-  const old=s.previous;s.previous=ownerFeet.clone();if(!old||s.age<OPEN||!canTraverse)return;
+  const old=s.previous;s.previous=ownerFeet.clone();if(!old||s.age<OPEN)return;
   const a=entry.node.worldToLocal(old.clone().add(new T.Vector3(0,.95,0))),b=entry.node.worldToLocal(ownerFeet.clone().add(new T.Vector3(0,.95,0)));
-  if(a.z<=0||b.z>0||a.z-b.z<1e-6)return;
-  const p=a.clone().lerp(b,a.z/(a.z-b.z));if(!apertureContains(p.x,p.y,.22))return;
-  const dest=ownerFeet.clone().applyMatrix4(s.transform).addScaledVector(s.departure,.12);dest.y=s.ground;
-  if(!canArrive(dest)){const fallback=s.exit.clone().addScaledVector(s.departure,.65);if(!canArrive(fallback))return;s.closing=true;s.crossed=true;for(const side of sides)side.plane.visible=false;onCross(fallback,s.transform,s.yawDelta,{entry:s.entry,direction:s.direction,centerY:CENTER_Y});last={owner:s.owner,entry:s.entry.toArray(),exit:s.exit.toArray(),destination:fallback.toArray(),distance:s.distance};return;}
-  s.closing=true;s.crossed=true;for(const side of sides)side.plane.visible=false;s.safeCrossings++;onCross(dest,s.transform,s.yawDelta,{entry:s.entry,direction:s.direction,centerY:CENTER_Y});last={owner:s.owner,entry:s.entry.toArray(),exit:s.exit.toArray(),destination:dest.toArray(),distance:s.distance};
+  const crossed=(a.z>0&&b.z<=0)||(a.z<0&&b.z>=0);
+  if(crossed&&Math.abs(a.z-b.z)>1e-6){const p=a.clone().lerp(b,a.z/(a.z-b.z));if(apertureContains(p.x,p.y,.12))s.pending={back:a.z<0,age:s.age};}
+  // An actual crossing while briefly staggered remains eligible for a few
+  // frames if the body is still at the aperture. Walking near it is not a crossing.
+  if(!s.pending)return;const {back,age}=s.pending;
+  if(s.age-age>.48||Math.abs(b.z)>.60||!apertureContains(b.x,b.y,.06)||(!crossed&&(back?b.z<-.10:b.z>.10))){s.pending=null;return;}
+  if(!canTraverse)return;
+  const transform=back?portalWorldTransform(T,entry.node.matrixWorld,exit.node.matrixWorld,true):s.transform;
+  const yawDelta=s.yawDelta+(back?Math.PI:0),direction=s.direction.clone().multiplyScalar(back?-1:1);
+  const dest=ownerFeet.clone().applyMatrix4(transform).addScaledVector(s.departure,.12);dest.y=s.ground;
+  let arrival=dest;if(!canArrive(arrival)){arrival=s.exit.clone().addScaledVector(s.departure,.65);if(!canArrive(arrival))return;}
+  s.closing=true;s.crossed=true;for(const side of sides)side.plane.visible=false;s.safeCrossings++;
+  onCross(arrival,transform,yawDelta,{entry:s.entry,direction,centerY:CENTER_Y});last={owner:s.owner,entry:s.entry.toArray(),exit:s.exit.toArray(),destination:arrival.toArray(),distance:s.distance,back};
+
  }
  function render(mainCamera,{prepareView=()=>{},restoreView=()=>{},renderView=(cam)=>renderer.render(scene,cam)}={}){
   if(!r||r.closing||r.age<.06||!group.visible)return false;
   mainCamera.updateMatrixWorld(true);matrix.multiplyMatrices(mainCamera.projectionMatrix,mainCamera.matrixWorldInverse);frustum.setFromProjectionMatrix(matrix);
-  const visible=sides.map((s,i)=>{sphere.center.copy(s.node.position);const local=s.node.worldToLocal(mainCamera.position.clone());return {i,ok:local.z>.012&&frustum.intersectsSphere(sphere),distance:local.lengthSq()};}).filter(x=>x.ok).sort((a,b)=>a.distance-b.distance);
+  const visible=sides.map((s,i)=>{sphere.center.copy(s.node.position);const local=s.node.worldToLocal(mainCamera.position.clone());return {i,ok:Math.abs(local.z)>.012&&frustum.intersectsSphere(sphere),back:local.z<0,distance:local.lengthSq()};}).filter(x=>x.ok).sort((a,b)=>a.distance-b.distance);
   if(!visible.length)return false;const i=visible[0].i,source=sides[i],dest=sides[1-i];
   // Limit only the extra portal pass. Main camera retains native resolution.
   const step=mobile?1/12:1/24;if(initialized&&acc<step&&activeSide===i&&visible[0].distance>1.75)return false;acc=0;activeSide=i;
   renderer.getDrawingBufferSize(viewportSize);const limit=mobile?512:768,scale=Math.min(1,limit/Math.max(viewportSize.x,viewportSize.y)),w=Math.max(64,Math.round(viewportSize.x*scale)),h=Math.max(64,Math.round(viewportSize.y*scale));if(viewport[0]!==w||viewport[1]!==h){rt.setSize(w,h);viewport=[w,h];}
-  const transform=i===0?r.transform:portalWorldTransform(T,source.node.matrixWorld,dest.node.matrixWorld);
+  const transform=i===0&&!visible[0].back?r.transform:portalWorldTransform(T,source.node.matrixWorld,dest.node.matrixWorld,visible[0].back);
   renderCamera.matrixWorld.multiplyMatrices(transform,mainCamera.matrixWorld);renderCamera.matrixWorld.decompose(renderCamera.position,renderCamera.quaternion,camScale);renderCamera.matrixWorldInverse.copy(renderCamera.matrixWorld).invert();renderCamera.projectionMatrix.copy(mainCamera.projectionMatrix);renderCamera.near=mainCamera.near;renderCamera.far=mainCamera.far;
   // Oblique near plane matches the exit plane, removing objects on its back
   // side that do not belong to the destination view.
@@ -129,7 +141,13 @@ export function createDuatPortal(T,{root,scene,renderer,mobile=false,enabled=tru
   try{group.visible=false;prepareView(renderCamera);renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;renderer.setRenderTarget(rt);renderer.clear();renderView(renderCamera);rendered++;initialized=true;params.uLive.value=1;}finally{renderer.setRenderTarget(previous);renderer.shadowMap.autoUpdate=shadowAuto;renderer.shadowMap.needsUpdate=shadowNeeds;group.visible=true;restoreView(mainCamera);}
   return true;
  }
- function approachPose(feet){if(!r||r.closing||r.age<OPEN)return null;const local=entry.node.worldToLocal(feet.clone().add(new T.Vector3(0,CENTER_Y,0)));if(local.z<-.1||local.z>2.0||Math.abs(local.x)>.88)return null;const weight=smooth(1-local.z/2.0)*(1-smooth((Math.abs(local.x)-.46)/.42));const cameraAt=r.entry.clone().addScaledVector(r.direction,-Math.max(.032,local.z*.70));cameraAt.y=r.ground+CENTER_Y;const look=cameraAt.clone().addScaledVector(r.direction,5);return {weight,position:cameraAt,look,distance:local.z};}
+ function approachPose(feet){if(!r||r.closing||r.age<OPEN)return null;const local=entry.node.worldToLocal(feet.clone().add(new T.Vector3(0,CENTER_Y,0))),d=Math.abs(local.z),back=local.z<0;if(d>3.15||Math.abs(local.x)>1.55)return null;
+  const weight=smooth(1-d/3.15)*(1-smooth((Math.abs(local.x)-.58)/.97)),direction=r.direction.clone().multiplyScalar(back?-1:1);
+  // Keep the through-view on the exact side the body is approaching, with a
+  // limited lateral offset; its screen-relative movement basis follows the same view.
+  const cameraAt=entry.node.localToWorld(new T.Vector3(local.x*.58,0,(back?-1:1)*Math.max(.032,d*.70))),look=r.entry.clone().addScaledVector(direction,5);look.y=r.ground+CENTER_Y;
+  return {weight,position:cameraAt,look,distance:d};}
+
  function clear(){r=null;group.visible=false;params.uLive.value=0;initialized=false;if(viewport[0]!==2||viewport[1]!==2){rt.setSize(2,2);viewport=[2,2];}}
  function inspect(){return {active:!!r,age:r?.age??null,owner:r?.owner??null,entry:r?.entry.toArray(),exit:r?.exit.toArray(),direction:r?.direction.toArray(),departure:r?.departure.toArray(),yawDelta:r?.yawDelta,closing:r?.closing??false,rendered,viewport,live:initialized,portalCamera:initialized?renderCamera.position.toArray():null,activeSide,last};}
  function dispose(){clear();rt.dispose();apertureGeometry.dispose();crackGeometry.dispose();for(const m of [apertureMaterial,rimMaterial,crackMaterial,...smokeMats,...burstMats])m.dispose();for(const t of textures)t.dispose();group.removeFromParent();}

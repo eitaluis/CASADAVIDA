@@ -1,59 +1,59 @@
-import {createImpactParticles} from './impact-particles.mjs?v=cdv-unified-20261230-58';
-import {createFireBasicVfx} from './fire-basic-vfx.mjs?v=cdv-unified-20261230-58';
-import {AIR_BASIC,AIR_BASIC_CLIP,AIR_BASIC_STAFF_CLIP,AIR_STAFF_MARKS,AIR_GUST_MARKS,AIR_GUST_HANDS,gustDisplacement} from './air-basic-attack.mjs?v=cdv-unified-20261230-58';
-import {createAirBasicVfx} from './air-basic-vfx.mjs?v=cdv-unified-20261230-58';
-import {createLmunVeil} from './lmun-veil.mjs?v=cdv-unified-20261230-58';
-import {validDuelLoadout} from './arena-hud-rules.mjs?v=cdv-unified-20261230-58';
+import {createImpactParticles} from './impact-particles.mjs?v=cdv-unified-20261230-59';
+import {createFireBasicVfx} from './fire-basic-vfx.mjs?v=cdv-unified-20261230-59';
+import {AIR_BASIC,AIR_BASIC_CLIP,AIR_BASIC_STAFF_CLIP,AIR_STAFF_MARKS,AIR_GUST_MARKS,AIR_GUST_HANDS,gustDisplacement} from './air-basic-attack.mjs?v=cdv-unified-20261230-59';
+import {createAirBasicVfx} from './air-basic-vfx.mjs?v=cdv-unified-20261230-59';
+import {createLmunVeil} from './lmun-veil.mjs?v=cdv-unified-20261230-59';
+import {validDuelLoadout} from './arena-hud-rules.mjs?v=cdv-unified-20261230-59';
 import {createSolarCometVfx} from './solar-comet-vfx.mjs';
 import {SOLAR_RELEASE,SOLAR_DURATION,SOLAR_GLYPH_FORM} from './mage-solar-comet.mjs';
 import {DUAT_CAST} from './duat-summon-motion.mjs';
-import {DUAT_PORTAL,planDuatPortal,createDuatPortal} from './duat-portal.mjs';
+import {DUAT_PORTAL,planDuatPortal,createDuatPortal} from './duat-portal.mjs?v=cdv-unified-20261230-59';
 import {MAGE_BODY_HEIGHT,COMBO_CONTACTS,bodyHeight,bodyRadius,bodyContact,downwardMelee} from './melee-scale.mjs';
-import {hovering} from './air-hover.mjs?v=cdv-unified-20261230-58';
-import {createEarthBasicVfx} from './earth-basic-vfx.mjs?v=cdv-unified-20261230-58';
-import {EARTH_THROW_CLIP,EARTH_THROW_MARKS,EARTH_RISE_LEAD,EARTH_THROW_DURATION} from './mage-earth-triple-throw.mjs?v=cdv-unified-20261230-58';
-import {fitStaffWrist} from './mage-staff-wrist.mjs?v=cdv-unified-20261230-58';
-import {WAX_RADIUS} from './mage-articulated-hands.mjs?v=cdv-unified-20261230-58';
-import {createHadiHandPose} from './mage-hadi-hand-pose.mjs?v=cdv-unified-20261230-58';
-import {createFrontalDischargePose} from './mage-frontal-discharge.mjs?v=cdv-unified-20261230-58';
-import {createPalmHieroglyphs,glyphCastAxis,PALM_GLYPH_DEPTH,hasPalmGlyph} from './palm-hieroglyph-vfx.mjs?v=cdv-unified-20261230-58';
-import {createAmaxTwoHandPose} from './mage-amax-two-hand.mjs?v=cdv-unified-20261230-58';
-import {HUMAN_RUN_STAFF,RUN_CARRY_PALM,RUN_CARRY_AXIS} from './mage-native-run.mjs?v=cdv-unified-20261230-58';
-import {LIGHTNING_RELEASE} from './mage-lightning-clip.mjs?v=cdv-unified-20261230-58';
+import {hovering} from './air-hover.mjs?v=cdv-unified-20261230-59';
+import {createEarthBasicVfx} from './earth-basic-vfx.mjs?v=cdv-unified-20261230-59';
+import {EARTH_THROW_CLIP,EARTH_THROW_MARKS,EARTH_RISE_LEAD,EARTH_THROW_DURATION} from './mage-earth-triple-throw.mjs?v=cdv-unified-20261230-59';
+import {fitStaffWrist} from './mage-staff-wrist.mjs?v=cdv-unified-20261230-59';
+import {WAX_RADIUS} from './mage-articulated-hands.mjs?v=cdv-unified-20261230-59';
+import {createHadiHandPose} from './mage-hadi-hand-pose.mjs?v=cdv-unified-20261230-59';
+import {createFrontalDischargePose} from './mage-frontal-discharge.mjs?v=cdv-unified-20261230-59';
+import {createPalmHieroglyphs,glyphCastAxis,PALM_GLYPH_DEPTH,hasPalmGlyph} from './palm-hieroglyph-vfx.mjs?v=cdv-unified-20261230-59';
+import {createAmaxTwoHandPose} from './mage-amax-two-hand.mjs?v=cdv-unified-20261230-59';
+import {HUMAN_RUN_STAFF,RUN_CARRY_PALM,RUN_CARRY_AXIS} from './mage-native-run.mjs?v=cdv-unified-20261230-59';
+import {LIGHTNING_RELEASE} from './mage-lightning-clip.mjs?v=cdv-unified-20261230-59';
 
 
 import {createImpactRecoil} from './ward-recoil.mjs';
 import {retimeActionSeconds} from './mage-action-timing.mjs';
 import {circleProtectionSurface} from './circle-protection-surface.mjs';
-import {DUEL_RING_RADIUS,DUEL_RING_PROTECTION_RADIUS,duelTeamCircles} from './first-nome-arena.mjs?v=cdv-unified-20261230-58';
-import {createArenaShabtis,SHABTI_RULES,canAwakenShabti} from './arena-shabtis.mjs?v=cdv-unified-20261230-58';
-import {createNecromancyAuthority,NECROMANCY} from './necromancy-authority.mjs?v=cdv-unified-20261230-58';
-import {createNecromancyVfx} from './necromancy-vfx.mjs?v=cdv-unified-20261230-58';
+import {DUEL_RING_RADIUS,DUEL_RING_PROTECTION_RADIUS,duelTeamCircles} from './first-nome-arena.mjs?v=cdv-unified-20261230-59';
+import {createArenaShabtis,SHABTI_RULES,canAwakenShabti} from './arena-shabtis.mjs?v=cdv-unified-20261230-59';
+import {createNecromancyAuthority,NECROMANCY} from './necromancy-authority.mjs?v=cdv-unified-20261230-59';
+import {createNecromancyVfx} from './necromancy-vfx.mjs?v=cdv-unified-20261230-59';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
-import {profileFromCustomSave} from './custom-player-save.mjs?v=cdv-unified-20261230-58';
+import {profileFromCustomSave} from './custom-player-save.mjs?v=cdv-unified-20261230-59';
 import {ALL_CDV_SPELLS,CORE_SPELLS,CDV_PENDING,classLegal,allowedGear,castCatalog} from './casadavida-combat-registry.mjs';
-import {createElementalSpecials} from './elemental-specials.mjs?v=cdv-unified-20261230-58';
+import {createElementalSpecials} from './elemental-specials.mjs?v=cdv-unified-20261230-59';
 import {createFireSpecials} from './fire-specials.mjs';
-import {createElementalSpecialVfx} from './elemental-special-vfx.mjs?v=cdv-unified-20261230-58';
+import {createElementalSpecialVfx} from './elemental-special-vfx.mjs?v=cdv-unified-20261230-59';
 import {createWaterSpecialVfx,isWaterSpell} from './water-special-vfx.mjs';
-import {createFireSpecialVfx} from './fire-special-vfx.mjs?v=cdv-unified-20261230-58';
-import {createUnityAmaxVfx} from './amax-unity-vfx.mjs?v=cdv-unified-20261230-58';
-import {createHawiPulseVfx} from './hawi-pulse-vfx.mjs?v=cdv-unified-20261230-58';
-import {createHaDiBurst} from './hadi-burst-vfx.mjs?v=cdv-unified-20261230-58';
-import {createImpactKnockback,stepImpactKnockback} from './impact-knockback.mjs?v=cdv-unified-20261230-58';
-import {makeHaDiTargetMark,haDiTargetInMark,HA_DI} from './hadi-impact.mjs?v=cdv-unified-20261230-58';
-import {wardIncomingSurface} from './ward-any-direction.mjs?v=cdv-unified-20261230-58';
-import {createAreaWard,isWardAreaSpell} from './ward-area-shell.mjs?v=cdv-unified-20261230-58';
-import {createLocalizedContactWard} from './ward-contact-impact.mjs?v=cdv-unified-20261230-58';
-import {createSpellImpactResidue} from './spell-impact-residue.mjs?v=cdv-unified-20261230-58';
-import {createStaffLeopard} from './staff-leopard.js?v=cdv-unified-20261230-58';
-import {createStaffThrowPose} from './staff-throw-pose.mjs?v=cdv-unified-20261230-58';
+import {createFireSpecialVfx} from './fire-special-vfx.mjs?v=cdv-unified-20261230-59';
+import {createUnityAmaxVfx} from './amax-unity-vfx.mjs?v=cdv-unified-20261230-59';
+import {createHawiPulseVfx} from './hawi-pulse-vfx.mjs?v=cdv-unified-20261230-59';
+import {createHaDiBurst} from './hadi-burst-vfx.mjs?v=cdv-unified-20261230-59';
+import {createImpactKnockback,stepImpactKnockback} from './impact-knockback.mjs?v=cdv-unified-20261230-59';
+import {makeHaDiTargetMark,haDiTargetInMark,HA_DI} from './hadi-impact.mjs?v=cdv-unified-20261230-59';
+import {wardIncomingSurface} from './ward-any-direction.mjs?v=cdv-unified-20261230-59';
+import {createAreaWard,isWardAreaSpell} from './ward-area-shell.mjs?v=cdv-unified-20261230-59';
+import {createLocalizedContactWard} from './ward-contact-impact.mjs?v=cdv-unified-20261230-59';
+import {createSpellImpactResidue} from './spell-impact-residue.mjs?v=cdv-unified-20261230-59';
+import {createStaffLeopard} from './staff-leopard.js?v=cdv-unified-20261230-59';
+import {createStaffThrowPose} from './staff-throw-pose.mjs?v=cdv-unified-20261230-59';
 import {createStaffShaftAim} from './staff-shaft-axis.mjs';
-import {createStaffGiantKite} from './staff-giant-kite.js?v=cdv-unified-20261230-58';
-import {createWaxGuardian} from './wax-guardian.mjs?v=cdv-unified-20261230-58';
+import {createStaffGiantKite} from './staff-giant-kite.js?v=cdv-unified-20261230-59';
+import {createWaxGuardian} from './wax-guardian.mjs?v=cdv-unified-20261230-59';
 import {createWaltSkeletons} from './walt-skeletons.mjs';
-import {createHorusHandGlow} from './horus-fist-skin-glow.mjs?v=cdv-unified-20261230-58';
+import {createHorusHandGlow} from './horus-fist-skin-glow.mjs?v=cdv-unified-20261230-59';
 import {createHorusAvatarMesh} from './horus-avatar.mjs?v=cdv-avatar-c-anatomy-1';
 
 const ZONE='first-nome',CAP=140,EXPIRE=14,WARD_HALF=53*Math.PI/180,SCALE=.65;
@@ -365,11 +365,15 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
    const side=AIR_GUST_HANDS[i],origin=source(i);
    if(!origin)continue;
    if(!canSpend(a,r.s.cost))continue;spend(a,r.s.cost);a.shots++;r.released=true;
-   const valid=t&&flat(pos(a),t.position)<=r.s.range&&lineClear(origin,t.chest),p=valid?t.chest.clone():origin.clone().addScaledVector(forward(a),r.s.range);
+   const necro=r.s.id===CLASS_BASIC_NECRO.id,inReach=t&&flat(pos(a),t.position)<=r.s.range;
+   const valid=inReach&&(necro||lineClear(origin,t.chest));
+   // A locked necromancer shot always points at the selected enemy even
+   // when an obstacle/range prevents a hit; it never follows camera yaw.
+   const aim=necro&&t?t.chest.clone().sub(origin).normalize():forward(a),p=valid?t.chest.clone():origin.clone().addScaledVector(aim,r.s.range);
    const id=++serial,dir=p.clone().sub(origin).normalize();
    flights.push({id,actor:a.id,target:valid?t.id:null,spell:r.s.id,origin:origin.clone(),point:p,current:origin.clone(),aimHeight:p.y,age:0,duration:Math.max(.10,p.distanceTo(origin)/r.s.speed),s:r.s,strike:i});
    if(r.s.id===CLASS_BASIC_FIRE.id){vf.fireBasic.clearCharge(a.id);vf.fireBasic.launch(id,origin,dir);}
-   else if(r.s.id===CLASS_BASIC_NECRO.id){const flight=flights.at(-1);vf.hawi.event('launch',{id,origin,point:p,duration:flight.duration,colors:NECRO_BOLT_COLORS,wardContact:()=>projectileBarrier(flight)??flight.point});}
+   else if(r.s.id===CLASS_BASIC_NECRO.id){const flight=flights.at(-1);vf.hawi.event('launch',{id,origin,point:p,duration:flight.duration,colors:NECRO_BOLT_COLORS,worldTracked:true,wardContact:()=>projectileBarrier(flight)??flight.point});}
    else vf.airBasic.launch(id,origin,dir);
    emit('cast',{actor:a.id,spell:r.s.id,point:origin,strike:i,side,localSide:origin.clone().sub(pos(a)).dot(new T.Vector3(1,0,0).applyQuaternion(a.actor.group.quaternion))});
   }
@@ -382,12 +386,12 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ma
   const resolve=(kind,p,normal,localized)=>fire?vf.fireBasic.resolve(r.id,kind,p,normal):necro?vf.hawi.event(kind,{id:r.id,point:p,normal,localizedWard:localized===true}):vf.airBasic.resolve(r.id,kind,p);
   if(!alive(a)){resolve('miss',r.current);return true;}
   const t=targets(a).find(q=>q.id===r.target);
-  if(t&&flat(r.origin,t.position)<=r.s.range+2)r.point.set(t.chest.x,r.aimHeight,t.chest.z);
+  if(t&&flat(r.origin,t.position)<=r.s.range+2)r.point.set(t.chest.x,necro?t.chest.y:r.aimHeight,t.chest.z);
   const dest=projectileBarrier(r)??r.point,dir=dest.clone().sub(r.current),distance=dir.length(),step=r.s.speed*dt;
   if(distance>.001)dir.multiplyScalar(1/distance);else dir.copy(forward(a));
   const next=r.current.clone().addScaledVector(dir,Math.min(distance,step));
   if(!lineClear(r.current,next)){resolve('miss',r.current);return true;}
-  r.current.copy(next);if(fire)vf.fireBasic.move(r.id,next,dir,r.age);else if(!necro)vf.airBasic.move(r.id,next,dir,r.age);
+  r.current.copy(next);if(fire)vf.fireBasic.move(r.id,next,dir,r.age);else if(necro)vf.hawi.move(r.id,next,dir);else vf.airBasic.move(r.id,next,dir,r.age);
   if(distance<=step+.001||r.age>=1.5){
    const valid=t&&t.chest.distanceTo(r.point)<=Math.max(.82,t.radius??0)&&lineClear(r.origin,t.chest)&&distance<=step+.001;
    const res=valid?hit({actor:r.actor,target:t.id,spell:r.spell,damage:r.s.damage,origin:r.origin,point:t.chest,kind:'projectile',strike:r.strike}):{kind:'miss',point:r.current};
@@ -894,7 +898,7 @@ if(a.dodgeSecondAt!=null&&clock>=a.dodgeSecondAt){a.dodgeSecondAt=null;if(!jump.
  }
  const registeredFor=a=>[...castCatalog(a.profile,catalogCaps),...Object.values(necromancySpecs).filter(s=>catalogCaps.has(s.id)&&classLegal(a.profile,s))];
  function stat(a){return {id:a.id,veiled:veil.hidden(a.id,clock),name:a.profile.name??a.actor.meta?.name??a.id,health:a.health,maxHealth:CAP,energy:a.energy,maxEnergy:100,silenceRemaining:Math.max(0,a.silenceUntil-clock),circleHits:circleActive(a)?a.circle.hits:0,circleFlash:circleActive(a)?Math.max(0,1-(clock-a.circle.flashAt)/.72):0,circleMax:4,circleSeconds:circleActive(a)?Math.max(0,a.circle.until-clock):0,quakeBalancing:quakeBalancing(a),avatarActive:a.avatarHP>0,avatarHealth:a.avatarHP,maxAvatarHealth:AVATAR.hp};}
- function snapshot(){const a=player(),target=playerTarget(),v=target?.chest.clone().project(camera);return {active:phase!=='loading',enabled:phase==='active',solarExposure:phase==='active'?vf.solar.exposure():0,drainExposure:phase==='active'?(necromancyVfx?.exposure?.(a.id)??0):0,drainFrame:phase==='active'?(necromancyVfx?.frame?.(a.id)??null):null,solarFallShake:phase==='active'?vf.solar.fallShake(pos(a)):0,solarImpactPulse:phase==='active'?vf.solar.impactPulse(pos(a)):0,solarFrame:phase==='active'?vf.solar.framing(pos(a)):null,stormCamera:phase==='active'?stormCamera:0,quakeCamera:phase==='active'&&quakeBalancing(a)?1:0,mode:match.mode,circles:[...teamCircles.values()].map(circleState),allies:[...records.values()].filter(x=>x.team==='ally').map(stat),rivals:[...records.values()].filter(x=>x.team==='rival').map(stat),equipped:heldGear(a),primaryAttack:a.silenceUntil<=clock?(classBasic(a)&&!(classBasic(a)!==AIR_BASIC&&heldGear(a)==null&&target&&flat(pos(a),target.position)<=1.45)?classBasic(a).id:earthEligible(a)?EARTH_BASIC.id:null):null,jumpRemaining:movement.remaining?.()??2,airHover:a.actor.jumpState.hover?{phase:a.actor.jumpState.hover.phase,remaining:Math.ceil(a.actor.jumpState.hover.remaining)}:null,lock,targetId:target?.id??null,targetPoint:target?.chest??null,avatarVisualHeight:a.avatarHP>0?(a.avatar?.diagnostic?.height??9):0,ownAvatarCenter:a.avatarHP>0?a.avatar?.center:null,cameraFocus:lock?(a.repairFocus?.until>clock?a.repairFocus.point:a.cast?.s.id==='shabti-touch'?shabtis.targets().find(t=>t.id===a.cast.target)?.chest??target?.chest:target?.chest??null):null,targetScreen:v?{x:(v.x+1)/2,y:(1-v.y)/2}:null,wardReady:canCast(a,'ndah'),wardActive:a.wardUntil>clock,spellDisabled:loadout.filter(id=>id&&!canCast(a,id)),objectAction:itemAction(a),interactAction:(()=>{const t=touchCandidate(a);if(!t)return null;const ready=touchReady(a,t),interacting=a.cast?.s.id==='shabti-touch',caption=interacting?'Despertando Shabti…':ready?'Tocar Shabti':'Aproxime-se da estátua';return {kind:'shabti-touch',caption,aria:ready?'Despertar Shabti':caption,ready};})(),summons:[...records.values()].flatMap(x=>{const c=x.companion?.combatTarget(ZONE),w=x.wax?.combatTarget(ZONE),b=x.skeleton?.alliedTargets?.()??[];return [...(c?[{id:x.id+':staff:'+c.id,name:x.profile.classId==='divine-words'?'Milhafre':'Leopardo',health:c.health,maxHealth:c.maxHealth}]:[]),...(w?[{id:x.id+':wax:'+w.id,name:'Guardião',health:w.health,maxHealth:w.maxHealth}]:[]),...b.map(o=>({id:x.id+':bone:'+o.id,name:'Esqueleto',health:o.health,maxHealth:o.maxHealth})),...(necromancy?.cloneTargets?.(x.id)??[]).map(o=>({id:x.id+':shadow:'+o.id,name:'Sombra',health:o.health,maxHealth:o.maxHealth}))].map(t=>({...t,team:x.team,owner:x.id}));}),outcome,seconds:Math.ceil(DURATION-clock),feedback:recent.at(-1)};}
+ function snapshot(){const a=player(),target=playerTarget(),v=target?.chest.clone().project(camera);return {active:phase!=='loading',enabled:phase==='active',solarExposure:phase==='active'?vf.solar.exposure():0,drainExposure:phase==='active'?(necromancyVfx?.exposure?.(a.id)??0):0,drainFrame:phase==='active'?(necromancyVfx?.frame?.(a.id)??null):null,solarFallShake:phase==='active'?vf.solar.fallShake(pos(a)):0,solarImpactPulse:phase==='active'?vf.solar.impactPulse(pos(a)):0,solarFrame:phase==='active'?vf.solar.framing(pos(a)):null,stormCamera:phase==='active'?stormCamera:0,quakeCamera:phase==='active'&&quakeBalancing(a)?1:0,mode:match.mode,circles:[...teamCircles.values()].map(circleState),allies:[...records.values()].filter(x=>x.team==='ally').map(stat),rivals:[...records.values()].filter(x=>x.team==='rival').map(stat),equipped:heldGear(a),staffAway:Boolean(a.staffAway),primaryAttack:a.silenceUntil<=clock?(classBasic(a)&&!(classBasic(a)!==AIR_BASIC&&heldGear(a)==null&&target&&flat(pos(a),target.position)<=1.45)?classBasic(a).id:earthEligible(a)?EARTH_BASIC.id:null):null,jumpRemaining:movement.remaining?.()??2,airHover:a.actor.jumpState.hover?{phase:a.actor.jumpState.hover.phase,remaining:Math.ceil(a.actor.jumpState.hover.remaining)}:null,lock,targetId:target?.id??null,targetPoint:target?.chest??null,avatarVisualHeight:a.avatarHP>0?(a.avatar?.diagnostic?.height??9):0,ownAvatarCenter:a.avatarHP>0?a.avatar?.center:null,cameraFocus:lock?(a.repairFocus?.until>clock?a.repairFocus.point:a.cast?.s.id==='shabti-touch'?shabtis.targets().find(t=>t.id===a.cast.target)?.chest??target?.chest:target?.chest??null):null,targetScreen:v?{x:(v.x+1)/2,y:(1-v.y)/2}:null,wardReady:canCast(a,'ndah'),wardActive:a.wardUntil>clock,spellDisabled:loadout.filter(id=>id&&!canCast(a,id)),objectAction:itemAction(a),interactAction:(()=>{const t=touchCandidate(a);if(!t)return null;const ready=touchReady(a,t),interacting=a.cast?.s.id==='shabti-touch',caption=interacting?'Despertando Shabti…':ready?'Tocar Shabti':'Aproxime-se da estátua';return {kind:'shabti-touch',caption,aria:ready?'Despertar Shabti':caption,ready};})(),summons:[...records.values()].flatMap(x=>{const c=x.companion?.combatTarget(ZONE),w=x.wax?.combatTarget(ZONE),b=x.skeleton?.alliedTargets?.()??[];return [...(c?[{id:x.id+':staff:'+c.id,name:x.profile.classId==='divine-words'?'Milhafre':'Leopardo',health:c.health,maxHealth:c.maxHealth}]:[]),...(w?[{id:x.id+':wax:'+w.id,name:'Guardião',health:w.health,maxHealth:w.maxHealth}]:[]),...b.map(o=>({id:x.id+':bone:'+o.id,name:'Esqueleto',health:o.health,maxHealth:o.maxHealth})),...(necromancy?.cloneTargets?.(x.id)??[]).map(o=>({id:x.id+':shadow:'+o.id,name:'Sombra',health:o.health,maxHealth:o.maxHealth}))].map(t=>({...t,team:x.team,owner:x.id}));}),outcome,seconds:Math.ceil(DURATION-clock),feedback:recent.at(-1)};}
  // Wind follows only actual live hostile storm fields (not the charge or
  // atmospheric particles outside the damaging radius). No damage, root push,
  // ward charge consumption, or extra stun is introduced.
@@ -932,7 +936,7 @@ if(a.dodgeSecondAt!=null&&clock>=a.dodgeSecondAt){a.dodgeSecondAt=null;if(!jump.
   if(clock>=DURATION){const hp=team=>[...records.values()].filter(a=>a.team===team).reduce((n,a)=>n+a.health,0);finish(hp('ally')===hp('rival')?'draw':hp('ally')>hp('rival')?'victory':'defeat');}
  }
  function command(name,value){const a=player();if(name==='retry'||name==='exit'){return false;}if(phase!=='active'||!alive(a))return false;
-  if(name==='equip')return !shocked(a)&&equip(a,value);if(modal)return false;
+  if(name==='equip'){const requested=value==='staff'&&heldGear(a)==='staff'?'none':value;return !shocked(a)&&equip(a,requested);}if(modal)return false;
   if(name==='ward')return cast(a,'ndah');
   if(name==='cast')return loadout.includes(value)&&cast(a,value,playerTarget()?.id??null);
   if(name==='interact')return touchShabti(a);if(name==='attack')return attack(a);if(name==='object')return objectUse(a,value);
