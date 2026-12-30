@@ -2,7 +2,7 @@ import {createSummonHitVisual} from './summon-hit-visual.mjs?v=approved-20261227
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {makeWaxSaGlyph} from './wax-sa-glyph.mjs?v=approved-20261227-01';
-import {createGuardianCombat,GUARDIAN_CLIMB_RATE} from './wax-guardian-combat.mjs?v=cdv-unified-20261230-60';
+import {createGuardianCombat,GUARDIAN_CLIMB_RATE} from './wax-guardian-combat.mjs?v=cdv-unified-20261230-61';
 const animatedAsset=new URL('../assets/guardians/wax-guardian-animated.glb',import.meta.url).href;
 const restAsset=new URL('../assets/guardians/wax-guardian-rest-motion.glb',import.meta.url).href;
 const SIZE=.20,WRAP=.667,REST=2.45,TRANSFORM=.45,MAX_HEALTH=3;
@@ -65,7 +65,7 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
   if(!root||!kit||kit.stage!=='ground'||kit.health<=0||where!=='first-nome'||read().zone!==where)return null;
   const chest=kit.chest?.getWorldPosition(new THREE.Vector3())??root.position.clone().add(new THREE.Vector3(0,.11,0));
   return {id:'wax-'+serial,kind:'wax',position:root.position.clone(),chest,radius:.12,health:kit.health,maxHealth:MAX_HEALTH,
-   engaged:status?.target==='duel-rival'&&['approach','enter','climb','perch','strike'].includes(status?.phase),receiveHit};
+   engaged:status?.target==='duel-rival'&&['approach','enter','climb','perch','strike','traverse'].includes(status?.phase),receiveHit};
  }
  const item={kind:'wax-guardian',label:'Recolher o guardião de cera',radius:1.38,name:'Guardião de cera',
    get position(){return root?.position??new THREE.Vector3(0,-9999,0)},
@@ -125,7 +125,7 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
     }
     function adapt(step){
      if(!step.attached||!step.over)return;
-     // Left grip follows the opposing head socket on every render/tick; right
+     // Left grip follows the opposing body contact socket on every render/tick; right
      // arm attacks independently, with planted stance and natural recovery.
      const a=step.phase==='strike'?ease((step.time-.050)/.15)*(1-ease((step.time-.26)/.28)):0;
      if(chest){if(!saved.has(chest))saved.set(chest,chest.quaternion.clone());chest.rotateX(.15+.36*a);}
@@ -236,7 +236,7 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
     root.rotation.y+=error*Math.min(1,dt*18);
    }
    kit.restore();
-   const mode=step.moving?(step.moveSpeed>(kit.action==='sprint'?.88:1.12)?'sprint':'walk'):{enter:'enter',climb:'climb',perch:'idle',strike:'strike',release:'air',land:'land'}[step.phase]??'idle';
+   const mode=step.moving?(step.moveSpeed>(kit.action==='sprint'?.88:1.12)?'sprint':'walk'):{enter:'enter',climb:'climb',traverse:'climb',perch:'idle',strike:'strike',release:'air',land:'land'}[step.phase]??'idle';
    const gait=step.moving?Math.max(.9,Math.min(2.2,step.moveSpeed/(mode==='walk'?.40:.85))):1;
    play(mode,gait);
    if(!kit.sampledStrike){kit.mixer.update(delta);if(['enter','climb','strike'].includes(mode)){const action=kit.actions[mode],duration=action.getClip().duration;action.time=mode==='climb'?step.time%duration:Math.min(duration,step.time);kit.mixer.update(0);}}

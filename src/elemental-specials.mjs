@@ -1,4 +1,4 @@
-import {QUAKE_FRONT,quakeDistanceAt,quakeFrontContains,fitQuakeDiamond} from './quake-front.mjs?v=cdv-unified-20261230-60';
+import {QUAKE_FRONT,quakeDistanceAt,quakeFrontContains,fitQuakeDiamond} from './quake-front.mjs?v=cdv-unified-20261230-61';
 // Character-specific original game adaptations, not purported canonical words.
 // This controller owns release/telegraph/timing only. The arena/training adapter
 // remains authoritative for shield, damage, energy, knockback and target state.
