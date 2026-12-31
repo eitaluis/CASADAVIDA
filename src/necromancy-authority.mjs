@@ -1,4 +1,4 @@
-import {GHOST_SLASH_SECONDS,ghostBladeWorld,closestBladePoint} from './shadow-clone-slash.mjs?v=cdv-unified-20261231-78';
+import {GHOST_SLASH_SECONDS,ghostBladeWorld,closestBladePoint} from './shadow-clone-slash.mjs?v=cdv-unified-20261231-79';
 // Original Casa da Vida authority adapter. Combat hooks remain the sole owners of HP, MP and status.
 export const NECROMANCY=Object.freeze({
  'necromancy-shadow-prison':Object.freeze({id:'necromancy-shadow-prison',cost:28,cooldown:7,range:8,duration:1.8,windup:.38}),

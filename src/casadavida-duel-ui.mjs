@@ -1,6 +1,6 @@
 // Casa da Vida private, approved clean visual direction. Pure UI: the caller
 // owns combat, equipment, health, energy, targeting, jumps and match result.
-import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261231-78';
+import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261231-79';
 const SVG={
  'sau-basic':'<path d="M5 28h11m-5-9 8 9-8 9M25 28l9-12 9 12-9 12Z M34 16V8m0 32v8"/>',
  'sau-containment':'<circle cx="28" cy="28" r="23"/><path d="m28 9 13 19-13 19-13-19Z M17 17l22 22m0-22L17 39"/>',
@@ -86,7 +86,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
  const costText=s=>Number.isFinite(s?.cost)?String(s.cost)+' de magia':'';
  const needsFreeHands=s=>['elemental','fire','necro','fist','veil','sau-trap','sau-reflect','sau-chains','animal'].includes(s?.kind);
  function unavailableSpell(id){
-  const s=data.get(id),a=model?.allies?.find(a=>a.id==='player');
+  const s=data.get(id),a=model?.allies?.find(a=>a.id===(model.localId??'player'));
   const gear=model?.equipped;
   if(a?.silenceRemaining>0)return 'Silenciado · '+Math.ceil(a.silenceRemaining)+' s restantes.';
   if(s?.staff&&gear!=='staff')return 'Equipe o cajado para '+s.name+'.';
@@ -305,7 +305,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
   if(!snapshot||snapshot.active===false){active=false;resetJoystick();root.hidden=true;return;}
   model=snapshot;active=true;root.hidden=false;root.dataset.mode=snapshot.mode==='2v2'?'2v2':'1v1';
   team(q('.yours'),snapshot.allies);team(q('.rivals'),snapshot.rivals);renderWheel();
-  const type=duelPrimaryAction(snapshot.equipped,snapshot.primaryAttack,snapshot.allies?.find(a=>a.id==='player')?.avatarActive===true),attack=q('.cdv-attack');if(attack.dataset.kind!==type.kind||attack.getAttribute('aria-label')!==type.aria){attack.dataset.kind=type.kind;attack.innerHTML=icon(type.kind)+'<span>Atacar</span><kbd>F</kbd>';attack.setAttribute('aria-label',type.aria);}attack.disabled=!snapshot.enabled;
+  const type=duelPrimaryAction(snapshot.equipped,snapshot.primaryAttack,snapshot.allies?.find(a=>a.id===(snapshot.localId??'player'))?.avatarActive===true),attack=q('.cdv-attack');if(attack.dataset.kind!==type.kind||attack.getAttribute('aria-label')!==type.aria){attack.dataset.kind=type.kind;attack.innerHTML=icon(type.kind)+'<span>Atacar</span><kbd>F</kbd>';attack.setAttribute('aria-label',type.aria);}attack.disabled=!snapshot.enabled;
   const jump=q('.cdv-jump');jump.disabled=!snapshot.enabled||snapshot.jumpRemaining===0;jump.querySelector('span').textContent=snapshot.airHover?.phase==='hover'?snapshot.airHover.remaining+'s':'Pular';jump.setAttribute('aria-label',snapshot.airHover?.phase==='hover'?'Levitação · '+snapshot.airHover.remaining+' segundos':Number.isInteger(snapshot.jumpRemaining)?'Pular · '+snapshot.jumpRemaining+' saltos disponíveis':'Pular');
   const object=q('.cdv-object'),act=Object.hasOwn(snapshot,'objectAction')?snapshot.objectAction:null;
   object.hidden=!act;object.disabled=!snapshot.enabled||!act?.ready;

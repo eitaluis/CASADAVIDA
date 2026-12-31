@@ -1,0 +1,1 @@
+{"name":"casa-da-vida-multiplayer","private":true,"type":"module","scripts":{"start":"node server/multiplayer.mjs","test:multiplayer":"node --test tools/test-multiplayer-room.mjs"},"engines":{"node":">=20"}}

@@ -1,4 +1,4 @@
-import {actorClassLabel,participantsFor} from './cdv-match.mjs?v=cdv-unified-20261231-78';
+import {actorClassLabel,participantsFor} from './cdv-match.mjs?v=cdv-unified-20261231-79';
 // No timer estimates: this is weighted progress on actual completed tasks.
 // Fraction updates are allowed only for measurable byte downloads.
 const PLAN=[['art',1,'Ilustrações do confronto'],['font',1,'Tipografia'],['engine',2,'Motor gráfico'],['renderer',1,'Contexto gráfico'],['stone',1,'Textura de arenito'],['floor',1,'Textura do piso'],['arena',2,'Construindo o pátio']];
@@ -15,7 +15,7 @@ export function createArenaLoading({match,host=document.body,show=true}={}){
  if(show)host.dataset.arenaLoading='true';
  function renderParticipants(teamNode,actors){
   teamNode.replaceChildren();
-  const head=htmlNode(doc,'small','cdv-load-team-label',actors[0]?.id==='player'?(match.mode==='2v2'?'Sua equipe':'Você'):(match.mode==='2v2'?'Equipe adversária':'Rival'));teamNode.append(head);
+  const head=htmlNode(doc,'small','cdv-load-team-label',actors[0]?.id===(match.multiplayer?.localId??'player')?(match.mode==='2v2'?'Sua equipe':'Você'):(match.mode==='2v2'?'Equipe adversária':'Rival'));teamNode.append(head);
   const cards=htmlNode(doc,'div','cdv-load-cards');
   for(const p of actors){
    const card=htmlNode(doc,'article','cdv-load-card');card.dataset.role=p.id;card.dataset.klass=p.actor.classId;
@@ -57,6 +57,6 @@ export function createArenaLoading({match,host=document.body,show=true}={}){
   return true;
  }
  $(root,'.cdv-load-retry').addEventListener('click',()=>location.reload());
- for(const el of root.querySelectorAll('[data-load-back]'))el.addEventListener('click',()=>location.assign('./selection.html?v=cdv-unified-20261231-78'));
+ for(const el of root.querySelectorAll('[data-load-back]'))el.addEventListener('click',()=>location.assign(match.multiplayer?'../multiplayer/':'./selection.html?v=cdv-unified-20261231-79'));
  sync();return {begin,mark,progress,run,prepareAssets,finish,fail,waitForReady:()=>ready,snapshot};
 }

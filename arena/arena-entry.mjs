@@ -1,19 +1,21 @@
-import {createBattleIntroCamera} from '../src/battle-intro-camera.mjs?v=cdv-unified-20261231-78';
-import {AIR_FLIGHT_HEIGHT} from '../src/air-hover.mjs?v=cdv-unified-20261231-78';
-import {createDrainPeripheralWind} from '../src/drain-peripheral-wind.mjs?v=cdv-unified-20261231-78';
+import {createBattleIntroCamera} from '../src/battle-intro-camera.mjs?v=cdv-unified-20261231-79';
+import {AIR_FLIGHT_HEIGHT} from '../src/air-hover.mjs?v=cdv-unified-20261231-79';
+import {createDrainPeripheralWind} from '../src/drain-peripheral-wind.mjs?v=cdv-unified-20261231-79';
 import {createDuatFilm} from '../src/duat-film.mjs';
-import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261231-78';
-import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261231-78';
+import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261231-79';
+import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261231-79';
 
 import * as T from 'three';
-import {createCircleRippleWard} from '../src/ward-area-shell.mjs?v=cdv-unified-20261231-78';
-import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261231-78';
-import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261231-78';
-import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261231-78';
-import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261231-78';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261231-78';
+import {createMultiplayerClient} from '../multiplayer/client.mjs?v=cdv-unified-20261231-79';
+import {createCircleRippleWard} from '../src/ward-area-shell.mjs?v=cdv-unified-20261231-79';
+import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261231-79';
+import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261231-79';
+import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261231-79';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261231-79';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261231-79';
 export async function bootArena({match,loading}){
 const visualMatch=match;
+let netMessage=null;const network=match.multiplayer?createMultiplayerClient(match.multiplayer,{onEnd:msg=>{netMessage=msg;const el=document.createElement('div');el.style.cssText='position:fixed;z-index:10020;inset:0;display:grid;place-items:center;background:#08100de8;color:#ffe5ad;padding:28px;text-align:center';const card=document.createElement('div');card.textContent=msg;const btn=document.createElement('button');btn.textContent='Voltar ao multiplayer';btn.style.cssText='display:block;margin:20px auto;padding:12px;color:#f8da91;background:#30352c;border:1px solid #a98d51;border-radius:8px';btn.onclick=()=>location.assign('../multiplayer/');card.append(btn);el.append(card);document.body.append(el);}}):null;
 loading.begin('renderer');const scene=new T.Scene();scene.background=new T.Color(0x9ec7d4);scene.fog=new T.Fog(0xddd5bd,45,115);
 const render=new T.WebGLRenderer({antialias:true});render.setSize(innerWidth,innerHeight);render.setPixelRatio(Math.min(devicePixelRatio,1.5));render.toneMapping=T.ACESFilmicToneMapping;render.toneMappingExposure=1.04;render.shadowMap.enabled=true;render.shadowMap.type=T.PCFSoftShadowMap;render.shadowMap.autoUpdate=false;render.shadowMap.needsUpdate=true;document.body.append(render.domElement);
 const sky=new T.HemisphereLight(0xfff6de,0x9b907c,2.4);scene.add(sky);const light=new T.DirectionalLight(0xffe5b3,2.9);light.position.set(-8,45,18);light.target.position.set(-26,16,0);light.castShadow=true;light.shadow.mapSize.set(2048,2048);Object.assign(light.shadow.camera,{left:-44,right:44,top:44,bottom:-44,near:1,far:105});light.shadow.bias=-.0003;light.shadow.radius=4;scene.add(light,light.target);
@@ -46,7 +48,8 @@ const introKey=e=>{if(!introPlaying)return;if(e.code==='Escape'){requestIntroSki
 document.addEventListener('keydown',introKey,true);
 
 const lightV=new T.Vector3(),lightTargetV=new T.Vector3();let hudStudy=null,runtime=null,shadowFrame=0;
-const movement=createMovementPreview(T,{mage,camera,playBounds:FIRST_NOME.playBounds,colliders,onJump:()=>hudStudy?.refresh(),getMovementForward:out=>{out.copy(followTarget).sub(followPosition).setY(0).normalize();const portal=runtime?.duatCameraApproach?.();if(portal?.weight>0){const v=portal.look.clone().sub(portal.position).setY(0).normalize();out.lerp(v,portal.weight).normalize();}return out;}});
+const movement=createMovementPreview(T,{mage,camera,playBounds:FIRST_NOME.playBounds,colliders,onJump:()=>hudStudy?.refresh(),networked:!!network,getMovementForward:out=>{out.copy(followTarget).sub(followPosition).setY(0).normalize();const portal=runtime?.duatCameraApproach?.();if(portal?.weight>0){const v=portal.look.clone().sub(portal.position).setY(0).normalize();out.lerp(v,portal.weight).normalize();}return out;}});
+const movements=network?new Map(mage.actors.map(a=>[a.id,a===mage.player?movement:createMovementPreview(T,{mage,camera,playBounds:FIRST_NOME.playBounds,colliders,actor:a,networked:true,acceptKeys:false})])):null;
 let chalkWide=0;let fxAge=1,fxStrength=0,fxZoom=0,stormShake=0,stormClock=0,stormDark=0,quakeShake=0,solarDark=0,drainDark=0,drainFrameLift=0,drainShake=0,solarWide=0,solarFlash=0,solarFallShake=0,solarLastFrame=null;const flash=document.createElement('div');flash.style.cssText='position:fixed;inset:0;pointer-events:none;background:#fff;opacity:0;z-index:3';document.body.append(flash);
  const onCamera=e=>{if(e.type==='portal-cross')return;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;if(e.type==='solar-impact'){fxAge=0;fxStrength=.94;fxZoom=1.35;solarFlash=.74;flash.style.opacity=String(.74);return;}if(e.type==='storm-ground'){fxAge=0;fxStrength=Math.max(fxStrength*.55,.055+.115*(e.amount??0));fxZoom=0;flash.style.opacity=String(Math.max(Number(flash.style.opacity)||0,.045*(e.amount??0)));return;}const receiver=e.role==='recipient',impact=e.type==='hit',blocked=e.type==='blocked',amount=Math.max(0,e.amount??0);const strength=receiver?(impact?Math.min(.22,.105+amount*.004):blocked?.08:.055):impact?Math.min(.14,.05+amount*.003):e.type==='cast'?.065:.04;const zoom=receiver&&impact?Math.min(2.1,1.0+amount*.05):impact?1.1:.60;const glow=impact&&e.spell==='alyssa-earth'?(receiver?.26:.16):receiver?(impact?.13:blocked?.05:.025):impact?.055:e.type==='cast'?.024:.018;
   // Coalesce simultaneous 2x2 impacts; a lesser event cannot erase stronger
@@ -60,7 +63,7 @@ let chalkWide=0;let fxAge=1,fxStrength=0,fxZoom=0,stormShake=0,stormClock=0,stor
 function renderFrame({skipActorUpdate=false}={}){
  light.getWorldPosition(lightV);light.target.getWorldPosition(lightTargetV);const dir=lightTargetV.sub(lightV).normalize();
  arena.visibility?.update(camera,{lightDirection:dir});
- if(!skipActorUpdate){mage.updateActors(0,camera);runtime?.syncMovingGear?.();}
+ if(!skipActorUpdate&&!network){mage.updateActors(0,camera);runtime?.syncMovingGear?.();}
  const vis=()=>mage.actors.map(a=>({a,visible:a.group.visible}));let actorVis=null;
  runtime?.renderDuatPortal?.(camera,{renderView:cam=>wardPass.renderPortal(scene,cam),prepareView:portalCamera=>{actorVis=vis();for(const {a} of actorVis)a.group.visible=a!==mage.player;arena.visibility?.update(portalCamera,{lightDirection:dir});},restoreView:main=>{for(const {a,visible} of actorVis??[])a.group.visible=visible;arena.visibility?.update(main,{lightDirection:dir});}});
  mage.syncHoverWorld?.();if((!skipActorUpdate&&!intro.active)||shadowFrame++%3===0)render.shadowMap.needsUpdate=true;wardPass.render(scene,camera);duatFilm.render(duatFilmStrength,duatFilmAge);drainPeripheral.render();
@@ -135,14 +138,14 @@ function frame({dt=0,snap=true,advanceActors=true}={}){
  if(intro.active){const shot=intro.pose(followPosition,followTarget,{portrait});camera.position.copy(shot.position);stormLook.copy(shot.look);}
  camera.lookAt(stormLook);camera.updateMatrixWorld();
  drainPeripheral.update(dt,snapData?.drainExposure??0,dFrame?.point,camera,{suppressed:duatFilmStrength>.001||solarDark>.16||solarFlash>.01});
- if(dt>0&&advanceActors)mage.updateActors(dt,camera);
+ if(dt>0&&advanceActors&&!network)mage.updateActors(dt,camera);
  if(snapData)for(const {team,ring,ripple} of rings){const st=snapData.circles?.find(c=>c.team===team);if(st?.center)ring.mesh.position.set(st.center.x,st.center.y+.035,st.center.z);ring.present({hits:st?.hits??0,flash:st?.flash??0});if(st)ripple.circle({t:14-st.seconds,center:st.center,hits:st.hits,contact:st.rippleContact,contactAge:st.rippleAge,phase:team==='ally'?.37:1.72,reduced:intro.active||matchMedia('(prefers-reduced-motion: reduce)').matches});}
  renderFrame({skipActorUpdate:dt>0&&!intro.active});
  if(snapData&&hudStudy){const point=snapData.targetPoint,v=point&&point.clone().sub(camera.position).dot(camera.getWorldDirection(new T.Vector3()))>0?point.clone().project(camera):null;snapData.targetScreen=v?{x:(v.x+1)/2,y:(1-v.y)/2}:null;hudStudy.refresh(snapData);}
 }
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?72:53;camera.updateProjectionMatrix();render.setSize(innerWidth,innerHeight);frame();});
 loading.begin('authority');
-runtime=createCasaDaVidaCombat(T,{scene,camera,renderer:render,mage,movement,wardPass,match:visualMatch,playBounds:FIRST_NOME.playBounds,colliders,onResult:r=>hudStudy?.result(r),onFeedback:m=>hudStudy?.feedback(m),onCamera,onPortalTraverse:({transform,transition})=>{
+runtime=createCasaDaVidaCombat(T,{scene,camera,renderer:render,mage,movement,network,movements,wardPass,match:visualMatch,playBounds:FIRST_NOME.playBounds,colliders,onResult:r=>hudStudy?.result(r),onFeedback:m=>hudStudy?.feedback(m),onCamera,onPortalTraverse:({transform,transition})=>{
  const {entry,direction,centerY}=transition;const position=entry.clone().addScaledVector(direction,.055);position.y+=centerY;const look=position.clone().addScaledVector(direction,5);position.applyMatrix4(transform);look.applyMatrix4(transform);
  // A matched pose on the opposite plane. The aperture was filling the
  // entire field immediately before this crossing. Start just beyond the
@@ -153,10 +156,11 @@ runtime=createCasaDaVidaCombat(T,{scene,camera,renderer:render,mage,movement,war
  }});await runtime.ready();
 loading.mark('authority');
 loading.begin('hud');
-hudStudy=mountHudLive({runtime});loading.mark('hud');
+hudStudy=mountHudLive({runtime,...(network?{onExit:()=>{network.leave();location.assign('../multiplayer/');},onRetry:()=>{network.leave();location.assign('../multiplayer/');}}:{})});loading.mark('hud');
 loading.begin('prewarm');wardPass.prepare();await rings[0].ripple.prepareGpu(render,camera);if(typeof render.compileAsync==='function')await render.compileAsync(scene,camera);frame();await new Promise(resolve=>requestAnimationFrame(resolve));loading.mark('prewarm');
 loading.begin('check');if(render.getContext().isContextLost())throw Error('Contexto gráfico perdido');if(mage.actors.length!==(match.mode==='2v2'?4:2))throw Error('Atores ausentes');loading.mark('check');
-function actualStep(dt){mage.updateActors(dt,camera);runtime.update(dt);movement.update(dt);runtime.syncMovingGear?.();}
+function actualStep(dt){mage.updateActors(dt,camera,{forceVisible:!!network});runtime.update(dt);if(movements)for(const m of movements.values())m.update(dt);else movement.update(dt);if(network){for(const a of mage.actors)a.group.updateMatrixWorld(true);}runtime.syncMovingGear?.();}
+let simTick=0,networkStateTick=0;
 function beginBattle(){
  if(battleStarted)return false;
  introPlaying=false;intro.finish();introOverlay.remove();document.removeEventListener('keydown',introKey,true);
@@ -172,13 +176,26 @@ function cinematicStep(dt){
  const alpha=1-T.MathUtils.smoothstep(intro.progress,.16,.68);introTitle.style.opacity=String(alpha);
  frame({dt:0,snap:true,advanceActors:false});return true;
 }
+if(network){loading.begin('check','Esperando os outros magos');await network.ready();if(netMessage)throw Error(netMessage);loading.mark('check');}
 return {activate(){
  if(battleStarted||introPlaying)return;
- if(intro.active&&!reduceIntro()){introPlaying=true;introOverlay.hidden=false;}
+ if(!network&&intro.active&&!reduceIntro()){introPlaying=true;introOverlay.hidden=false;}
  else beginBattle();
  let last=performance.now();
- function tick(now){requestAnimationFrame(tick);const realDt=Math.max(0,(now-last)/1000),dt=Math.min(.12,realDt);last=now;if(document.hidden||dt===0)return;
-  if(introPlaying){cinematicStep(Math.min(.25,realDt));return;}
+ function tick(now){requestAnimationFrame(tick);const realDt=Math.max(0,(now-last)/1000),dt=Math.min(.12,realDt);last=now;if(dt===0||network?.ended)return;
+  if(network){
+   network.sendInput(movement.inputState());
+   for(const message of network.drain(3)){
+    simTick=message.tick;
+    for(const i of message.inputs){movements.get(i.id)?.setNetworkInput(i.move);for(const c of i.commands)runtime.networkCommand(i.id,c);}
+    for(let k=0;k<3;k++)actualStep(1/60);
+    if(network.isHost&&simTick-networkStateTick>=3){networkStateTick=simTick;network.state(runtime.networkState(simTick));}
+    const sync=network.readState(simTick);if(sync)runtime.reconcileNetwork(sync,simTick);
+   }
+   const pending=network.readState(simTick);if(pending)runtime.reconcileNetwork(pending,simTick);
+   if(!document.hidden)frame({dt,snap:false,advanceActors:false});return;
+  }
+  if(document.hidden)return;if(introPlaying){cinematicStep(Math.min(.25,realDt));return;}
   const steps=Math.ceil(dt/.033);for(let i=0;i<steps;i++)actualStep(dt/steps);frame({dt,snap:false,advanceActors:false});
  }requestAnimationFrame(tick);
 }};
