@@ -35,7 +35,7 @@ export function createHorusAvatarMesh({THREE,root,hero,onVisualCenter=()=>{},mob
     vec3 hot=vec3(3.6,1.65,.27);
     vec3 whiteGold=vec3(2.8,2.1,.85);
     outgoingLight=(amber*(.85+wave*.46)+hot*(rim*1.8+eye*.90+sweep*.85)*flicker+whiteGold*(flow*.23+wave*.15))*${weapon?'2.15':'.78'};
-    diffuseColor.a=(${weapon?'.32':'.13'}+rim*.60+eye*.25+wave*.045+flow*.032)*mix(.11,1.,seam)*front;
+    diffuseColor.a=(${weapon?'.32':'.29'}+rim*.58+eye*.25+wave*.045+flow*.032)*mix(.11,1.,seam)*front;
     #include <opaque_fragment>
    `);
    revealFx.decorate(s);

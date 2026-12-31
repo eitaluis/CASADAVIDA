@@ -1,0 +1,14 @@
+[
+  {
+    "id": "khopesh-sword-slash-arc",
+    "path": "assets/vfx/khopesh-trail/sword-slash-arc.webp",
+    "author": "VFX by vinish.dev",
+    "license": "CC BY 4.0",
+    "source": "https://vinish.dev/free-vfx/sword-slashes-and-trails#sword_slash_arc",
+    "download": "https://vinish-vfx.pages.dev/sword-slashes-and-trails/sword_slash_arc_sheet_2048.png",
+    "modifications": "Original 64 frame 8x8 sprite sheet, lossless WebP; native pixel colors and alpha retained. Retimed to physical swing window, oriented to actual blade plane.",
+    "sha256": "46e06b49fb682238913855d03ac3b77c8b7c6de99e0d88df5625e11a7d032374",
+    "source_sha256": "0da347c400e06bdb183d5580ff0a2995161ba5ea009da32a90e002e54507654d",
+    "bytes": 91170
+  }
+]
