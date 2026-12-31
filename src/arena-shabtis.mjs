@@ -2,7 +2,7 @@
 // CC0 clip-baked rig. State authority is separate from scene presentation.
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as skeletonClone} from 'three/addons/utils/SkeletonUtils.js';
-import {createArenaShabtiState,SHABTI_RULES,ARENA_SHABTI_POSITIONS,SHABTI_PEDESTAL,SHABTI_HEIGHT,canAwakenShabti,SHABTI_AWAKEN_ID} from './arena-shabti-state.mjs?v=cdv-unified-20261231-77';
+import {createArenaShabtiState,SHABTI_RULES,ARENA_SHABTI_POSITIONS,SHABTI_PEDESTAL,SHABTI_HEIGHT,canAwakenShabti,SHABTI_AWAKEN_ID} from './arena-shabti-state.mjs?v=cdv-unified-20261231-78';
 export {SHABTI_RULES,ARENA_SHABTI_POSITIONS,SHABTI_PEDESTAL,SHABTI_HEIGHT,canAwakenShabti,SHABTI_AWAKEN_ID};
 const ASSETS=Object.freeze({stone:new URL('../assets/models/shabti/ritual-shabti-terracotta-mini.glb',import.meta.url),living:new URL('../assets/models/shabti/training-shabti-terracotta.glb',import.meta.url)});
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{const u=clamp(x);return u*u*(3-2*u);};

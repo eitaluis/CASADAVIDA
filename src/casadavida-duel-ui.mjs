@@ -1,6 +1,6 @@
 // Casa da Vida private, approved clean visual direction. Pure UI: the caller
 // owns combat, equipment, health, energy, targeting, jumps and match result.
-import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261231-77';
+import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261231-78';
 const SVG={
  'sau-basic':'<path d="M5 28h11m-5-9 8 9-8 9M25 28l9-12 9 12-9 12Z M34 16V8m0 32v8"/>',
  'sau-containment':'<circle cx="28" cy="28" r="23"/><path d="m28 9 13 19-13 19-13-19Z M17 17l22 22m0-22L17 39"/>',

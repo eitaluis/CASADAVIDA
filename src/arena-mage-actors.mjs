@@ -1,38 +1,38 @@
 import {isDivineFlight,loadDivineWings,createDivineWings,DIVINE_WING_SPAN} from './divine-flight-wings.mjs';
 import {ANIMAL_AMULET_CLIP,ANIMAL_AMULET_STAFF_CLIP,buildAnimalAmuletThrow} from './animal-amulet-throw.mjs';
-import {buildChalkClip} from './chalk-ritual.mjs?v=cdv-unified-20261231-77';
-import {createDrainHover} from './mage-drain-hover.mjs?v=cdv-unified-20261231-77';
-import {AIR_BASIC_CLIP,AIR_BASIC_STAFF_CLIP,buildAirTripleGust,buildAirStaffGust} from './air-basic-attack.mjs?v=cdv-unified-20261231-77';
+import {buildChalkClip} from './chalk-ritual.mjs?v=cdv-unified-20261231-78';
+import {createDrainHover} from './mage-drain-hover.mjs?v=cdv-unified-20261231-78';
+import {AIR_BASIC_CLIP,AIR_BASIC_STAFF_CLIP,buildAirTripleGust,buildAirStaffGust} from './air-basic-attack.mjs?v=cdv-unified-20261231-78';
 import {buildLmunWrap} from './mage-lmun-wrap.mjs';
 import {buildDuatSummonClips} from './duat-summon-motion.mjs';
-import {isAir,hovering,beginAirHover,advanceAirHover,loadAirWind,createAirWind,AIR_FLIGHT_SPEED,LIFT,LAND} from './air-hover.mjs?v=cdv-unified-20261231-77';
+import {isAir,hovering,beginAirHover,advanceAirHover,loadAirWind,createAirWind,AIR_FLIGHT_SPEED,LIFT,LAND} from './air-hover.mjs?v=cdv-unified-20261231-78';
 import {buildSolarCometClip} from './mage-solar-comet.mjs';
 // Arena shared actor locomotion and animation.
 // Every role uses the same original Tripo-derived male mage asset; LOD meshes,
 // textures and materials are shared, while skeletons and mixers are distinct.
-import {createQuakeBraceGesture,buildZ5Upper,Z5_MAP} from './quake-brace-gesture.mjs?v=cdv-unified-20261231-77';
-import {createArticulatedHands,removeRigidHandTriangles} from './mage-articulated-hands.mjs?v=cdv-unified-20261231-77';
+import {createQuakeBraceGesture,buildZ5Upper,Z5_MAP} from './quake-brace-gesture.mjs?v=cdv-unified-20261231-78';
+import {createArticulatedHands,removeRigidHandTriangles} from './mage-articulated-hands.mjs?v=cdv-unified-20261231-78';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
-import {motionMarker} from './mage-motion-markers.mjs?v=cdv-unified-20261231-77';
+import {motionMarker} from './mage-motion-markers.mjs?v=cdv-unified-20261231-78';
 import {retimeActionClip} from './mage-action-timing.mjs';
-import {alignMageShoulders} from './mage-shoulder-posture.mjs?v=cdv-unified-20261231-77';
-import {alignMageNeck} from './mage-neck-posture.mjs?v=cdv-unified-20261231-77';
-import {buildWaxPlaceClip} from './wax-place-clip.mjs?v=cdv-unified-20261231-77';
-import {createLightningShockReaction} from './lightning-shock-reaction.mjs?v=cdv-unified-20261231-77';
+import {alignMageShoulders} from './mage-shoulder-posture.mjs?v=cdv-unified-20261231-78';
+import {alignMageNeck} from './mage-neck-posture.mjs?v=cdv-unified-20261231-78';
+import {buildWaxPlaceClip} from './wax-place-clip.mjs?v=cdv-unified-20261231-78';
+import {createLightningShockReaction} from './lightning-shock-reaction.mjs?v=cdv-unified-20261231-78';
 import {buildDrainClip} from './mage-drain-clip.mjs';
 import {buildAvatarGroundClips} from './mage-avatar-ground-clips.mjs';
-import {buildDoubleJumpClips,DOUBLE_JUMP_FLIP_DURATION} from './mage-doublejump-clip.mjs?v=cdv-unified-20261231-77';
+import {buildDoubleJumpClips,DOUBLE_JUMP_FLIP_DURATION} from './mage-doublejump-clip.mjs?v=cdv-unified-20261231-78';
 import {createDoubleJumpMotionTrail} from './double-jump-motion-trail.mjs';
 import {createJumpGroundDust} from './jump-ground-dust.mjs';
-import {buildEarthTripleThrow,EARTH_THROW_CLIP} from './mage-earth-triple-throw.mjs?v=cdv-unified-20261231-77';
-import {buildCarterSprint,buildCarterStaffSprint} from './carter-sprint.mjs?v=cdv-unified-20261231-77';
-import {continuousNativeRun,HUMAN_RUN,HUMAN_RUN_STAFF,HUMAN_RUN_SPEED,HUMAN_RUN_STRIDE_PACE} from './mage-native-run.mjs?v=cdv-unified-20261231-77';
-import {analogMovement,fluidYaw,secondFlightPlan,secondFlightAt,flipNativePhase} from './movement-fluidity.mjs?v=cdv-unified-20261231-77';
-const assetURL=new URL('../assets/models/casadavida-mage/cdv-mage-v2-lod.glb?v=cdv-unified-20261231-77',import.meta.url).href;
+import {buildEarthTripleThrow,EARTH_THROW_CLIP} from './mage-earth-triple-throw.mjs?v=cdv-unified-20261231-78';
+import {buildCarterSprint,buildCarterStaffSprint} from './carter-sprint.mjs?v=cdv-unified-20261231-78';
+import {continuousNativeRun,HUMAN_RUN,HUMAN_RUN_STAFF,HUMAN_RUN_SPEED,HUMAN_RUN_STRIDE_PACE} from './mage-native-run.mjs?v=cdv-unified-20261231-78';
+import {analogMovement,fluidYaw,secondFlightPlan,secondFlightAt,flipNativePhase} from './movement-fluidity.mjs?v=cdv-unified-20261231-78';
+const assetURL=new URL('../assets/models/casadavida-mage/cdv-mage-v2-lod.glb?v=cdv-unified-20261231-78',import.meta.url).href;
 // Approved Mesh2Motion Push retarget, selected B only. The full braced pose is used
 // while stationary, and the upper-body-only layer follows real grounded running.
-const windMotionURL=new URL('../assets/animations/cdv-wind-resistance-push.json?v=cdv-unified-20261231-77',import.meta.url).href;
+const windMotionURL=new URL('../assets/animations/cdv-wind-resistance-push.json?v=cdv-unified-20261231-78',import.meta.url).href;
 const STORM_WALK_SCALE=.76;
 // A monumental guardian uses the native walk cycle, never the human sprint.
 // Its legs are 4.5× the mage's height: angular speed must be much lower.
@@ -55,11 +55,11 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     fetch(new URL('../assets/animations/cdv-lightning-shakeoff.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Shock animation unavailable');return r.json();}),
     fetch(new URL('../assets/animations/cdv-hadi-knockdown.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('HA-DI recovery unavailable');return r.json();}),
     fetch(new URL('../assets/animations/cdv-storm-h-approved.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Storm H animation unavailable');return r.json();}),
-    fetch(new URL('../assets/animations/cdv-lightning-channel-legs.json?v=cdv-unified-20261231-77',import.meta.url)).then(r=>{if(!r.ok)throw Error('Lightning channel animation unavailable');return r.json();}),
+    fetch(new URL('../assets/animations/cdv-lightning-channel-legs.json?v=cdv-unified-20261231-78',import.meta.url)).then(r=>{if(!r.ok)throw Error('Lightning channel animation unavailable');return r.json();}),
     fetch(new URL('../assets/animations/cdv-weapon-guard-low.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Weapon guard animation unavailable');return r.json();}),
     fetch(new URL('../assets/animations/cdv-fire-prison-raise.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Fire prison animation unavailable');return r.json();}),
     fetch(new URL('../assets/animations/cdv-amax-two-hand-blast.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Amax two-hand animation unavailable');return r.json();}),
-    fetch(new URL('../assets/animations/elemental-z5-upper.ara-pack.json?v=cdv-unified-20261231-77',import.meta.url)).then(r=>{if(!r.ok)throw Error('Z5 balance animation unavailable');return r.json();}),
+    fetch(new URL('../assets/animations/elemental-z5-upper.ara-pack.json?v=cdv-unified-20261231-78',import.meta.url)).then(r=>{if(!r.ok)throw Error('Z5 balance animation unavailable');return r.json();}),
     earthEnabled?fetch(new URL('../assets/animations/cdv-earth-basic-hit-chest.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Earth hit animation unavailable');return r.json();}):Promise.resolve(null),
     fetch(new URL('../assets/animations/cdv-avatar-ground-stomp.json',import.meta.url)).then(r=>r.json()),
     fetch(new URL('../assets/animations/cdv-avatar-ground-fist.json',import.meta.url)).then(r=>r.json()),
@@ -74,9 +74,13 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     fetch(new URL('../assets/animations/cdv-chalk-crouch.json',import.meta.url)).then(r=>r.json()),
     divineEnabled?loadDivineWings(T):null
   ]);
+  const ninjaEnabled=profiles.some(meta=>meta.classId==='combat');
+  const ninjaClips=ninjaEnabled?await Promise.all(['unarmed','sword'].map(k=>fetch(new URL('../assets/animations/cdv-combat-ninja-'+k+'.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Combat motion unavailable');return r.json();}))):[];
+  onProgress({phase:'mage-ninja-motion'});
   const windClip=T.AnimationClip.parse(windData);windClip.name='WindResistanceB';
   const windUpper=new T.AnimationClip('WindResistanceBUpper',windClip.duration,windClip.tracks.filter(t=>/^(?:spine|neck|head|clavicle|upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)/.test(t.name)).map(t=>t.clone()));
   const clips=new Map(gltf.animations.map(c=>[c.name,c]));
+  for(const data of ninjaClips){const clip=T.AnimationClip.parse(data);clips.set(clip.name,clip);}
   const z5Upper=buildZ5Upper(T,gltf.scene,z5Data);
   const quakeIdle=(clips.get('Idle')??clips.get('BattleIdle')).clone();quakeIdle.name='QuakeBalance';clips.set(quakeIdle.name,quakeIdle);
   if(earthEnabled||airEnabled||classBasicEnabled)clips.set(EARTH_THROW_CLIP,buildEarthTripleThrow(T,gltf.scene,clips,cloneSkeleton));
@@ -102,7 +106,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   const waxPlace=buildWaxPlaceClip(T,clips.get('GroundCast'),motionMarker('GroundCast','release'));if(waxPlace)clips.set('WaxPlace',waxPlace);
   clips.set('ChalkDraw',buildChalkClip(T,clips.get('GroundCast'),motionMarker('GroundCast','release'),chalkData));
   for(const id of ['Idle',HUMAN_RUN,'Jump'])if(!clips.has(id))throw Error('Missing movement clip '+id);
-  for(const [name,clip] of clips)clips.set(name,alignMageShoulders(T,alignMageNeck(T,clip)));
+  for(const [name,clip] of clips)if(!name.startsWith('AttackNinja'))clips.set(name,alignMageShoulders(T,alignMageNeck(T,clip)));
   const shockClip=T.AnimationClip.parse(shockData);shockClip.name='LightningShockC';clips.set(shockClip.name,shockClip);const hadiClip=T.AnimationClip.parse(hadiData);clips.set(hadiClip.name,hadiClip);const stormClip=T.AnimationClip.parse(stormData);clips.set(stormClip.name,stormClip);const firePrisonClip=T.AnimationClip.parse(firePrisonData);clips.set(firePrisonClip.name,firePrisonClip);if(clips.has('ThrowStaff'))clips.set('SolarCometCast',alignMageShoulders(T,buildSolarCometClip(T,firePrisonClip,clips.get('ThrowStaff'))));const struggleClip=T.AnimationClip.parse(shadowPrisonData);
   if(flightEnabled){for(const [name,data] of [['AirLift',airLift],['AirHover',airLoop],['AirForward',airForward]]){const c=T.AnimationClip.parse(data);c.name=name;clips.set(name,alignMageShoulders(T,alignMageNeck(T,c)));}}
   const drainHoverClip=drainHoverData?T.AnimationClip.parse(drainHoverData):null;
@@ -321,9 +325,10 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   }
   // Player and every NPC share the same two-jump physics and authored flip.
   // Adapted forward somersault is complete 360° in .52s and vertical lift is not baked twice.
+  function beginSwordLeap(actor,duration){const j=actor.jumpState;if(actor.constraint?.jump||actor.avatarActive||!j.grounded)return false;const span=Math.max(.65,Math.min(duration,1.15)),peak=.58;const velocity=Math.PI*peak/span;j.attackLeap={span,peak,age:0};j.remaining=Math.max(0,j.remaining-1);j.grounded=false;j.height=0;j.velocity=velocity;j.flipTime=0;j.flipDuration=0;j.flipPlan=null;j.landingHold=0;j.flipNativeTime=0;j.lastFlipLanding=null; if(actor.model.visible)jumpDust.emit(new T.Vector3(actor.group.position.x,actor.ground,actor.group.position.z),'takeoff');j.onChange?.(j.remaining);return true;}
   function jumpActor(actor,{onChange=null}={}){
     if(!actor||actor.constraint?.jump||actor.lock>0&&!actor.allowMovement)return false;
-    const j=actor.jumpState;if(j.remaining<=0)return false;
+    const j=actor.jumpState;if(j.remaining<=0||j.attackLeap)return false;
     const second=!j.grounded;
     if(second&&(isAir(actor)||isDivineFlight(actor))){beginAirHover(j);if(onChange)j.onChange=onChange;actor.flipTrail?.clear();play(actor,'AirLift',{fade:.13,restart:true,scale:.4667/LIFT});j.onChange?.(0);return true;}
     j.remaining--;j.grounded=false;j.velocity=second?6.05*SECOND_JUMP_RATE:5.3;j.flipTime=second?0.000001:0;j.landingHold=0;j.flipNativeTime=0;j.lastFlipLanding=null;
@@ -336,6 +341,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   function stepJumpActor(actor,dt){
     const j=actor?.jumpState;if(!j||actor.impactKnockback||j.grounded||dt<=0)return false;
     if(j.hover){if(j.hover.posePhase!=null)j.hover.posePhase=(j.hover.posePhase+dt*.90)%2.5;const was=j.hover.phase,phase=advanceAirHover(j,dt);if(phase==='hover'&&was==='lift'&&actor.lock<=0)play(actor,'AirHover',{fade:.22,restart:true});if(phase==='landing'&&actor.lock<=0&&j.hover){if(was==='hover')play(actor,'Jump_Air',{fade:.25,restart:true,scale:.55});if(j.hover.age>LAND-.38&&actor.current!=='Jump_Land')play(actor,'Jump_Land',{fade:.16,restart:true,scale:actionDuration('Jump_Land')/.38});}if(phase==='landed'){jumpDust.emit(new T.Vector3(actor.group.position.x,actor.ground,actor.group.position.z),'landing');j.onChange?.(2);if(actor.lock<=0)play(actor,actor.idleClip,{fade:.16});}actor.group.position.y=actor.ground+j.height;return true;}
+    if(j.attackLeap){const p=j.attackLeap;p.age=Math.min(p.span,p.age+dt);const phase=p.age/p.span;j.height=Math.sin(Math.PI*phase)*p.peak;j.velocity=Math.cos(Math.PI*phase)*Math.PI*p.peak/p.span;if(phase>=1){j.attackLeap=null;j.height=0;j.velocity=0;j.grounded=true;j.remaining=2;j.landingHold=.045;if(actor.model.visible)jumpDust.emit(new T.Vector3(actor.group.position.x,actor.ground,actor.group.position.z),'landing');j.onChange?.(2);}actor.group.position.y=actor.ground+j.height;return true;}
     if(j.flipPlan){
       const result=secondFlightAt(j.flipPlan,j.flipTime+dt);j.flipTime=result.time;j.height=result.height;j.velocity=result.velocity;
       j.flipNativeTime=DOUBLE_JUMP_FLIP_DURATION*flipNativePhase(j.flipTime/j.flipDuration);
@@ -355,7 +361,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   }
   function setQuakeSurfaceLift(actor,lift,dt){actor.quakeLift??=0;if(lift===0&&actor.quakeLift===0)return;let next=actor.quakeLift+(lift-actor.quakeLift)*(1-Math.exp(-14*dt));if(lift===0&&Math.abs(next)<.0005)next=0;if(next===actor.quakeLift)return;actor.quakeLift=next;actor.verticalSurface.position.y=next+(actor.drainHover?.lift??0);actor.group.updateWorldMatrix(true,true);}
   function groundForKnockdown(actor){
-    const j=actor.jumpState;if(!j.grounded){Object.assign(j,{grounded:true,height:0,velocity:0,remaining:2,flipTime:0,flipDuration:0,flipPlan:null,hover:null,landingHold:0});actor.group.position.y=actor.ground;actor.verticalSurface.rotation.x=actor.verticalSurface.rotation.y=actor.verticalSurface.rotation.z=0;if(actor.airFlight){actor.airFlight.weight=0;actor.airFlight.heading=0;}actor.flipTrail?.clear();j.onChange?.(2);}
+    const j=actor.jumpState;if(!j.grounded){Object.assign(j,{grounded:true,height:0,velocity:0,remaining:2,flipTime:0,flipDuration:0,flipPlan:null,attackLeap:null,hover:null,landingHold:0});actor.group.position.y=actor.ground;actor.verticalSurface.rotation.x=actor.verticalSurface.rotation.y=actor.verticalSurface.rotation.z=0;if(actor.airFlight){actor.airFlight.weight=0;actor.airFlight.heading=0;}actor.flipTrail?.clear();j.onChange?.(2);}
     actor.runPace=0;actor.turnVelocity=0;
   }
   function jumpStatus(actor){const j=actor?.jumpState;return j?{remaining:j.remaining,maxJumps:2,grounded:j.grounded,height:j.height,flipTime:j.flipTime,flipDuration:j.flipDuration,flipNativeTime:j.flipNativeTime,landingHold:j.landingHold,lastFlipLanding:j.lastFlipLanding,velocity:j.velocity,hover:j.hover?{...j.hover}:null}:null;}
@@ -399,7 +405,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     });
     return {actors:info,jumpDust:jumpDust.inspect(),geometryObjects:gs.size,materialObjects:ms.size,textureObjects:tex.size,uniqueBones:bones.size,mixerCount:mixers.size,assetLoads:1,activeTriangles:info.filter(a=>a.visible).reduce((s,a)=>s+(a.lod?a.lowTri:a.highTri),0)};
   }
-  return {actors,syncHoverWorld,setQuakeSurfaceLift,groundForKnockdown,releaseShock,sampleActionAt,locomotion,player:actors[0],rival:actors[1],play,playAction,actionDuration,motionMarker,setReady,getActor,face,approach,socket,worldSocket,forward,setActorConstraint,setStormWind,setShadowPrisonStruggle,stormSpeed,setAvatarActive,walkSpeed,constrains,jumpActor,stepJumpActor,jumpStatus,updateActors,inspect};
+  return {actors,beginSwordLeap,syncHoverWorld,setQuakeSurfaceLift,groundForKnockdown,releaseShock,sampleActionAt,locomotion,player:actors[0],rival:actors[1],play,playAction,actionDuration,motionMarker,setReady,getActor,face,approach,socket,worldSocket,forward,setActorConstraint,setStormWind,setShadowPrisonStruggle,stormSpeed,setAvatarActive,walkSpeed,constrains,jumpActor,stepJumpActor,jumpStatus,updateActors,inspect};
 }
 
 export function createMovementPreview(T,{mage,camera,playBounds,colliders=[],onJump=()=>{},getMovementForward=null}){

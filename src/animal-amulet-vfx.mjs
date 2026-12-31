@@ -1,4 +1,4 @@
-import {createAnimalAmuletClean} from './animal-amulet-clean.mjs?v=cdv-unified-20261231-77';
+import {createAnimalAmuletClean} from './animal-amulet-clean.mjs?v=cdv-unified-20261231-78';
 import {animalDrawWindow,animalThrowSide,fitAmuletDraw} from './animal-amulet-throw.mjs';
 export function createAnimalAmuletVfx(T,{root,loader,mage,renderer,camera,textures,mobile,floor,enabled}){
  const no=()=>{};if(!enabled)return {prepare:async()=>true,attach:no,follow:no,launch:no,move:no,bounce:no,resolve:no,update:no,clear:no,dispose:no,inspect:()=>({})};

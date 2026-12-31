@@ -1488,6 +1488,28 @@
       "sha256": "46e06b49fb682238913855d03ac3b77c8b7c6de99e0d88df5625e11a7d032374",
       "source_sha256": "0da347c400e06bdb183d5580ff0a2995161ba5ea009da32a90e002e54507654d",
       "bytes": 91170
+    },
+    {
+      "id": "combat-ninja-unarmed",
+      "source": "https://rigmatik.com/animations/knee-and-uppercut-combo",
+      "license": "CC0-1.0",
+      "author": "Rigmatik",
+      "path": "assets/animations/cdv-combat-ninja-unarmed.json",
+      "sourceSha256": "c8091017c40e1bab6a684903d49fd0714cf11495598fb9a7776ad648dee3c988",
+      "sha256": "4df1e2eb543ed13a7fdfc528c320c9fab8255097d37cf1b9e4b0e78064b9157c",
+      "bytes": 157618,
+      "modifications": "Original skeletal clip retargeted onto Casa da Vida fitted male rig in 30Hz; natural hip shift retained; finger grips handled by existing game articulation; world translation/elevation controlled by arena authority."
+    },
+    {
+      "id": "combat-ninja-sword",
+      "source": "https://rigmatik.com/animations/air-sword-combo",
+      "license": "CC0-1.0",
+      "author": "Rigmatik",
+      "path": "assets/animations/cdv-combat-ninja-sword.json",
+      "sourceSha256": "8aeabc0a62b0d8acabb8fe9ea9bb386c2f78d0e7d0dfbea59d1b55bd8fbd1549",
+      "sha256": "ecb63a915440f3f1989113c85d946e32a3637d852663a413666ee15927a0c05c",
+      "bytes": 70990,
+      "modifications": "Original skeletal clip retargeted onto Casa da Vida fitted male rig in 30Hz; natural hip shift retained; finger grips handled by existing game articulation; world translation/elevation controlled by arena authority."
     }
   ]
 }

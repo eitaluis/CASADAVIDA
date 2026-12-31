@@ -6,6 +6,8 @@ export const COMBO_CONTACTS=Object.freeze([
  Object.freeze({t:1.133,limb:'hand_r',avatar:'RightHand',weight:.25}),
  Object.freeze({t:1.917,limb:'hand_l',avatar:'LeftHand',weight:.25})
 ]);
+export const NINJA_CONTACTS=Object.freeze([Object.freeze({t:16/30,limb:'calf_r',weight:.38}),Object.freeze({t:35/30,limb:'hand_r',weight:.30}),Object.freeze({t:53/30,limb:'hand_l',weight:.32})]);
+export const NINJA_SWORD_MARKS=Object.freeze([8/30,20/30]);
 export function bodyHeight(t,fallback=MAGE_BODY_HEIGHT){
  if(Number.isFinite(t?.height)&&t.height>0)return t.height;
  const dy=(t?.chest?.y??NaN)-(t?.position?.y??NaN);
