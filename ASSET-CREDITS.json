@@ -394,11 +394,11 @@
       "credit": "licenses/thorus-leyde-claws-CC-BY-4.0.txt",
       "additionalCredit": "licenses/characterzone-avatar-CC-BY-4.0.txt",
       "bytes": 1043732,
-      "sha256": "8e33fb831cbd15ad9a39e2098e5c787a184b41e927ef965ec92e22784238f730",
+      "sha256": "bed3aa29b02feaa5938b749200841ca9d1804fe16b110ecfd2a8eb0371bec3e4",
       "rigJoints": 66,
       "triangles": 31506,
       "runtimeImported": true,
-      "role": "Approved C torso, integrated skirt, Mint head assembled separately; local limb shape and flexion-weight refinement of existing C/Thorus claw composite, uniform distal hand/foot scaling; same watertight mesh and rig. No new source, NoAI respected.",
+      "role": "Approved C torso, integrated skirt, Mint head assembled separately; local limb shape and flexion-weight refinement of existing C/Thorus claw composite, uniform distal hand/foot scaling; same watertight mesh and rig. No new source, NoAI respected. Dec31: original skirt hip-only vertices reweighted smoothly to both thigh bones; minimal hem clearance to prevent clipping during locomotion and combat.",
       "path": "assets/models/horus/horus-characterzone-c-anatomy.glb"
     },
     {

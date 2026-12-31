@@ -79,7 +79,7 @@ export function createHorusAvatarMesh({THREE,root,hero,onVisualCenter=()=>{},mob
     return loader.parseAsync(await response.arrayBuffer(),new URL('./',url).href);
   };
   const spriteURL=new URL('../assets/models/horus/vfx/kenney-spark-07.png',import.meta.url).href;
-  loading=Promise.all([read('horus-characterzone-c-anatomy.glb'),read('horus-mint-falcao-head.glb'),new THREE.TextureLoader().loadAsync(spriteURL)]).then(([b,h,sparkMap])=>{
+  loading=Promise.all([read('horus-characterzone-c-anatomy.glb?v=skirt-fit-77'),read('horus-mint-falcao-head.glb'),new THREE.TextureLoader().loadAsync(spriteURL)]).then(([b,h,sparkMap])=>{
    sparkMap.generateMipmaps=false;sparkMap.minFilter=THREE.LinearFilter;sparkMap.magFilter=THREE.LinearFilter;
    const B=b.scene,H=h.scene;
    pivot.add(B,H);pivot.updateWorldMatrix(true,true);
