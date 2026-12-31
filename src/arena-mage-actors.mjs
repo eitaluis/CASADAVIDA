@@ -28,15 +28,13 @@ import {createJumpGroundDust} from './jump-ground-dust.mjs';
 import {buildEarthTripleThrow,EARTH_THROW_CLIP} from './mage-earth-triple-throw.mjs?v=cdv-unified-20261231-79';
 import {buildCarterSprint,buildCarterStaffSprint} from './carter-sprint.mjs?v=cdv-unified-20261231-79';
 import {continuousNativeRun,HUMAN_RUN,HUMAN_RUN_STAFF,HUMAN_RUN_SPEED,HUMAN_RUN_STRIDE_PACE} from './mage-native-run.mjs?v=cdv-unified-20261231-79';
+import {groundedMageSpeed,groundedStrideRate} from './combat-mage-pace.mjs';
 import {analogMovement,fluidYaw,secondFlightPlan,secondFlightAt,flipNativePhase} from './movement-fluidity.mjs?v=cdv-unified-20261231-79';
 const assetURL=new URL('../assets/models/casadavida-mage/cdv-mage-v2-lod.glb?v=cdv-unified-20261231-79',import.meta.url).href;
 // Approved Mesh2Motion Push retarget, selected B only. The full braced pose is used
 // while stationary, and the upper-body-only layer follows real grounded running.
 const windMotionURL=new URL('../assets/animations/cdv-wind-resistance-push.json?v=cdv-unified-20261231-79',import.meta.url).href;
 const STORM_WALK_SCALE=.76;
-// A monumental guardian uses the native walk cycle, never the human sprint.
-// Its legs are 4.5× the mage's height: angular speed must be much lower.
-const AVATAR_WALK_SPEED=1.85,AVATAR_WALK_CYCLE_PACE=4.65;
 const exp=(rate,dt)=>1-Math.exp(-rate*dt);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const normAngle=(a)=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -207,7 +205,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     // Never inherit the human sprint mixer rate when the body expands.
     actor.runCycleRate=0;actor.runPace=0;
   }
-  const walkSpeed=actor=>(actor?.avatarActive?AVATAR_WALK_SPEED:hovering(actor)?AIR_FLIGHT_SPEED:HUMAN_RUN_SPEED)*stormSpeed(actor);
+  const walkSpeed=actor=>(!actor?.avatarActive&&hovering(actor)?AIR_FLIGHT_SPEED:groundedMageSpeed(actor?.meta?.classId,actor?.avatarActive,HUMAN_RUN_SPEED))*stormSpeed(actor);
   function stormPoseEligible(actor){return !!actor.wind?.active&&actor.jumpState?.grounded&&!actor.jumpState.landingHold&&actor.lock<=0&&!actor.constraint?.movement&&!actor.lightningShock?.inspect().active&&!actor.impactRecoil?.active;}
   function stepWindLayer(actor,dt){
     const w=actor.wind;if(!w)return;
@@ -247,7 +245,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
       layer=actor.movingCast={cycle,tracks,duration:clip.duration,phase:actor.runPhase%clip.duration,weight:layer?.weight??0};
     }
     layer.weight+=(Number(speed>.16)-layer.weight)*exp(16,dt);
-    layer.phase=(layer.phase+dt*clamp(speed/HUMAN_RUN_STRIDE_PACE,.20,1.00))%layer.duration;
+    layer.phase=(layer.phase+dt*groundedStrideRate(actor.meta.classId,false,speed,HUMAN_RUN_STRIDE_PACE))%layer.duration;
     actor.runPhase=layer.phase;
     actor.runInactive=0;
   }
@@ -288,7 +286,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     if(actor.lock>0||!actor.jumpState.grounded||actor.jumpState.landingHold>0){actor.runInactive=Infinity;return;}
     if(speed>.28){actor.runActive=true;actor.runQuiet=0;}else if(speed<.13){actor.runQuiet+=dt;if(actor.runQuiet>.075)actor.runActive=false;}else actor.runQuiet=0;
     const giant=actor.avatarActive,cycle=giant?'Walk':actor.carryStaff?HUMAN_RUN_STAFF:HUMAN_RUN;
-    const target=actor.runActive?(giant?clamp(speed/AVATAR_WALK_CYCLE_PACE,.10,.49):clamp(speed/HUMAN_RUN_STRIDE_PACE,.20,1.00)):0;
+    const target=actor.runActive?groundedStrideRate(actor.meta.classId,giant,speed,HUMAN_RUN_STRIDE_PACE):0;
     actor.runCycleRate+=(target-actor.runCycleRate)*exp(10,dt);
     const sprint=actor.actions.get(cycle);
     if(actor.runActive){

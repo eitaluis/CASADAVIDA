@@ -1,3 +1,4 @@
+import {AVATAR_ATTACK_RATE} from './combat-mage-pace.mjs';
 import {createKhopeshSlashTrail} from './khopesh-slash-trail.mjs?v=cdv-unified-20261231-79';
 import {canPerceive,spectralSight,hasDuatSight} from './divine-perception.mjs';
 import {createAnimalAmuletVfx} from './animal-amulet-vfx.mjs?v=cdv-unified-20261231-79';
@@ -72,7 +73,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const point=p=>p?.isVector3&&[p.x,p.y,p.z].every(Number.isFinite);
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const alive=a=>a&&a.health>0;
-const AVATAR={cost:38,hp:38,duration:18,cooldown:54,attackRate:.74};
+const AVATAR={cost:38,hp:38,duration:18,cooldown:54,attackRate:AVATAR_ATTACK_RATE};
 const DURATION=180;
 const spellStaff=s=>s?.staff===true;const heldGear=a=>a.staffAway?null:a.gear;
 const className=p=>p?.classId===ANIMAL_CLASS?ANIMAL_CLASS:p?.classId==='elemental'?'elemental':p?.classId==='divine-words'?'divine-words':p?.classId==='necromancy'?'necromancy':p?.classId===SAU_CLASS?SAU_CLASS:'combat';
