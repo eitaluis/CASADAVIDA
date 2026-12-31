@@ -316,3 +316,7 @@ footer{max-width:1140px;margin:12px auto 4px;min-height:50px}
 #players select{-webkit-appearance:none;appearance:none;color:#f9e5c1;background:#162e2d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23ecd39d' stroke-width='1.5' d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center/16px;padding-right:34px}
 #players option{color:#f9e5c1;background:#162e2d}
 #players option:disabled{color:#b9b4a7}
+
+.class[data-klass='amulet-maker'] .mark{color:#ffe29b}.fighter[data-klass='amulet-maker'] .card-art{object-position:58% 47%}
+
+.class[data-klass='animal-charmer'] .mark{color:#99e5c0}.fighter[data-klass='animal-charmer'] .card-art{object-position:55% 45%}

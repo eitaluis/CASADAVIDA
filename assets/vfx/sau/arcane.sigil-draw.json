@@ -1,0 +1,27 @@
+{
+  "id": "arcane.sigil-draw",
+  "theme": "neon",
+  "element": null,
+  "timing": "once",
+  "loop": false,
+  "columns": 7,
+  "rows": 7,
+  "frames": 48,
+  "frameWidth": 192,
+  "frameHeight": 192,
+  "fps": 24,
+  "durationSeconds": 2,
+  "pivot": {
+    "x": 96,
+    "y": 96
+  },
+  "pixelsPerUnit": 48.048048048048045,
+  "order": "row-major",
+  "alpha": "straight",
+  "sha256": "0174257c492ef657a249a9ad101af148baf7b0e952bc5cbf99a898e23ee91ae2",
+  "image": "arcane.sigil-draw.neon.png",
+  "revision": "12004078869722a1",
+  "license": "Zlib",
+  "source": "https://openvfx.ai/registry/effects/arcane.sigil-draw.json",
+  "signals": []
+}

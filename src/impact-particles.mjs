@@ -26,16 +26,19 @@ const FAMILIES={
  necro:{hot:0xcc9aff,cool:0x7526cf,dust:0x62428e,dustTile:2,gravity:5.9},
  earth:{hot:0xd7b183,cool:0x9f7954,dust:0xb09775,dustTile:4,gravity:10.4},
  air:{hot:0xe3f4ff,cool:0xa1ccdd,dust:0xabc9d5,dustTile:2,gravity:2.2},
+ animal:{hot:0xbaffb4,cool:0x299d58,dust:0xa6bb77,dustTile:2,gravity:7.2},
  water:{hot:0xbdeeff,cool:0x64b3db,dust:0xc1e5ee,dustTile:2,gravity:8.4},
  light:{hot:0xffedbf,cool:0xdcb46c,dust:0x9b8c6f,dustTile:4,gravity:7.8},
  hadi:{hot:0xffefc0,cool:0xc2a5ff,dust:0xae8c69,dustTile:4,gravity:9.5},
  lightning:{hot:0xe3f5ff,cool:0x81bfff,dust:0xa9c9e2,dustTile:2,gravity:7.8}
 };
 const SPECS=Object.freeze({
+ 'sau-basic':['light',8],'sau-containment':['light',12],'sau-reflection':['light',14],'sau-reflected-bolt':['light',9],'sau-chains':['light',10],
  'fire-basic':['fire',7],'a-max':['fire',20],'fire-comet':['fire',28],'fire-prison':['fire',9],
  'necro-basic':['necro',8],'necromancy-shadow-clones':['necro',10],'necromancy-life-drain':['necro',3],'necromancy-shadow-prison':['necro',4],'necromancy-skeletons':['necro',3],
  'earth-basic':['earth',7],'alyssa-earth':['earth',15],'alyssa-quake':['earth',10],
  'air-basic':['air',5],'elemental-air-basic':['air',5],'amos-lightning':['lightning',12],'amos-storm':['lightning',12],
+ 'animal-basic':['animal',8],'animal-cobra':['animal',12],'animal-scarab-swarm':['animal',4],'animal-crocodile':['animal',16],
  'water-basic':['water',9],'elemental-water-wave':['water',13],'elemental-ice-trail':['water',14],'elemental-frost-field':['water',10],
  'ha-wi':['light',8],'ha-di':['hadi',16],
  'melee':['light',3],'ground-melee':['light',4],'khopesh':['light',4],'khefa':['light',5],

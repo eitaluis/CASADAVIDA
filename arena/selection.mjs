@@ -1,13 +1,15 @@
-import {listCustomPlayers} from '../src/custom-player-save.mjs?v=cdv-unified-20261230-62';
-import {MATCH_KEY} from './cdv-match.mjs?v=cdv-unified-20261230-62';
-import {classAvailable,elementAvailable,profileAvailable,defaultClass,defaultElement,randomRoster} from './class-availability.mjs?v=cdv-unified-20261230-62';
+import {listCustomPlayers} from '../src/custom-player-save.mjs?v=cdv-unified-20261230-73';
+import {MATCH_KEY} from './cdv-match.mjs?v=cdv-unified-20261230-73';
+import {classAvailable,elementAvailable,profileAvailable,defaultClass,defaultElement,randomRoster} from './class-availability.mjs?v=cdv-unified-20261230-73';
 const qs=(s)=>document.querySelector(s);
 const state={mode:'1v1',classId:defaultClass(),elementId:defaultElement(),profile:null,step:1,furthest:1,match:null};
 const cards=[
  ['combat','Mago de Combate','combat','✦','Combate corpo a corpo, Khopesh e Avatar.'],
  ['elemental','Mago Elemental','elemental','◈','Escolha '+(elementAvailable('water')?'fogo, terra, água ou ar.':'fogo, terra ou ar.')],
- ['divine-words','Palavras Divinas','divine','☀','Palavras de poder, proteção e conjuração.'],
- ['necromancy','Necromancia','necromancy','☾','Invocação de esqueletos.']
+ ['divine-words','Palavras Divinas','divine','☀','Palavras de poder, visão do Duat e voo com asas de luz.'],
+ ['necromancy','Necromancia','necromancy','☾','Invocação de esqueletos.'],
+ ['amulet-maker','Artífice de Amuletos','amulet-maker','✧','Sau: selos, amuletos e correntes de Ptah.'],
+ ['animal-charmer','Encantador de Animais','animal-charmer','✦','Serpentes, escaravelhos e crocodilos.']
 ];
 const elements=[['fire','Fogo','✸','#fa9a5e'],['earth','Terra','◆','#c9b07b'],['water','Água','≈','#82d6e2'],['air','Ar','≋','#c7e5e3']];
 
@@ -17,6 +19,8 @@ const glyphs={
  combat:'<path d="M7 6 18 17m-3-5 3 5-5-3M4 20l15-15m-3 1 3-1-1 3M4 5l8 7m-7 5 3 3"/><path d="M3 21 7 17m10 0 4 4"/>',
  elemental:'<path d="M12 2 22 12 12 22 2 12Z"/><path d="M12 5v14M5 12h14M8 8l8 8m0-8-8 8"/><circle cx="12" cy="12" r="3"/>',
  'divine-words':'<path d="M4 6q5-2 8 2 3-4 8-2v13q-5-1-8 2-3-3-8-2ZM12 8v13m-4-9 2 1m4 0 2-1"/><path d="M8 3h8m-4-2v4"/>',
+ 'amulet-maker':'<path d="M12 11c-5 0-6-7 0-9 6 2 5 9 0 9ZM12 11v11M5 12h14M9 22h6"/><circle cx="12" cy="12" r="10" stroke-opacity=".55"/>',
+ 'animal-charmer':'<path d="M4 20c12 0 14-5 8-8-8-4 0-11 4-7 2 2 0 4-2 4M15 3l5 2-4 3"/>',
  necromancy:'<path d="M6 18q-4-3-4-8 7 0 10 9 3-9 10-9 0 5-4 8M12 3v15m-3-12 3-3 3 3M7 21h10"/><circle cx="12" cy="10" r="2.5"/>',
  fire:'<path d="M12 2q5 5 3 10 3-1 3-4 5 11-6 13Q1 18 7 8q0 5 3 6-2-6 2-12Z"/>',
  earth:'<path d="m2 18 8-13 5 8 3-4 4 9Zm-1 3h22M9 10l2 3"/>',
@@ -68,7 +72,7 @@ function beginMatch(reuse=false){
  catch{opening=false;delete document.body.dataset.matchLoading;qs('.selection-transition').textContent='Não conseguimos guardar a seleção do duelo. Tente novamente.';qs('#selectionRecovery').hidden=false;return;}
  // This paint is the same illustrated VS while navigation starts. The next
  // page owns the actual asset pipeline, with no simulated wait.
- requestAnimationFrame(()=>location.assign('./index.html?v=cdv-unified-20261230-62'));
+ requestAnimationFrame(()=>location.assign('./index.html?v=cdv-unified-20261230-73'));
 }
 qs('#next2').onclick=()=>beginMatch();
 qs('#back3').onclick=()=>{opening=false;delete document.body.dataset.matchLoading;setStep(2);};

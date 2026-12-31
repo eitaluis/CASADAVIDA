@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {canPerceive,spectralSight,hasDuatSight} from '../src/divine-perception.mjs';
+import {AIR_HOVER_SECONDS} from '../src/air-hover.mjs';
+import {classAvailable} from '../arena/class-availability.mjs';
+import {validDuelLoadout} from '../src/arena-hud-rules.mjs';
+import {CORE_SPELLS} from '../src/casadavida-combat-registry.mjs';
+const mage=(id,team,classId)=>({id,team,profile:{classId}});
+const d=mage('d','ally','divine-words'),a=mage('a','ally','elemental'),e=mage('e','rival','necromancy'),r=mage('r','rival','divine-words');
+assert(hasDuatSight(d.profile));assert(!hasDuatSight(a.profile));
+assert(canPerceive(d,e,true));assert(canPerceive(r,a,true));assert(!canPerceive(a,e,true));assert(!canPerceive(e,a,true));assert(!canPerceive(d,a,true));assert(canPerceive(a,a,true));
+assert(spectralSight(d,e,true));assert(!spectralSight(a,e,true));assert(!spectralSight(d,a,true));assert(!spectralSight(d,e,false));assert(AIR_HOVER_SECONDS===45);
+assert(classAvailable('divine-words'));assert(!classAvailable('combat'));
+assert.deepEqual(validDuelLoadout(null,Object.values(CORE_SPELLS),d.profile),['hah-ri','tas','ha-tep','l-mun']);
+console.log('Divine observer-only perception, unchanged ally visibility, private class gate, 45s flight and loadout PASS');

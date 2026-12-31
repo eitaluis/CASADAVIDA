@@ -1,0 +1,1 @@
+OpenVFX Contributors, “Light Ribbon” — Zlib, see OPENVFX-LICENSE.txt. Original and derivative versions marked in SOURCES.json. Gold palette and UV adaptation. Existing amulet: Vinish.dev Gold Amulet CC BY 4.0 and Quaternius Pebble Round CC0; runtime gilded materials; previous model source/credits retained. Existing Kenney CC0 shared glow texture. No new explosion asset selected.

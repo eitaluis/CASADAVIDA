@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import * as T from '../vendor/three.module.js';
+import {ANIMAL_CLASS,ANIMAL_BASIC,ANIMAL_SPELLS,createAnimalCharmerAuthority} from '../src/animal-charmer-authority.mjs';
+import {ALL_CDV_SPELLS,classLegal} from '../src/casadavida-combat-registry.mjs';
+import {validDuelLoadout,duelPrimaryAction} from '../src/arena-hud-rules.mjs';
+const point=(x,z=0,y=0)=>new T.Vector3(x,y,z),actors={player:{id:'player',profile:{classId:ANIMAL_CLASS},position:point(0),forward:point(1),alive:true},rival:{id:'rival',position:point(18),chest:point(18,0,1.2),alive:true}};
+let block=false,contacts=[],binds=[],frames=[],occluded=false;
+const ctl=createAnimalCharmerAuthority({T,readActor:id=>actors[id],readTargets:owner=>owner==='player'?[actors.rival]:[],canStand:()=>true,lineClear:()=>!occluded,hit:req=>{contacts.push(req);return {kind:block?'blocked':'impact',point:req.point,damage:block?0:req.damage};},bind:(...a)=>{binds.push(a);return true;},onEvent:(phase,e)=>{if(phase==='frame')frames.push([e.spell,e.phase]);}});
+const step=n=>{for(let i=0;i<n;i++)ctl.update(1/60);};
+assert.equal(ANIMAL_BASIC.speed,21);assert.deepEqual(validDuelLoadout(null,[...Object.values(ANIMAL_SPELLS),ALL_CDV_SPELLS['l-mun']],actors.player.profile),['animal-cobra','animal-scarab-swarm','animal-crocodile','l-mun']);
+assert.equal(duelPrimaryAction('staff','animal-basic').kind,'animal-basic');assert(!classLegal({classId:'necromancy'},ANIMAL_SPELLS['animal-cobra']));
+assert(ctl.summon('player','animal-cobra','rival'));assert(!ctl.summon('player','animal-cobra','rival'));step(100);assert(ctl.inspect().active.length===1);actors.rival.position.z=2;actors.rival.chest.z=2;step(400);assert.equal(binds.length,1);assert.equal(binds[0][1],2.4);assert(contacts[0].origin.distanceTo(contacts[0].point)<3);assert(ctl.inspect().history.some(x=>x.spell==='animal-cobra'&&x.hits===1));assert(frames.some(x=>x[1]==='bind'));
+block=true;assert(ctl.summon('player','animal-cobra','rival'));step(500);assert.equal(binds.length,1);
+block=false;contacts=[];assert(ctl.summon('player','animal-scarab-swarm','rival'));step(625);assert.equal(contacts.length,6);assert(ctl.inspect().history.some(x=>x.spell==='animal-scarab-swarm'&&x.hits===6));
+contacts=[];assert(ctl.summon('player','animal-crocodile','rival'));step(900);assert.equal(contacts.length,2);assert(ctl.inspect().history.some(x=>x.spell==='animal-crocodile'&&x.hits===2));
+assert(ctl.summon('player','animal-cobra','rival'));step(55);const summon=ctl.targetsOf('player')[0];assert(summon.receiveHit({damage:40}));assert.equal(ctl.targetsOf('player').length,0);
+occluded=true;contacts=[];assert(ctl.summon('player','animal-cobra','rival'));step(700);assert.equal(contacts.length,0);assert(!ctl.inspect().active.length);
+console.log('Animal charmer authority: moving 18m target, 2.4s bind, blocked contact, 6 scarab ticks, 2 croc bites, destructible summon, occlusion PASS');

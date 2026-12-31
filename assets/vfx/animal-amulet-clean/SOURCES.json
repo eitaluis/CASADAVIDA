@@ -1,0 +1,38 @@
+[
+  {
+    "id": "animal-amulet-clean-light-ribbon-original",
+    "path": "assets/vfx/animal-amulet-clean/light-ribbon-original.webp",
+    "author": "OpenVFX Contributors",
+    "license": "Zlib",
+    "source": "https://openvfx.ai/effects/trail/light-ribbon/",
+    "download": "https://openvfx.ai/sheets/trail.light-ribbon.neon.png",
+    "modifications": "Original 32 frames 24 fps, lossless WebP",
+    "sha256": "c4b53e9ae67100384ae6336e5d70ed3cb20b9675e09b9dac99762e0643820c44",
+    "source_sha256": "38139f4dc6e9cf13d3a9fb997a850df4bc083e8f9ea9af49f80cd57fd630b420",
+    "bytes": 101008
+  },
+  {
+    "id": "animal-amulet-clean-light-ribbon-travel",
+    "path": "assets/vfx/animal-amulet-clean/light-ribbon-travel.webp",
+    "author": "OpenVFX Contributors",
+    "license": "Zlib",
+    "source": "https://openvfx.ai/effects/trail/light-ribbon/",
+    "download": "https://openvfx.ai/sheets/trail.light-ribbon.neon.png",
+    "modifications": "Original light ribbon pixels straightened along the sprite frame centerline, head spark cropped; reparameterized UV into world-space trajectory; original colors, timing 24 fps",
+    "sha256": "3a4d195b5cdb657fcb22642e52913f65b312edc870c165fbbe2a9597412dd811",
+    "source_sha256": "38139f4dc6e9cf13d3a9fb997a850df4bc083e8f9ea9af49f80cd57fd630b420",
+    "bytes": 196718
+  },
+  {
+    "id": "animal-amulet-clean-light-ribbon-gold",
+    "path": "assets/vfx/animal-amulet-clean/light-ribbon-gold.webp",
+    "author": "OpenVFX Contributors",
+    "license": "Zlib",
+    "source": "https://openvfx.ai/effects/trail/light-ribbon/",
+    "download": "https://openvfx.ai/sheets/trail.light-ribbon.neon.png",
+    "modifications": "Original Light Ribbon alpha, timing and source pixel luminance preserved; recolored into gold with warm white core after trajectory UV unwrap (user approved color change).",
+    "sha256": "b15555434b244f57d2acbaf0ad3d44c6af10ef26b82705621be9f2a6f4c66eec",
+    "source_sha256": "38139f4dc6e9cf13d3a9fb997a850df4bc083e8f9ea9af49f80cd57fd630b420",
+    "bytes": 111962
+  }
+]

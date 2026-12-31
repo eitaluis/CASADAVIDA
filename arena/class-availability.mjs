@@ -1,9 +1,9 @@
 // Temporary CasaDaVida-only availability gate. Re-enable by removing entries
 // from these arrays. All saved profiles, spells, models and animations retain
 // their original IDs and definitions; no migration or deletion is needed.
-export const PAUSED_CLASSES=Object.freeze(['combat','divine-words']);
+export const PAUSED_CLASSES=Object.freeze(['combat']);
 export const PAUSED_ELEMENTS=Object.freeze([]);
-const classes=['combat','elemental','divine-words','necromancy'];
+const classes=['combat','elemental','divine-words','necromancy','amulet-maker','animal-charmer'];
 const elements=['fire','earth','water','air'];
 export const ENABLED_CLASSES=Object.freeze(classes.filter(x=>!PAUSED_CLASSES.includes(x)));
 export const ENABLED_ELEMENTS=Object.freeze(elements.filter(x=>!PAUSED_ELEMENTS.includes(x)));
@@ -17,7 +17,7 @@ export const NPC_ROSTER=Object.freeze([
  {name:'Alyssa',classId:'elemental',elementId:'earth'}, {name:'Amos Kane',classId:'elemental',elementId:'air'},
  {name:'Mago de Combate',classId:'combat'}, {name:'Mago elemental',classId:'elemental',elementId:'fire'},
  {name:'Necromante',classId:'necromancy'}, {name:'Maga de Palavras Divinas',classId:'divine-words'},
- {name:'Mago da Água',classId:'elemental',elementId:'water'}
+ {name:'Mago da Água',classId:'elemental',elementId:'water'}, {name:'Artífice de Amuletos',classId:'amulet-maker'}, {name:'Encantador de Animais',classId:'animal-charmer'}
 ].map(Object.freeze));
 export function randomRoster(random=Math.random){
  const roster=NPC_ROSTER.filter(profileAvailable);

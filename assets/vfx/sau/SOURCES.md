@@ -1,0 +1,5 @@
+# Sau VFX origins
+- OpenVFX Contributors, 2026, Zlib: original neon PNG sprite sheet and companion JSON exports for [Rune Bolt](https://openvfx.ai/effects/projectile/rune-bolt/), [Rune Trap](https://openvfx.ai/effects/arcane/rune-trap/), [Sigil Draw](https://openvfx.ai/effects/arcane/sigil-draw/), [Boltbreaker Circle](https://openvfx.ai/effects/arcane/boltbreaker-circle/). Actual PNG bytes unmodified; filenames shortened, original JSON still identifies source, license and SHA256. In-game sampling/color grading, 3D transforms, timing and gameplay integration are original adaptations; no endorsement implied. Full license retained at ../openvfx/LICENSE.txt.
+- ParticleFX Reflect Shield / Spirit Chains: design references only; no exported ParticleFX files used because redistribution rights were not verified.
+- Original ankh geometry, rings, lighting and trail built for Casa da Vida. Sketchfab Ankh Asset by scrampunk is marked CC BY 4.0 but official public download endpoint requires authentication (401). No files obtained, no access restrictions bypassed.
+- Existing project glow textures reused under their existing attribution.

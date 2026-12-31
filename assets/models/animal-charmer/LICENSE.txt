@@ -1,0 +1,18 @@
+V1 source models listed below are CC0 1.0. https://creativecommons.org/publicdomain/zero/1.0/
+
+Quaternius: https://poly.pizza/m/x9x0viZs8V
+Original animated asset; green spiritual material assigned at runtime
+Gobkit: https://gobkit.com/freebies/insect002/SacredScarab.glb
+Original SacredScarab; native clips and orbit
+Mint: https://mint.gg/free-3d-models/crocodile
+CC0 model; decimated, 512px textures, original 16-bone rig and 3 clips authored for this game
+Gobkit license source: https://gobkit.com/api/free (SacredScarab)
+
+V2 assets below are CC BY 4.0, https://creativecommons.org/licenses/by/4.0/, not CC0.
+yaman.serhan: https://sketchfab.com/3d-models/snake-animate-b386cde691a5419b847b2730ac652371
+Source simplified copy from official free AFK sample, https://afk.ai/rig/samples/snake.glb. Decimated; new 28-segment skin rig plus idle, traveling slither, strike, constriction and spectral projectile motions.
+Animal Animator / animalanimator.com: https://animalanimator.com/free-3d-animated-darter-dragonfly/
+Original CC BY 4.0 model and true-flight rig/clips from https://media.animalanimator.com/free-3d-animated-darter-dragonfly/model/darter-dragonfly-rigged-animated.glb?v1=1. Decimated mesh (4,245 triangles), texture resize 512px, retained three native flight clips.
+AFK simplified sample catalog: https://afk.ai/rig/samples/catalog.json
+
+V3 stone amulet: Quaternius Pebble Round, CC0, https://poly.pizza/m/jecVTh3aQV; Gold Amulet by vinish.dev, CC BY 4.0, https://vinish.dev/free-3d-models/treasure-and-loot#gold-amulet. Combined derivative: engraved medallion trimmed and reduced; pebble resized. V3 dragonfly LOD: Animal Animator / animalanimator.com, CC BY 4.0, same source as V2, further reduced and sampled for instancing.

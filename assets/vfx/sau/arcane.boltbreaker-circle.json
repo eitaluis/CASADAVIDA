@@ -1,0 +1,32 @@
+{
+  "id": "arcane.boltbreaker-circle",
+  "theme": "neon",
+  "element": null,
+  "timing": "once",
+  "loop": false,
+  "columns": 5,
+  "rows": 5,
+  "frames": 25,
+  "frameWidth": 192,
+  "frameHeight": 192,
+  "fps": 23.80952380952381,
+  "durationSeconds": 1.05,
+  "pivot": {
+    "x": 96,
+    "y": 96
+  },
+  "pixelsPerUnit": 34.85838779956427,
+  "order": "row-major",
+  "alpha": "straight",
+  "sha256": "b5fdc25d5a2fdfa8a5accc4100860c6ef0cb663cbe83b0a6a26fe2bbf7c24faf",
+  "image": "arcane.boltbreaker-circle.neon.png",
+  "revision": "12004078869722a1",
+  "license": "Zlib",
+  "source": "https://openvfx.ai/registry/effects/arcane.boltbreaker-circle.json",
+  "signals": [
+    {
+      "name": "blocked",
+      "seconds": 0.32
+    }
+  ]
+}

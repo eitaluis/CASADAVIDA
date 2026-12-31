@@ -22,3 +22,41 @@ assert.ok(direction.clone().transformDirection(t).distanceTo(a.departure)<1e-9);
 const cameraPosition=a.entry.clone().addScaledVector(direction,-.032).applyMatrix4(t);
 assert.ok(cameraPosition.distanceTo(a.exit.clone().addScaledVector(a.departure,-.032))<1e-9);
 console.log('Duat: directional exit, safe clearance, fallback, no-space refusal, aperture crossing and exact camera transform passed.');
+
+// Shared physical portal authority: mock only texture loading (no renderer),
+// use the same world-space planes and swept crossing logic as the game.
+import {createDuatPortal,DUAT_PORTAL} from '../src/duat-portal.mjs';
+const TT={...T,TextureLoader:class {load(_url,done){const tex=new T.Texture();queueMicrotask(()=>done(tex));return tex;}}};
+const root=new T.Group(),portal=createDuatPortal(TT,{root,scene:new T.Scene(),renderer:{},enabled:true});await portal.ready;
+const plan=a,events=[],points=new Map(),canArrive=()=>true;
+function advance(dt,positions){const mages=Object.entries(positions).map(([id,feet])=>({id,feet,canTraverse:true}));portal.update(dt,mages,canArrive,(id,dest,transform,yaw,transition,event)=>{events.push({...event,yaw});points.set(id,dest.clone());assert.ok(Number.isFinite(yaw));assert.ok(transition.direction.length()>.99);});}
+function side(base,normal,n){return base.clone().addScaledVector(normal,n);}
+assert.ok(portal.open(plan,'player'));
+advance(.60,{player:side(plan.entry,plan.direction,-.8),ally:side(plan.entry,plan.direction,-1),rival:side(plan.exit,plan.departure,-.8)});
+advance(.08,{player:side(plan.entry,plan.direction,.1),ally:side(plan.entry,plan.direction,-1),rival:side(plan.exit,plan.departure,.1)});
+assert.equal(events.length,2);
+assert.equal(events[0].from,'entry');assert.equal(events[0].to,'exit');assert.equal(events[0].back,false);
+assert.equal(events[1].from,'exit');assert.equal(events[1].to,'entry');assert.equal(events[1].back,true);
+assert.ok(portal.inspect().active&&!portal.inspect().closing);
+const cameraOut=side(plan.exit,plan.departure,-.4);assert.equal(portal.clearArrivalCamera(points.get('player'),cameraOut),true);assert.ok(cameraOut.clone().sub(plan.exit).dot(plan.departure)>.13);
+const route=portal.routeFor('thirdMage',side(plan.entry,plan.direction,-2.1),side(plan.exit,plan.departure,4));assert.ok(route);assert.ok(route.point.clone().sub(plan.entry).dot(plan.direction)>.9);
+advance(.1,{player:points.get('player'),ally:side(plan.entry,plan.direction,.1),rival:points.get('rival')});
+assert.equal(events.length,3);assert.equal(events[2].traveler,'ally');
+advance(.2,{player:points.get('player'),ally:points.get('ally'),rival:points.get('rival')});
+assert.equal(events.length,3,'no instant bounce after arrival');
+advance(.8,{player:side(plan.exit,plan.departure,1.35),ally:points.get('ally'),rival:points.get('rival')});
+advance(.1,{player:side(plan.exit,plan.departure,-.1),ally:points.get('ally'),rival:points.get('rival')});
+assert.equal(events.length,4);assert.equal(events[3].from,'exit');assert.equal(events[3].back,false);
+assert.equal(events[3].traveler,'player');
+portal.clear();events.length=0;assert.ok(portal.open(plan,'player'));
+const off=side(plan.entry,plan.direction,-.8).addScaledVector(right,2.3);
+advance(.7,{player:off});advance(.15,{player:off.clone().addScaledVector(plan.direction,1)});
+assert.equal(events.length,0,'passing outside the visible jagged opening never teleports');
+portal.clear();assert.ok(portal.open(plan,'player'));
+advance(DUAT_PORTAL.duration-.25,{player:side(plan.entry,plan.direction,-.9)});
+advance(.10,{player:side(plan.entry,plan.direction,.1)});
+assert.equal(events.length,1);const time=portal.inspect();assert.ok(time.expiresAt-time.age>=DUAT_PORTAL.postCross-.001);
+advance(DUAT_PORTAL.postCross-.2,{});assert.ok(portal.inspect().active&&!portal.inspect().closing,'owner leaving does not delete the shared passage');
+advance(.3,{});advance(.3,{});assert.equal(portal.inspect().active,false);
+portal.dispose();
+console.log('Duat shared: independent travelers, both physical mouths and faces, safe re-entry, missed aperture, 5s post-cross persistence and bounded expiry passed.');

@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {SAU_SPELLS,planSauTrap,createSauAuthority} from '../src/sau-authority.mjs';
+const pt=(x,y=0,z=0)=>({x,y,z}),events=[],hits=[];
+const owner={id:'s',team:'ally',position:pt(0),alive:true,grounded:true},rival={id:'r',team:'rival',position:pt(8),alive:true,grounded:true},ally={id:'a',team:'ally',position:pt(4),alive:true,grounded:true};
+const api=createSauAuthority({readActors:()=>[owner,rival,ally],event:(kind,r)=>events.push({kind,r}),trapContact:(r,a)=>{hits.push(a.id);return true;}});
+const p=planSauTrap({feet:owner.position,direction:pt(1),target:rival.position,clear:()=>true});assert.equal(p.x,4.64);
+assert.equal(planSauTrap({feet:owner.position,direction:pt(1),clear:()=>false}),null);
+api.plant(owner.id,owner.team,pt(4),0);api.update(.5);assert.equal(api.status().traps[0].state,'forming');
+api.update(1);assert.equal(api.status().traps[0].state,'armed');assert.equal(hits.length,0,'ally cannot trigger');
+rival.position=pt(0,1);rival.grounded=false;api.update(2);assert.equal(hits.length,0,'airborne cannot trigger');
+rival.position=pt(8);rival.grounded=true;api.update(2.1);rival.position=pt(0);api.update(2.2);assert.deepEqual(hits,['r'],'swept crossing cannot tunnel');assert.equal(api.status().traps.length,0);
+assert.ok(api.reflect('s',3));assert.equal(api.reflect('s',3.2),false);assert.equal(api.consume('s',3.3,{kind:'hadi',origin:pt(1),point:pt(0)}),null);
+assert.equal(api.consume('s',3.4,{kind:'projectile',spell:'sau-reflected-bolt',origin:pt(1),point:pt(0)}),null);
+assert.ok(api.consume('s',3.6,{kind:'projectile',spell:'fire-basic',origin:pt(1),point:pt(0)}));assert.equal(api.consume('s',3.7,{kind:'projectile',origin:pt(1),point:pt(0)}),null,'once only');
+api.bind('s','r',rival.position,5);assert.equal(api.status().chains[0].until,8);api.update(8.01);assert.equal(api.status().chains.length,0);
+api.reflect('s',9);api.update(16.01);assert.equal(api.status().reflections.length,0);
+api.plant('s','ally',pt(12),17);owner.alive=false;api.update(17.1);assert.equal(api.status().traps.length,0);
+api.clear();assert.ok(events.some(e=>e.kind==='trap-impact'));console.log('Sau authority PASS: arm delay, friendly immunity, airborne dodge, swept crossing, one-shot reflection, chain expiry, cleanup');

@@ -1,0 +1,27 @@
+{
+  "id": "arcane.rune-trap",
+  "theme": "neon",
+  "element": null,
+  "timing": "reactive",
+  "loop": false,
+  "columns": 7,
+  "rows": 7,
+  "frames": 48,
+  "frameWidth": 192,
+  "frameHeight": 192,
+  "fps": 24,
+  "durationSeconds": 2,
+  "pivot": {
+    "x": 96,
+    "y": 102.34920634920636
+  },
+  "pixelsPerUnit": 42.32804232804232,
+  "order": "row-major",
+  "alpha": "straight",
+  "sha256": "53941847e581f233818708350068fc1263efe36eb1661b3b02db520ffc6d953e",
+  "image": "arcane.rune-trap.neon.png",
+  "revision": "12004078869722a1",
+  "license": "Zlib",
+  "source": "https://openvfx.ai/registry/effects/arcane.rune-trap.json",
+  "signals": []
+}

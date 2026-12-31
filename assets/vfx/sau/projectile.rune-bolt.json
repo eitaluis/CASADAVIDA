@@ -1,0 +1,32 @@
+{
+  "id": "projectile.rune-bolt",
+  "theme": "neon",
+  "element": null,
+  "timing": "once",
+  "loop": false,
+  "columns": 6,
+  "rows": 5,
+  "frames": 28,
+  "frameWidth": 192,
+  "frameHeight": 192,
+  "fps": 24.347826086956523,
+  "durationSeconds": 1.15,
+  "pivot": {
+    "x": 96,
+    "y": 96
+  },
+  "pixelsPerUnit": 20.2020202020202,
+  "order": "row-major",
+  "alpha": "straight",
+  "sha256": "24bad5d693f283d69c6b6b6264cdf9a9d8fac9c4a87b3c68f9c2873cfac07656",
+  "image": "projectile.rune-bolt.neon.png",
+  "revision": "12004078869722a1",
+  "license": "Zlib",
+  "source": "https://openvfx.ai/registry/effects/projectile.rune-bolt.json",
+  "signals": [
+    {
+      "name": "hit",
+      "seconds": 0.42
+    }
+  ]
+}

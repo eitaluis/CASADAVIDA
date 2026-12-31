@@ -1,6 +1,6 @@
-import {profileAvailable,defaultClass,defaultElement,randomRoster} from './class-availability.mjs?v=cdv-unified-20261230-62';
+import {profileAvailable,defaultClass,defaultElement,randomRoster} from './class-availability.mjs?v=cdv-unified-20261230-73';
 export const MATCH_KEY='casadavida.match.v1';
-export const CLASS_LABELS=Object.freeze({'combat':'Mago de Combate','elemental':'Mago Elemental','divine-words':'Palavras Divinas','necromancy':'Necromancia'});
+export const CLASS_LABELS=Object.freeze({'combat':'Mago de Combate','elemental':'Mago Elemental','divine-words':'Palavras Divinas','necromancy':'Necromancia','amulet-maker':'Artífice de Amuletos','animal-charmer':'Encantador de Animais'});
 export const ELEMENT_LABELS=Object.freeze({fire:'Fogo',earth:'Terra',water:'Água',air:'Ar'});
 export const actorClassLabel=p=>CLASS_LABELS[p.classId]+(p.classId==='elemental'?' · '+ELEMENT_LABELS[p.elementId]:'');
 export function normalizeVisualMatch(raw,random=Math.random){

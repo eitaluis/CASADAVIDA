@@ -1,7 +1,11 @@
 // Casa da Vida private, approved clean visual direction. Pure UI: the caller
 // owns combat, equipment, health, energy, targeting, jumps and match result.
-import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261230-62';
+import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261230-73';
 const SVG={
+ 'sau-basic':'<path d="M5 28h11m-5-9 8 9-8 9M25 28l9-12 9 12-9 12Z M34 16V8m0 32v8"/>',
+ 'sau-containment':'<circle cx="28" cy="28" r="23"/><path d="m28 9 13 19-13 19-13-19Z M17 17l22 22m0-22L17 39"/>',
+ 'sau-reflection':'<path d="M28 25c-13 0-15-17 0-20 15 3 13 20 0 20ZM28 25v26M15 27h26M8 36l-5 6 8 5m37-11 5 6-8 5"/>',
+ 'sau-chains':'<path d="M12 30l-5 5c-8 8 4 20 12 12l10-10c4-4 4-9 0-13M44 26l5-5C57 13 45 1 37 9L27 19c-4 4-4 9 0 13M18 38l20-20"/>',
  emblem:'<circle cx="28" cy="11" r="7" fill="currentColor" stroke-width="1"/><path d="M2 19h15q4 9 11 9t11-9h15M5 24h11l7 8M51 24H40l-7 8M9 31h7l5 5m26-5h-7l-5 5M28 30l-6 10 6 10 6-10Z" stroke-width="1.5"/>',
  book:'<path d="M28 12c-8-5-15-7-22-6v37c8-1 15 2 22 8 7-6 14-9 22-8V6c-7-1-14 1-22 6v39M12 15l10 3m-10 8 10 3m12-11 10-3m-10 14 10-3"/>',
  bag:'<path d="M19 9h18l-4 8c11 5 17 13 17 23 0 8-10 11-22 11S6 48 6 40c0-10 6-18 17-23zM23 17h10M18 35h20"/>',
@@ -21,11 +25,16 @@ const SVG={
  'fire-prison':'<path d="M10 39c0-16 5-17 6-25 0 7 7 7 3 16M28 36c-6-13 5-15 0-26 14 10 9 15 9 23M44 40c6-10-4-15 1-23"/><ellipse cx="28" cy="43" rx="24" ry="9"/>',
  'ha-di':'<path d="M28 7v12m0 18v12M7 28h12m18 0h12M10 10l10 10m16 16 10 10M46 10 36 20M20 36 10 46"/><path d="M28 18 38 28 28 38 18 28Z" fill="currentColor"/>',
  ndah:'<path d="M28 4 47 12v15c0 14-12 21-19 25C21 48 9 41 9 27V12Z"/><path d="M28 16v21M18 26h20"/>',
+ chalk:'<path d="m8 43 5-12L39 5l11 11-25 26-12 6Z"/><path d="m39 5 11 11M13 31l12 11M8 50h30"/>',
  'l-mun':'<path d="M5 28c14-18 32-18 46 0-14 18-32 18-46 0Zm7-15 32 30"/><circle cx="28" cy="28" r="6"/>',
  'hi-nehm':'<path d="M8 35l14-14-6-6 9-9 25 25-9 9-6-6-14 14M4 44l8 8m29-42 6-6"/>',
  'basic-heal':'<path d="M23 8h10v15h15v10H33v15H23V33H8V23h15Z"/>',
  'elemental-water-wave':'<path d="M4 41c11-4 10-25 27-27 12-2 19 5 19 14-10-10-17-6-19 3-2 9 10 9 20 11M5 48c14-4 18 6 28 0 6-4 11 4 18 0"/>',
  'elemental-ice-trail':'<path d="M28 3v50M6 15l44 26M6 41l44-26M18 10l10 8 10-8M18 46l10-8 10 8M5 26l10 2-3-11M51 30l-10-2 3 11"/>',
+ 'animal-basic':'<path d="M16 14l15-7 15 9 3 18-13 15-18-3L8 31zM25 19l13 11-13 9-9-9z"/><path d="M6 8l6 5m31 32 7 6M6 44l7-7"/>',
+ 'animal-cobra':'<path d="M16 46q22 5 22-8C38 26 8 34 10 17Q11 3 28 8l11 10-11 5-8-5"/>',
+ 'animal-scarab-swarm':'<path d="M28 12v37m-3-32q-13-14-20-5-5 8 20 12m6-7q13-14 20-5 5 8-20 12M25 26Q4 17 4 29t21 5m6-8q21-9 21 3t-21 5"/><circle cx="28" cy="11" r="4"/>',
+ 'animal-crocodile':'<path d="M3 34l13-13 18 2 11-8 8 5-11 8 11 5-15 3H15L3 44zm15-13-2-10m9 25v10m12-10 5 9"/>',
  'water-basic':'<path d="m9 45 8-12m-4 10 5-1M19 34l8-18 19-8-5 20-17 14Z M27 16l7 8 7 4m-7-4-10 18M9 23l7-3"/>',
  'elemental-frost-field':'<path d="M3 42h50M28 7v27M16 14l24 14M16 28l24-14M9 42l9-12 8 12m4 0 9-13 9 13"/><path d="M10 49h11m10 0h15"/>',
  'fire-basic':'<path d="M28 5c6 12-1 15 8 21 5-3 7-7 7-11 10 15 2 36-15 36S7 34 15 22c2 6 5 8 9 6-2-11 4-16 4-23Z"/>',
@@ -75,7 +84,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
  const q=s=>root.querySelector(s),g=s=>grimoire.querySelector(s),i=s=>inventory.querySelector(s);
  const cleanup=[];
  const costText=s=>Number.isFinite(s?.cost)?String(s.cost)+' de magia':'';
- const needsFreeHands=s=>['elemental','fire','necro','fist','veil'].includes(s?.kind);
+ const needsFreeHands=s=>['elemental','fire','necro','fist','veil','sau-trap','sau-reflect','sau-chains','animal'].includes(s?.kind);
  function unavailableSpell(id){
   const s=data.get(id),a=model?.allies?.find(a=>a.id==='player');
   const gear=model?.equipped;
@@ -174,8 +183,8 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
   g('header small').textContent=draft.filter(id=>data.has(id)).length+' preparadas · Escudo no botão dedicado';
   g('.cdv-slot-hint').textContent='Toque num espaço acima e escolha a magia para ele. Editando espaço '+(selected+1)+'.';
   const slots=g('.cdv-loadout');slots.replaceChildren();draft.forEach((id,index)=>{const s=data.get(id),b=node(doc,'button','cdv-slot');b.type='button';b.dataset.editSlot=String(index);if(index===3&&id==='l-mun'){b.disabled=true;b.title='L’MUN · espaço fixo';}b.setAttribute('aria-pressed',String(selected===index));b.innerHTML=(s?icon(s.id):'·');b.append(node(doc,'small','',String(index+1)),node(doc,'strong','',s?.name??'Vazio'));slots.append(b);});
-  let content=g('.cdv-catalog');content.replaceChildren();
-  const specials=catalog.filter(s=>profile?.specialtySpells?.includes(s.id)||profile?.custom&&((profile.classId==='elemental'&&profile.elementId==='fire'&&s.id==='a-max')||(profile.classId==='divine-words'&&s.id==='hi-nehm'))),common=catalog.filter(s=>s.id!=='ndah'&&!specials.includes(s));
+  let content=g('.cdv-catalog');content.replaceChildren();if(profile?.classId==='divine-words'){const info=node(doc,'div','cdv-option');const v=node(doc,'span');v.append(node(doc,'strong','','Visão do Duat · passiva'),node(doc,'small','','Vê e pode mirar magos ocultos por L’MUN. Duplo salto: asas de luz por 45 s.'));info.append(v);content.append(info);}
+  const specials=catalog.filter(s=>profile?.specialtySpells?.includes(s.id)||profile?.custom&&((profile.classId==='elemental'&&profile.elementId==='fire'&&s.id==='a-max')||(profile.classId==='divine-words'&&s.classId==='divine-words'))),common=catalog.filter(s=>s.id!=='ndah'&&!specials.includes(s));
   for(const [label,spells] of [['Magias comuns',common],['Especialidades',specials]]){if(!spells.length)continue;content.append(node(doc,'h3','',label+' · '+spells.length));const group=node(doc,'div','cdv-options');for(const s of spells){const b=node(doc,'button','cdv-option');b.type='button';b.dataset.pick=s.id;if(s.id==='l-mun'){b.disabled=true;b.title='L’MUN · espaço fixo';}b.innerHTML=icon(s.id);const text=node(doc,'span');text.append(node(doc,'strong','',s.name),node(doc,'small','',s.desc+(s.staff?' · cajado':needsFreeHands(s)?' · mãos livres':'')));b.append(text);if(costText(s)){const cost=node(doc,'span','cdv-spell-cost',String(s.cost));cost.setAttribute('aria-label',costText(s));cost.title=costText(s);b.append(cost);}const assigned=draft.indexOf(s.id);b.setAttribute('aria-pressed',String(draft[selected]===s.id));if(assigned>=0){b.dataset.prepared=String(assigned+1);text.append(node(doc,'span','cdv-prepared-badge','✓ Espaço '+(assigned+1)));}group.append(b);}content.append(group);}
  }
  function openDialog(dialog){
@@ -303,7 +312,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
   if(act?.kind!=='staff-forms'||object.disabled)familiarOpen=false;
   const chooser=q('.cdv-familiar-choice');chooser.hidden=!familiarOpen;object.setAttribute('aria-expanded',String(familiarOpen));
   for(const bt of chooser.querySelectorAll('[data-familiar]'))bt.disabled=!act?.choices?.find(c=>c.id===bt.dataset.familiar)?.ready;
-  if(act){const kind=act.kind;const pictogram=kind==='leopard'?'carter-leopard':kind==='giant-kite'||kind==='staff-form-pending'?'giant-kite':kind==='wax-guardian'?'wax-guardian':'staff';if(object.dataset.action!==kind){object.dataset.action=kind;object.innerHTML=icon(pictogram)+'<kbd>R</kbd>';}object.setAttribute('aria-label',act.aria??act.caption??'Ação contextual');object.title=act.caption??act.aria??'Ação contextual';}
+  if(act){const kind=act.kind;const pictogram=kind==='leopard'?'carter-leopard':kind==='giant-kite'||kind==='staff-form-pending'?'giant-kite':kind==='wax-guardian'?'wax-guardian':kind==='chalk'?'chalk':'staff';if(object.dataset.action!==kind){object.dataset.action=kind;object.innerHTML=icon(pictogram)+'<kbd>R</kbd>';}object.setAttribute('aria-label',act.aria??act.caption??'Ação contextual');object.title=act.caption??act.aria??'Ação contextual';}
   const interact=q('.cdv-interact'),ia=snapshot.interactAction;interact.hidden=!ia;interact.disabled=!snapshot.enabled||!ia?.ready;if(ia){interact.setAttribute('aria-label',ia.aria??ia.caption);interact.querySelector('span').textContent=ia.caption;}
   const shield=q('.cdv-shield');shield.disabled=!snapshot.enabled;shield.setAttribute('aria-disabled',String(!snapshot.enabled||!snapshot.wardReady));shield.classList.toggle('active',snapshot.wardActive===true);
   for(const ctrl of ['.cdv-book','.cdv-inv','.cdv-lock'])q(ctrl).disabled=!snapshot.enabled;
