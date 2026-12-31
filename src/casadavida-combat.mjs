@@ -1,4 +1,4 @@
-import {AVATAR_ATTACK_RATE,NINJA_MELEE_RATE} from './combat-mage-pace.mjs?v=cdv-unified-20261231-82';
+import {AVATAR_ATTACK_RATE} from './combat-mage-pace.mjs?v=cdv-unified-20261231-83';
 import {createKhopeshSlashTrail} from './khopesh-slash-trail.mjs?v=cdv-unified-20261231-79';
 import {canPerceive,spectralSight,hasDuatSight} from './divine-perception.mjs';
 import {createAnimalAmuletVfx} from './animal-amulet-vfx.mjs?v=cdv-unified-20261231-79';
@@ -749,7 +749,7 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ne
   const height=actorHeight(a),groundSlam=!staff&&downwardMelee({height,position:pos(a)},t),stomp=groundSlam&&!sword&&((a.giantAttacks??0)%2===1),combo=!staff&&!sword&&!groundSlam;
   const ninja=a.profile.classId==='combat'&&!avatar&&!groundSlam&&!staff;
   const clip=groundSlam?(sword?'AvatarGroundSword':stomp?'AvatarGroundStomp':'AvatarGroundFist'):staff?'AttackStaff':ninja?sword?'AttackNinjaSword':'AttackNinjaUnarmed':sword?'AttackSword':'AttackCombo';
-  const rate=avatar?AVATAR.attackRate:ninja?NINJA_MELEE_RATE:1,mobile=hovering(a.actor)&&!groundSlam||human(a)&&!avatar&&!groundSlam&&!combo;
+  const rate=avatar?AVATAR.attackRate:1,mobile=hovering(a.actor)&&!groundSlam||human(a)&&!avatar&&!groundSlam&&!combo;
   if(!has(clip)||avatar&&groundSlam&&sword&&!a.avatar.weaponReady||!mage.playAction?.(a.actor,clip,{fade:retimeActionSeconds(clip,avatar?.17:.09),restart:true,scale:rate,lockSeconds:mage.actionDuration(clip)/rate,allowMovement:mobile,movementCast:mobile&&!combo&&!ninja}))return false;
   if(groundSlam&&!sword){a.giantAttacks=(a.giantAttacks??0)+1;if(!human(a))a.actor.group.rotation.y+=stomp?.30:.27;}
   if(human(a))a.actionAimId=t?.id??null;
@@ -803,7 +803,7 @@ export function createCasaDaVidaCombat(T,{scene,camera,renderer,mage,movement,ne
   if(r.mode==='attack'&&r.ninja&&r.sword){
    r.hitMarks??=new Set();const t=targets(a).find(o=>o.id===r.target);
    if(t&&a.gearGroup&&a.tip){for(let k=0;k<r.marks.length;k++){
-    const mark=r.marks[k];if(r.hitMarks.has(k)||r.age<mark-.10/r.rate||r.age>mark+.095/r.rate)continue;
+    const mark=r.marks[k];if(r.hitMarks.has(k)||r.age<mark-.10||r.age>mark+.095)continue;
     sampleContact(a,r.clip,r.age*r.rate);const h=a.gearGroup.getWorldPosition(new T.Vector3()),tip=a.tip.getWorldPosition(new T.Vector3());let contact=null,blade=null;
     for(let i=0;i<=10;i++){const q=h.clone().lerp(tip,i/10),p=bodyContact(q,t,r.height);if(p){blade=q;contact=new T.Vector3(p.x,p.y,p.z);break;}}
     if(contact&&blade&&lineClear(chest(a),contact)){r.hitMarks.add(k);hit({actor:a.id,target:t.id,spell:r.s.id,damage:r.s.damage,origin:blade,point:contact,kind:'melee',strike:k});}

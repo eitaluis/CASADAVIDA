@@ -28,7 +28,7 @@ import {createJumpGroundDust} from './jump-ground-dust.mjs';
 import {buildEarthTripleThrow,EARTH_THROW_CLIP} from './mage-earth-triple-throw.mjs?v=cdv-unified-20261231-79';
 import {buildCarterSprint,buildCarterStaffSprint} from './carter-sprint.mjs?v=cdv-unified-20261231-79';
 import {continuousNativeRun,HUMAN_RUN,HUMAN_RUN_STAFF,HUMAN_RUN_SPEED,HUMAN_RUN_STRIDE_PACE} from './mage-native-run.mjs?v=cdv-unified-20261231-79';
-import {groundedMageSpeed,groundedStrideRate,combatMotionTuning} from './combat-mage-pace.mjs?v=cdv-unified-20261231-82';
+import {groundedMageSpeed,groundedStrideRate,combatMotionTuning} from './combat-mage-pace.mjs?v=cdv-unified-20261231-83';
 import {analogMovement,fluidYaw,secondFlightPlan,secondFlightAt,flipNativePhase} from './movement-fluidity.mjs?v=cdv-unified-20261231-79';
 const assetURL=new URL('../assets/models/casadavida-mage/cdv-mage-v2-lod.glb?v=cdv-unified-20261231-79',import.meta.url).href;
 // Approved Mesh2Motion Push retarget, selected B only. The full braced pose is used
