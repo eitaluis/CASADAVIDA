@@ -1,7 +1,7 @@
 // Temporary CasaDaVida-only availability gate. Re-enable by removing entries
 // from these arrays. All saved profiles, spells, models and animations retain
 // their original IDs and definitions; no migration or deletion is needed.
-export const PAUSED_CLASSES=Object.freeze(['combat']);
+export const PAUSED_CLASSES=Object.freeze([]);
 export const PAUSED_ELEMENTS=Object.freeze([]);
 const classes=['combat','elemental','divine-words','necromancy','amulet-maker','animal-charmer'];
 const elements=['fire','earth','water','air'];

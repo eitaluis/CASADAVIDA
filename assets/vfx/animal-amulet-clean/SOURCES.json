@@ -34,5 +34,77 @@
     "sha256": "b15555434b244f57d2acbaf0ad3d44c6af10ef26b82705621be9f2a6f4c66eec",
     "source_sha256": "38139f4dc6e9cf13d3a9fb997a850df4bc083e8f9ea9af49f80cd57fd630b420",
     "bytes": 111962
+  },
+  {
+    "id": "animal-amulet-ship-ember-trail-original",
+    "path": "assets/vfx/animal-amulet-clean/ship-ember-trail-original.webp",
+    "author": "OpenVFX Contributors",
+    "license": "Zlib",
+    "source": "https://openvfx.ai/effects/trail/ship-embers/",
+    "download": "https://openvfx.ai/sheets/trail.ship-embers.neon.png",
+    "modifications": "24 frames at 24 FPS; original pixels, lossless WebP",
+    "sha256": "c72fbc49b355c2922860b29fbb4f455bfe9ac4b0fb0ebf823e5350091061df35",
+    "source_sha256": "e5c9a525be8e141358cdbdca54ea69198bda6986682b935627c65f864e2e6613",
+    "bytes": 167638
+  },
+  {
+    "id": "animal-amulet-ship-ember-trail-gold",
+    "path": "assets/vfx/animal-amulet-clean/ship-ember-trail-gold.webp",
+    "author": "OpenVFX Contributors",
+    "license": "Zlib",
+    "source": "https://openvfx.ai/effects/trail/ship-embers/",
+    "download": "https://openvfx.ai/sheets/trail.ship-embers.neon.png",
+    "modifications": "24 frames at 24 FPS; only hue recolored to gold/pale yellow; native alpha, pixel shapes, layout and frame timing retained; lossless WebP",
+    "sha256": "9dea9c10ba6b77c05837e979da98d3f12ba1d00b2eec8381d82fb4d06875dec3",
+    "source_sha256": "e5c9a525be8e141358cdbdca54ea69198bda6986682b935627c65f864e2e6613",
+    "bytes": 65518
+  },
+  {
+    "id": "animal-amulet-hit-spark-original",
+    "path": "assets/vfx/animal-amulet-clean/hit-spark-original.webp",
+    "author": "OpenVFX Contributors",
+    "license": "Zlib",
+    "source": "https://openvfx.ai/effects/impact/hit-spark/",
+    "download": "https://openvfx.ai/sheets/impact.hit-spark.neon.png",
+    "modifications": "12 frames at 24 FPS; original pixels, lossless WebP",
+    "sha256": "a4a00fc7baa16df34e7f6b0a03104bc947f972cbc2737da85a670b2562aaf3aa",
+    "source_sha256": "02f5401ac502edab992ef5488e0d7698dd746041a94f34a7b0fedb6bcc27a34d",
+    "bytes": 60936
+  },
+  {
+    "id": "animal-amulet-hit-spark-gold",
+    "path": "assets/vfx/animal-amulet-clean/hit-spark-gold.webp",
+    "author": "OpenVFX Contributors",
+    "license": "Zlib",
+    "source": "https://openvfx.ai/effects/impact/hit-spark/",
+    "download": "https://openvfx.ai/sheets/impact.hit-spark.neon.png",
+    "modifications": "12 frames at 24 FPS; only hue recolored to gold/pale yellow; native alpha, pixel shapes, layout and frame timing retained; lossless WebP",
+    "sha256": "3448d8b11ef37fc450691a95d64db01dc70bd235cbead5270cfcf862a0636a5d",
+    "source_sha256": "02f5401ac502edab992ef5488e0d7698dd746041a94f34a7b0fedb6bcc27a34d",
+    "bytes": 18628
+  },
+  {
+    "id": "animal-amulet-magic-sparkle-burst-original",
+    "path": "assets/vfx/animal-amulet-clean/magic-sparkle-burst-original.webp",
+    "author": "VFX by vinish.dev",
+    "license": "CC BY 4.0",
+    "source": "https://vinish.dev/free-vfx/magic-and-spells",
+    "download": "https://vinish-vfx.pages.dev/magic-and-spells/magic_sparkle_burst_sheet_2048.png",
+    "modifications": "64 frames at 30 FPS; original pixels, lossless WebP",
+    "sha256": "da1c336849b8bf4298d3ccf7ce6deeda4447e4bdc3b75ea80e3614eb3c398209",
+    "source_sha256": "a389c140ddd2db7e75c84d6d97d46f0b51adbe7db56d35501bb70cb03d428336",
+    "bytes": 202896
+  },
+  {
+    "id": "animal-amulet-magic-sparkle-burst-gold",
+    "path": "assets/vfx/animal-amulet-clean/magic-sparkle-burst-gold.webp",
+    "author": "VFX by vinish.dev",
+    "license": "CC BY 4.0",
+    "source": "https://vinish.dev/free-vfx/magic-and-spells",
+    "download": "https://vinish-vfx.pages.dev/magic-and-spells/magic_sparkle_burst_sheet_2048.png",
+    "modifications": "64 frames at 30 FPS; only hue recolored to gold/pale yellow; native alpha, pixel shapes, layout and frame timing retained; lossless WebP",
+    "sha256": "5a60ecbf3f250a15eddf05c60ac41eb42e322162edc849905716f4d696478993",
+    "source_sha256": "a389c140ddd2db7e75c84d6d97d46f0b51adbe7db56d35501bb70cb03d428336",
+    "bytes": 240046
   }
 ]

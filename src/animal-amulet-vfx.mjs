@@ -1,4 +1,4 @@
-import {createAnimalAmuletClean} from './animal-amulet-clean.mjs';
+import {createAnimalAmuletClean} from './animal-amulet-clean.mjs?v=cdv-unified-20261231-74';
 import {animalDrawWindow,animalThrowSide,fitAmuletDraw} from './animal-amulet-throw.mjs';
 export function createAnimalAmuletVfx(T,{root,loader,mage,renderer,camera,textures,mobile,floor,enabled}){
  const no=()=>{};if(!enabled)return {prepare:async()=>true,attach:no,follow:no,launch:no,move:no,bounce:no,resolve:no,update:no,clear:no,dispose:no,inspect:()=>({})};
@@ -31,7 +31,7 @@ export function createAnimalAmuletVfx(T,{root,loader,mage,renderer,camera,textur
  function move(id,p,dir,age){const r=shots.get(id);if(!r)return;r.o.position.copy(p);r.o.quaternion.setFromUnitVectors(ahead,dir.lengthSq()>.001?dir:ahead);r.o.rotateX(age*11);r.o.rotateY(age*8);r.age=age;r.p.copy(p);magic.move(r.trail,p,age);}
  function bounce(id,p){const r=shots.get(id);if(r)r.bounced=true;}
  function cleanShot(r){r.o.removeFromParent();magic.clean(r.trail);}
- function resolve(id,kind,p){const r=shots.get(id);if(r){cleanShot(r);shots.delete(id);}}
+ function resolve(id,kind,p){const r=shots.get(id);if(r){cleanShot(r);shots.delete(id);magic.impact(p,kind);}}
  function update(dt){magic.update(dt);}
  async function prepare(){if(!readyPromise)readyPromise=(async()=>{const gltf=await loader.loadAsync(new URL('../assets/models/animal-charmer/stone-amulet.glb',import.meta.url).href);template=gltf.scene;gildTemplate();await magic.prepare();return true;})();return readyPromise;}
  function clear(){for(const r of shots.values())cleanShot(r);shots.clear();for(const r of necklaces.values())r.held.visible=false;magic.clear();}

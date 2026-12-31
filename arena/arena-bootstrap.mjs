@@ -1,10 +1,10 @@
-import {readVisualMatch} from './cdv-match.mjs?v=cdv-unified-20261230-73';
-import {createArenaLoading} from './arena-loading.mjs?v=cdv-unified-20261230-73';
+import {readVisualMatch} from './cdv-match.mjs?v=cdv-unified-20261231-74';
+import {createArenaLoading} from './arena-loading.mjs?v=cdv-unified-20261231-74';
 const match=readVisualMatch();
 if(!match){location.replace('./selection.html?unavailable=1');}
 else{const loading=createArenaLoading({match,show:true});
 try{
- const [module]=await Promise.all([loading.run('engine',()=>import('./arena-entry.mjs?v=cdv-unified-20261230-73')),loading.prepareAssets()]);
+ const [module]=await Promise.all([loading.run('engine',()=>import('./arena-entry.mjs?v=cdv-unified-20261231-74')),loading.prepareAssets()]);
  const {bootArena}=module;
  const state=await bootArena({match,loading});
  await loading.finish(()=>state?.activate?.());

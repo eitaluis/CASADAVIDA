@@ -1,6 +1,6 @@
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
-import {LIFT,LAND} from './air-hover.mjs?v=cdv-unified-20261230-73';
+import {LIFT,LAND} from './air-hover.mjs?v=cdv-unified-20261231-74';
 export const DIVINE_WING_SPAN=9.45;
 export const isDivineFlight=a=>a?.meta?.classId==='divine-words';
 const isWing=name=>/^(Wing_|Prim\d|Sec\d|Ter\d)/.test(name);
