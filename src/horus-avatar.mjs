@@ -1,6 +1,6 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {createAvatarProjectedKhopesh} from './avatar-projected-khopesh.mjs';
-import {createAvatarMaterialization} from './avatar-materialization.mjs?v=cdv-avatar-c-reveal-a-1';
+import {createAvatarMaterialization} from './avatar-materialization.mjs?v=cdv-avatar-c-reveal-a-2';
 export function createHorusAvatarMesh({THREE,root,hero,onVisualCenter=()=>{},mobile=false}){
  const loader=new GLTFLoader(), pivot=new THREE.Group(), clip={value:-1}, clock={value:0};
  const MIN_ACTIVE_HEIGHT=9.0;
@@ -34,8 +34,8 @@ export function createHorusAvatarMesh({THREE,root,hero,onVisualCenter=()=>{},mob
     vec3 amber=vec3(.95,.29,.007);
     vec3 hot=vec3(3.6,1.65,.27);
     vec3 whiteGold=vec3(2.8,2.1,.85);
-    outgoingLight=(amber*(.85+wave*.46)+hot*(rim*1.8+eye*.90+sweep*.85)*flicker+whiteGold*(flow*.23+wave*.15))*${weapon?'2.4':'1.'};
-    diffuseColor.a=(${weapon?'.32':'.13'}+rim*.70+eye*.28+wave*.065+flow*.045)*mix(.11,1.,seam)*front;
+    outgoingLight=(amber*(.85+wave*.46)+hot*(rim*1.8+eye*.90+sweep*.85)*flicker+whiteGold*(flow*.23+wave*.15))*${weapon?'2.15':'.78'};
+    diffuseColor.a=(${weapon?'.32':'.13'}+rim*.60+eye*.25+wave*.045+flow*.032)*mix(.11,1.,seam)*front;
     #include <opaque_fragment>
    `);
    revealFx.decorate(s);
@@ -43,13 +43,13 @@ export function createHorusAvatarMesh({THREE,root,hero,onVisualCenter=()=>{},mob
  }
  const materials=[gold(false),gold(true),gold(false,true)];
  function buildAura(sparkMap){
-  const count=84,positions=new Float32Array(count*3),alphas=new Float32Array(count),sizes=new Float32Array(count),streaks=new Float32Array(count);
+  const count=mobile?32:48,positions=new Float32Array(count*3),alphas=new Float32Array(count),sizes=new Float32Array(count),streaks=new Float32Array(count);
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));geo.setAttribute('sparkAlpha',new THREE.BufferAttribute(alphas,1).setUsage(THREE.DynamicDrawUsage));geo.setAttribute('sparkSize',new THREE.BufferAttribute(sizes,1));geo.setAttribute('sparkStreak',new THREE.BufferAttribute(streaks,1));
   const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,blending:THREE.AdditiveBlending,toneMapped:false,uniforms:{time:clock,sparkMap:{value:sparkMap}},
    vertexShader:'attribute float sparkAlpha;attribute float sparkSize;attribute float sparkStreak;varying float vA;varying float vStreak;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(sparkSize*48./max(1.,-mv.z),1.4,22.);vA=sparkAlpha;vStreak=sparkStreak;}',
    fragmentShader:'uniform sampler2D sparkMap;varying float vA;varying float vStreak;void main(){vec2 p=gl_PointCoord-.5;float d=length(p)*2.;float halo=max(0.,1.-d);float core=exp(-d*d*20.);float a=vA*halo;vec3 c=vec3(1.,.55,.08)*halo+vec3(1.,.94,.64)*core;if(vStreak>.5){float angle=1.0+vStreak*.15;mat2 rot=mat2(cos(angle),-sin(angle),sin(angle),cos(angle));vec2 uv=rot*p+.5;float mask=texture2D(sparkMap,uv).a;float edge=smoothstep(0.,.1,uv.x)*(1.-smoothstep(.9,1.,uv.x))*smoothstep(0.,.1,uv.y)*(1.-smoothstep(.9,1.,uv.y));a=vA*mask*edge*1.4;c=vec3(1.,.77,.25)*1.45;}gl_FragColor=vec4(c,a);}'}); 
   const points=new THREE.Points(geo,mat);points.name='Avatar · aura de partículas douradas';points.frustumCulled=false;points.renderOrder=8;pivot.add(points);
-  for(let i=0;i<count;i++){streaks[i]=i%4===0?1.+i%5:0.;sizes[i]=streaks[i]>0?4.2+(i%7)*.4:1.2+(i%7)*.21;}
+  for(let i=0;i<count;i++){streaks[i]=i%7===0?1.+i%5:0.;sizes[i]=streaks[i]>0?3.2+(i%7)*.30:1.0+(i%7)*.17;}
   aura={points,geo,pos:positions,alpha:alphas,count,sparkMap};
  }
  function updateAura(reveal){
@@ -62,7 +62,7 @@ export function createHorusAvatarMesh({THREE,root,hero,onVisualCenter=()=>{},mob
    const angle=i*2.399963+t*(.55+(i%3)*.09);
    pos[i*3]=Math.cos(angle)*width;pos[i*3+1]=y;pos[i*3+2]=Math.sin(angle)*width*.78;
    const life=Math.sin(Math.PI*phase);
-   alpha[i]=Math.max(0,life)*(.25+.5*(.5+.5*Math.sin(t*9.+i)))*(phase<reveal?1:0);
+   alpha[i]=Math.max(0,life)*(.17+.36*(.5+.5*Math.sin(t*9.+i)))*(phase<reveal?1:0);
   }
   geo.attributes.position.needsUpdate=true;geo.attributes.sparkAlpha.needsUpdate=true;
  }

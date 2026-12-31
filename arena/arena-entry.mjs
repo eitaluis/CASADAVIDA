@@ -1,17 +1,17 @@
-import {createBattleIntroCamera} from '../src/battle-intro-camera.mjs?v=cdv-unified-20261231-74';
-import {AIR_FLIGHT_HEIGHT} from '../src/air-hover.mjs?v=cdv-unified-20261231-74';
-import {createDrainPeripheralWind} from '../src/drain-peripheral-wind.mjs?v=cdv-unified-20261231-74';
+import {createBattleIntroCamera} from '../src/battle-intro-camera.mjs?v=cdv-unified-20261231-75';
+import {AIR_FLIGHT_HEIGHT} from '../src/air-hover.mjs?v=cdv-unified-20261231-75';
+import {createDrainPeripheralWind} from '../src/drain-peripheral-wind.mjs?v=cdv-unified-20261231-75';
 import {createDuatFilm} from '../src/duat-film.mjs';
-import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261231-74';
-import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261231-74';
+import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mjs?v=cdv-unified-20261231-75';
+import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261231-75';
 
 import * as T from 'three';
-import {createCircleRippleWard} from '../src/ward-area-shell.mjs?v=cdv-unified-20261231-74';
-import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261231-74';
-import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261231-74';
-import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261231-74';
-import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261231-74';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261231-74';
+import {createCircleRippleWard} from '../src/ward-area-shell.mjs?v=cdv-unified-20261231-75';
+import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261231-75';
+import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261231-75';
+import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261231-75';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261231-75';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261231-75';
 export async function bootArena({match,loading}){
 const visualMatch=match;
 loading.begin('renderer');const scene=new T.Scene();scene.background=new T.Color(0x9ec7d4);scene.fog=new T.Fog(0xddd5bd,45,115);

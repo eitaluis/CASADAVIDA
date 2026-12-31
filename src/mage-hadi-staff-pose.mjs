@@ -1,4 +1,4 @@
-import {fitStaffWrist} from './mage-staff-wrist.mjs?v=cdv-unified-20261231-74';
+import {fitStaffWrist} from './mage-staff-wrist.mjs?v=cdv-unified-20261231-75';
 // HA-DI is cast from an actual right-hand staff grip, not the left-hand
 // casting animation with an independently rotated shaft through the waist.
 // Keep the approved frontal recoil and native timing underneath this overlay.

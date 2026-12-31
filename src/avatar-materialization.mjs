@@ -7,7 +7,7 @@ export const AVATAR_REVEAL_SECONDS=1.55;
 export const AVATAR_DISSOLVE_SECONDS=1.25;
 export function createAvatarMaterialization({THREE:T,pivot,mobile=false}){
  const progress={value:0},avHeight={value:7.6},avRevealWorld={value:0},now={value:0};
- const count=mobile?42:68,maxSamples=mobile?160:240;
+ const count=mobile?28:44,maxSamples=mobile?160:240;
  const pos=new Float32Array(count*3),alpha=new Float32Array(count),sizes=new Float32Array(count);
  const sample=[],eligible=[],world=new T.Vector3(),local=new T.Vector3(),inverse=new T.Matrix4(),scale={value:1};
  const hash=i=>((Math.sin(i*127.13+19.8)*43758.5453)%1+1)%1;
@@ -48,7 +48,7 @@ export function createAvatarMaterialization({THREE:T,pivot,mobile=false}){
     float avCore=1.-smoothstep(.003,.013,abs(avD));
     vec3 avHot=vec3(1.65,.56,.038),avWhite=vec3(1.8,1.50,.76);
     outgoingLight=mix(outgoingLight,avHot*(.9+.30*avShimmer),avBorder*.88);
-    outgoingLight+=avWhite*avCore*avTransition*(.55+.4*avRim);
+    outgoingLight+=avWhite*avCore*avTransition*(.42+.32*avRim);
     diffuseColor.a=max(diffuseColor.a,front*avBorder*(.82+.14*avRim));
     #include <opaque_fragment>
   `);
@@ -63,7 +63,7 @@ export function createAvatarMaterialization({THREE:T,pivot,mobile=false}){
    for(let i=0;i<n;i++){const index=Math.min(len-1,Math.floor((i+.28+hash(i)*.44)*len/n));sample.push({m,index,p:new T.Vector3(),distance:0});}
   }
   pGeo=new T.BufferGeometry();pGeo.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));pGeo.setAttribute('vAlpha',new T.BufferAttribute(alpha,1).setUsage(T.DynamicDrawUsage));pGeo.setAttribute('vSize',new T.BufferAttribute(sizes,1));
-  for(let i=0;i<count;i++)sizes[i]=.035+hash(i+771)*.08;
+  for(let i=0;i<count;i++)sizes[i]=.035+hash(i+771)*.06;
   pMat=new T.ShaderMaterial({transparent:true,depthTest:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,
    uniforms:{sparkMap:{value:sparkMap},scale},
    vertexShader:`attribute float vAlpha,vSize; uniform float scale; varying float a;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(vSize*scale*210./max(1.,-mv.z),1.8,10.);a=vAlpha;}`,
@@ -103,7 +103,7 @@ export function createAvatarMaterialization({THREE:T,pivot,mobile=false}){
    const a=angle+ph*.65+(hash(i+199)-.5)*1.3,rise=breaking?(.06+.17*ph):ph*.10;
    const dist=.02+ph*.20;
    pos[i*3]=s.p.x+Math.cos(a)*dist;pos[i*3+1]=s.p.y+rise-.04;pos[i*3+2]=s.p.z+Math.sin(a)*dist;
-   alpha[i]=transition*Math.sin(Math.PI*ph)*(.50+.50*hash(i+13))*1.12;
+   alpha[i]=transition*Math.sin(Math.PI*ph)*(.50+.50*hash(i+13))*.85;
   }
   pGeo.attributes.position.needsUpdate=pGeo.attributes.vAlpha.needsUpdate=true;
 
