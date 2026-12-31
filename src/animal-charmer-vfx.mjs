@@ -1,8 +1,9 @@
+import {AA_CROC_LENGTH,aaMotion} from './crocodile-aa-motion.mjs?v=cdv-unified-20261231-85';
 // Yaman.serhan CC BY snake + custom articulated rig; Animal Animator CC BY
 // Darter Dragonfly native flight clips; Mint CC0 crocodile
 // adapted to a locally authored 16-bone rig. No authority/damage in this module.
 import {bakeDragonflyWingPhases,createDragonflyFlock} from './animal-swarm-instancing.mjs?v=cdv-unified-20261231-84';
-const NAMES={snake:'yaman-snake-rig.glb',scarab:'animalanimator-dragonfly-swarm.glb',crocodile:'mint-crocodile-rig.glb'};
+const NAMES={snake:'yaman-snake-rig.glb',scarab:'animalanimator-dragonfly-swarm.glb',crocodile:'animalanimator-nile-crocodile-mobile.glb'};
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 export function createAnimalCharmerVfx(T,{root,renderer,camera,mobile,loader,cloneRig,textures,enabled,ground,bounds,createDust}){
  const no=()=>{};if(!enabled)return {prepare:async()=>true,launch:no,move:no,resolve:no,event:no,update:no,clear:no,dispose:no,inspect:()=>({active:[],projectiles:[]})};
@@ -14,18 +15,18 @@ export function createAnimalCharmerVfx(T,{root,renderer,camera,mobile,loader,clo
  const clipFor=(clips,name)=>clips.find(c=>new RegExp(name,'i').test(c.name))??clips[0];
  function normalised(gltf,name,size,mode='creature'){
   const group=new T.Group(),holder=new T.Group(),body=cloneRig(gltf.scene);holder.add(body);group.add(holder);
-  body.updateMatrixWorld(true);const box=new T.Box3().setFromObject(body),measure=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3()),scale=size/(name==='scarab'||name==='snake'?Math.max(measure.x,measure.z):measure.y);
+  body.updateMatrixWorld(true);const box=new T.Box3().setFromObject(body),measure=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3()),scale=name==='crocodile'?AA_CROC_LENGTH/measure.z:size/(name==='scarab'||name==='snake'?Math.max(measure.x,measure.z):measure.y);
   body.position.sub(new T.Vector3(center.x,box.min.y,center.z));holder.scale.setScalar(scale);if(name==='scarab')holder.rotation.y=-Math.PI/2;
   let materials=[];body.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=name!=='scarab'&&mode!=='shot';n.receiveShadow=mode!=='shot';const prev=Array.isArray(n.material)?n.material:[n.material];const next=prev.map(m=>{const a=m.clone();if(mode==='shot'){a.color?.set(0x20dd85);a.emissive?.set(0x0cbb65);if('emissiveIntensity'in a)a.emissiveIntensity=.36;a.transparent=true;a.opacity=.85;a.depthWrite=false;}
    else if(name==='snake'){a.color?.lerp(new T.Color(0x95ab78),.08);a.emissive?.set(0x143321);if('emissiveIntensity'in a)a.emissiveIntensity=.12;}
    else if(name==='scarab'){a.color?.lerp(new T.Color(0x83a262),.13);a.emissive?.set(0x16402c);if('emissiveIntensity'in a)a.emissiveIntensity=.11;}
-   else {a.color?.lerp(new T.Color(0x6a9684),.13);a.emissive?.set(0x154636);if('emissiveIntensity'in a)a.emissiveIntensity=.22;}
+   else {/* preserve original Animal Animator materials */}
    materials.push(a);matSet.add(a);return a;});n.material=Array.isArray(n.material)?next:next[0];});
-  const mixer=new T.AnimationMixer(body),clips=gltf.animations,actions={idle:mixer.clipAction(clipFor(clips,name==='scarab'?'06_Flight_RealSpeed':name==='crocodile'?'CrocIdle':'SnakeIdle')),walk:mixer.clipAction(clipFor(clips,name==='scarab'?'06_Flight_RealSpeed':name==='crocodile'?'CrocWalk':mode==='shot'?'SnakeProjectile':'SnakeWalk')),attack:mixer.clipAction(clipFor(clips,name==='scarab'?'06_Flight_RealSpeed':name==='crocodile'?'CrocAttack':'SnakeAttack'))};if(name==='snake')actions.bind=mixer.clipAction(clipFor(clips,'SnakeBind'));
+  const mixer=new T.AnimationMixer(body),clips=gltf.animations,actions={idle:mixer.clipAction(clipFor(clips,name==='scarab'?'06_Flight_RealSpeed':name==='crocodile'?'^Idle_Bask_Gape$':'SnakeIdle')),walk:mixer.clipAction(clipFor(clips,name==='scarab'?'06_Flight_RealSpeed':name==='crocodile'?'^Walk_HighWalk$':mode==='shot'?'SnakeProjectile':'SnakeWalk')),attack:mixer.clipAction(clipFor(clips,name==='scarab'?'06_Flight_RealSpeed':name==='crocodile'?'^Bite_Lunge$':'SnakeAttack'))};if(name==='snake')actions.bind=mixer.clipAction(clipFor(clips,'SnakeBind'));
   let current=null;
   function play(phase,rate=1,offset=0){const next=actions[phase]??actions.idle;if(current!==next){current?.fadeOut(.12);next.reset().fadeIn(.12).play();next.time=offset%Math.max(.001,next.getClip().duration);current=next;}next.setEffectiveTimeScale(rate);}
   play('idle');group.visible=false;
-  return {group,holder,body,mixer,materials,play};
+  return {group,holder,body,mixer,materials,play,sampleNative(phase,t){if(name!=='crocodile')return;const a=actions[phase];if(a){a.time=clamp(t,0,a.getClip().duration);mixer.update(0);}}};
  }
  function clearRig(o){o.mixer.stopAllAction();o.mixer.uncacheRoot(o.body);o.group.removeFromParent();for(const m of o.materials){m.dispose();matSet.delete(m);}}
  function newShot(){
@@ -75,15 +76,15 @@ export function createAnimalCharmerVfx(T,{root,renderer,camera,mobile,loader,clo
    r.ring.material.opacity=r.kind==='swarm'?0:e.phase==='emerge'?.68*(1-smooth(e.phaseAge/e.emerge)):0;r.ring.scale.setScalar(r.kind==='swarm'?1.55:.75+r.radius*smooth(e.phaseAge/e.emerge));r.ring.visible=r.ring.material.opacity>.01;
    const rise=e.phase==='emerge'?smooth(e.phaseAge/e.emerge):1;
    if(r.kind==='swarm'){r.lastFrame=e;r.flock.update(e,rise);}
-   else{const x=r.rigs[0],under=r.kind==='cobra'?1.30:1.30;x.group.position.copy(e.position);x.group.position.y-=(1-rise)*under;if(e.phase==='retreat')x.group.position.y-=smooth(e.phaseAge/.75)*under*.8;x.group.rotation.y=Math.atan2(e.direction.x,e.direction.z);x.play(e.phase==='bind'&&r.kind==='cobra'?'bind':e.phase==='strike'?'attack':e.phase==='pursue'?'walk':'idle',e.phase==='pursue'?(r.kind==='cobra'?1.25:.87):1);
-    if(e.phase==='strike'){const k=r.kind==='cobra'?.45:.75;const u=e.phaseAge/(r.kind==='cobra'?.38:.58);const lunge=Math.sin(Math.PI*clamp(u*.66))*k;x.group.position.addScaledVector(e.direction,lunge);}
+   else{const x=r.rigs[0],under=r.kind==='cobra'?1.30:1.30;x.group.position.copy(e.position);x.group.position.y-=(1-rise)*under;if(e.phase==='retreat')x.group.position.y-=smooth(e.phaseAge/.75)*under*.8;x.group.rotation.y=Math.atan2(e.direction.x,e.direction.z);if(r.kind!=='crocodile')x.play(e.phase==='bind'&&r.kind==='cobra'?'bind':(e.phase==='strike'||e.phase==='ridden-strike')?'attack':(e.phase==='pursue'||e.phase==='ridden-walk')?'walk':'idle',(e.phase==='pursue'||e.phase==='ridden-walk')?(r.kind==='cobra'?1.25:.87):1);
+    if(r.kind==='crocodile'){const m=aaMotion(e),mode=m.mode;x.play(mode,1);x.nativeSample={mode,time:m.time};x.sampleNative(mode,m.time);}if(e.phase==='strike'&&r.kind!=='crocodile'){const k=r.kind==='cobra'?.45:.75;const u=e.phaseAge/(r.kind==='cobra'?.38:.58);const lunge=Math.sin(Math.PI*clamp(u*.66))*k;x.group.position.addScaledVector(e.direction,lunge);}
    }
    if(r.bind){r.bind.visible=false;if(r.bind.visible){r.bind.position.copy(r.target);r.bind.rotation.y=e.age*.72;}}
   }
  }
  function release(r){r.flock?.dispose();for(const x of r.rigs)clearRig(x);r.ring.removeFromParent();r.ring.material.dispose();matSet.delete(r.ring.material);if(r.bind){r.bind.removeFromParent();r.bind.geometry.dispose();sharedGeometry.delete(r.bind.geometry);r.bind.material.dispose();matSet.delete(r.bind.material);}}
  function update(dt){for(const r of projectiles.values()){if(r.phase==='flight')r.mixer.update(dt);else{r.fade-=dt;if(r.fade<=0)clearShot(r);else drawShot(r);}}
-  for(const r of summons.values()){for(const x of r.rigs)x.mixer.update(dt);}
+  for(const r of summons.values()){for(const x of r.rigs){x.mixer.update(dt);if(x.nativeSample)x.sampleNative(x.nativeSample.mode,x.nativeSample.time);}}
   for(const r of [...retiring]){r.retire-=dt;if(r.retire<=0){retiring.delete(r);release(r);}else{if(r.flock&&r.lastFrame)r.flock.update(r.lastFrame,1,Math.max(.02,r.retire/.40));for(const x of r.rigs){x.group.scale.setScalar(Math.max(.02,r.retire/.40));}}}
   for(let i=dirt.length-1;i>=0;i--){const r=dirt[i];r.age+=dt;const u=r.age/.86;if(u>=1){clearDirt(r);dirt.splice(i,1);continue;}r.ring.scale.setScalar(r.size*(.55+u*1.45));r.ring.material.opacity=(1-u)**2*.58;for(let j=0;j<r.sprites.length;j++){const a=j*2.399963,s=r.sprites[j];s.position.copy(r.p).add(new T.Vector3(Math.cos(a)*r.size*(.25+u*.8),.10+u*(.90-u),Math.sin(a)*r.size*(.25+u*.8)));s.scale.setScalar((.35+u*.65)*r.size*.65);s.material.opacity=Math.sin(Math.PI*u)*.55;}}
   dust?.update?.(dt);

@@ -1,0 +1,7 @@
+3D model by Animal Animator: https://animalanimator.com
+Title: Nile Crocodile (Crocodylus niloticus) Animated
+Source: https://animalanimator.com/free-3d-adult-male-nile-crocodile/
+Author's Sketchfab listing and CC BY 4.0 license metadata: https://sketchfab.com/3d-models/nile-crocodile-crocodylus-niloticus-animated-e1c06a4e9d7044a1a72f4e5933b1a5a2
+License: https://creativecommons.org/licenses/by/4.0/
+Original GLB SHA-256: db40c106810e30979fd9178fa388e3579cf20fffdec1e0073024c18dddbf2746.
+Runtime derivative keeps original geometry, skin, rig, and selected animation data. Textures downsampled for game performance; unused animation clips removed and constant keys pruned to 1e-6 tolerance. Gameplay-specific rider attachment and time mapping by Casa da Vida.

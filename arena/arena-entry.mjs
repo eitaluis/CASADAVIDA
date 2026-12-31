@@ -9,10 +9,10 @@ import * as T from 'three';
 import {createMultiplayerClient} from '../multiplayer/client.mjs?v=cdv-unified-20261231-80';
 import {createCircleRippleWard} from '../src/ward-area-shell.mjs?v=cdv-unified-20261231-79';
 import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261231-79';
-import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261231-84';
+import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261231-85';
 import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261231-79';
-import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261231-84';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261231-84';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261231-85';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261231-85';
 export async function bootArena({match,loading}){
 const visualMatch=match;
 let netMessage=null;const network=match.multiplayer?createMultiplayerClient(match.multiplayer,{onEnd:msg=>{netMessage=msg;const el=document.createElement('div');el.style.cssText='position:fixed;z-index:10020;inset:0;display:grid;place-items:center;background:#08100de8;color:#ffe5ad;padding:28px;text-align:center';const card=document.createElement('div');card.textContent=msg;const btn=document.createElement('button');btn.textContent='Voltar ao multiplayer';btn.style.cssText='display:block;margin:20px auto;padding:12px;color:#f8da91;background:#30352c;border:1px solid #a98d51;border-radius:8px';btn.onclick=()=>location.assign('../multiplayer/');card.append(btn);el.append(card);document.body.append(el);}}):null;
@@ -57,7 +57,7 @@ let chalkWide=0;let fxAge=1,fxStrength=0,fxZoom=0,stormShake=0,stormClock=0,stor
   if(fxAge<.10&&strength<fxStrength*.75)return;fxAge=0;fxStrength=Math.max(strength,fxStrength*.30);fxZoom=zoom;flash.style.opacity=String(Math.max(Number(flash.style.opacity)||0,glow));};
  let duatRecovery=null;const normalNear=camera.near,duatFilm=createDuatFilm(T,render);let duatFilmStrength=0,duatFilmAge=0;
  const drainPeripheral=createDrainPeripheralWind(T,render,{mobile:matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0,reduced:()=>matchMedia('(prefers-reduced-motion: reduce)').matches});
- let airFrame=0;const followPosition=new T.Vector3(),followTarget=new T.Vector3(),targetPosition=new T.Vector3(),targetLook=new T.Vector3(),stormLook=new T.Vector3(),gale=new T.Vector3(),stormSky=new T.Color(0x657c91),solarSky=new T.Color(0x332b28),drainSky=new T.Color(0x241c3b),drainFog=new T.Color(0x3e3052);
+ let airFrame=0,mountedFrame=0;const followPosition=new T.Vector3(),followTarget=new T.Vector3(),targetPosition=new T.Vector3(),targetLook=new T.Vector3(),stormLook=new T.Vector3(),gale=new T.Vector3(),stormSky=new T.Color(0x657c91),solarSky=new T.Color(0x332b28),drainSky=new T.Color(0x241c3b),drainFog=new T.Color(0x3e3052);
  const cameraOrbit=createDuelCameraOrbit(T,{camera,canvas:render.domElement,getPose:()=>({player:mage.player.group.position,position:followPosition,look:followTarget,airFrame}),getReady:()=>runtime?.cameraReady?.()===true,setLocked:v=>runtime?.setCameraLocked(v),selectAt:(x,y)=>{const box=render.domElement.getBoundingClientRect(),u=(x-box.left)/box.width*2-1,v=1-(y-box.top)/box.height*2,dir=camera.getWorldDirection(new T.Vector3());const picks=(runtime?.targetCandidates?.()??[]).flatMap(t=>{if(t.chest.clone().sub(camera.position).dot(dir)<=0)return [];const p=t.chest.clone().project(camera),d=Math.hypot((p.x-u)*box.width*.5,(p.y-v)*box.height*.5);return d<Math.min(65,Math.max(30,box.height*.10))?[{id:t.id,d}]:[];}).sort((a,b)=>a.d-b.d);if(picks.length)runtime.command('target',picks[0].id);}});
 
 function renderFrame({skipActorUpdate=false}={}){
@@ -84,6 +84,12 @@ function frame({dt=0,snap=true,advanceActors=true}={}){
  const airTarget=T.MathUtils.smoothstep(airHeight,1.0,AIR_FLIGHT_HEIGHT);
  if(dt>0)airFrame+=(airTarget-airFrame)*(1-Math.exp(-6*dt));else if(snap)airFrame=airTarget;
  if(airFrame>.001){const player=mage.player.group.position;targetPosition.sub(player).multiplyScalar(1+(1.05+(mage.player.divineWings?(portrait?.28:.08):0))*airFrame).add(player);targetLook.y-=2.15*airFrame;}
+
+ // The Nile crocodile is wider than a mage when it turns. Give portrait
+ // players a modest, eased retreat only while mounted, preserving lock/free orbit.
+ const mountedTarget=portrait&&mage.player.ride?1:0;
+ if(dt>0)mountedFrame+=(mountedTarget-mountedFrame)*(1-Math.exp(-7*dt));else if(snap)mountedFrame=mountedTarget;
+ if(mountedFrame>.001){const back=gale.copy(targetPosition).sub(mage.player.group.position).setY(0).normalize(),forward=mage.forward(mage.player).setY(0).normalize(),broadside=1-Math.abs(back.dot(forward));targetPosition.addScaledVector(back,(1.65+2.1*broadside)*mountedFrame);targetPosition.y+=(.55+.30*broadside)*mountedFrame;targetLook.y-=.35*mountedFrame;targetLook.addScaledVector(forward,-.40*broadside*mountedFrame);}
 
  // Frame the actual sun and its caster after either lock/free orbit and Air
  // camera adjustments. Retain the last wide rig on release, easing back to

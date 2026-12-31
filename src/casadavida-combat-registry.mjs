@@ -1,5 +1,5 @@
 import {SAU_SPELLS} from './sau-authority.mjs?v=cdv-unified-20261231-84';
-import {ANIMAL_SPELLS} from './animal-charmer-authority.mjs?v=cdv-unified-20261231-84';
+import {ANIMAL_SPELLS} from './animal-charmer-authority.mjs?v=cdv-unified-20261231-85';
 import {DUAT_PORTAL} from './duat-portal.mjs?v=cdv-unified-20261231-79';
 import {ELEMENTAL_SPELLS} from './elemental-specials.mjs?v=cdv-unified-20261231-79';
 import {FIRE_SPECIALS} from './fire-specials.mjs';

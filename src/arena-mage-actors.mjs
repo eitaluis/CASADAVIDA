@@ -1,3 +1,4 @@
+import {buildCrocodileRider} from './crocodile-rider.mjs?v=cdv-unified-20261231-85';
 import {isDivineFlight,loadDivineWings,createDivineWings,DIVINE_WING_SPAN} from './divine-flight-wings.mjs?v=cdv-unified-20261231-84';
 import {ANIMAL_AMULET_CLIP,ANIMAL_AMULET_STAFF_CLIP,buildAnimalAmuletThrow} from './animal-amulet-throw.mjs';
 import {buildChalkClip} from './chalk-ritual.mjs?v=cdv-unified-20261231-79';
@@ -45,6 +46,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   const localId=match.multiplayer?.localId??'player',human=id=>!!match.multiplayer||id==='player';
   const profiles=[match.player,...match.rivals,match.ally].filter(Boolean);
   const airEnabled=profiles.some(meta=>isAir({meta})),divineEnabled=profiles.some(meta=>isDivineFlight({meta})),flightEnabled=airEnabled||divineEnabled;
+  const animalRiderEnabled=profiles.some(m=>m.classId==='animal-charmer');
   const necroEnabled=[match.player,...match.rivals,match.ally].filter(Boolean).some(m=>m.classId==='necromancy');
   const classBasicEnabled=[match.player,...match.rivals,match.ally].filter(Boolean).some(m=>['necromancy','amulet-maker'].includes(m.classId)||m.classId==='elemental'&&['fire','water'].includes(m.elementId));
   const earthEnabled=[match.player,...match.rivals,match.ally].filter(Boolean).some(m=>m.classId==='elemental'&&m.elementId==='earth');
@@ -106,6 +108,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   clips.set('ChalkDraw',buildChalkClip(T,clips.get('GroundCast'),motionMarker('GroundCast','release'),chalkData));
   for(const id of ['Idle',HUMAN_RUN,'Jump'])if(!clips.has(id))throw Error('Missing movement clip '+id);
   for(const [name,clip] of clips)if(!name.startsWith('AttackNinja'))clips.set(name,alignMageShoulders(T,alignMageNeck(T,clip)));
+  if(animalRiderEnabled)clips.set('CrocRider',buildCrocodileRider(T,gltf.scene,clips.get('BattleIdle')??clips.get('Idle')));
   const shockClip=T.AnimationClip.parse(shockData);shockClip.name='LightningShockC';clips.set(shockClip.name,shockClip);const hadiClip=T.AnimationClip.parse(hadiData);clips.set(hadiClip.name,hadiClip);const stormClip=T.AnimationClip.parse(stormData);clips.set(stormClip.name,stormClip);const firePrisonClip=T.AnimationClip.parse(firePrisonData);clips.set(firePrisonClip.name,firePrisonClip);if(clips.has('ThrowStaff'))clips.set('SolarCometCast',alignMageShoulders(T,buildSolarCometClip(T,firePrisonClip,clips.get('ThrowStaff'))));const struggleClip=T.AnimationClip.parse(shadowPrisonData);
   if(flightEnabled){for(const [name,data] of [['AirLift',airLift],['AirHover',airLoop],['AirForward',airForward]]){const c=T.AnimationClip.parse(data);c.name=name;clips.set(name,alignMageShoulders(T,alignMageNeck(T,c)));}}
   const drainHoverClip=drainHoverData?T.AnimationClip.parse(drainHoverData):null;
@@ -256,6 +259,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     }
   }
   function locomotion(actor,speed,dt,worldVelocity=null){
+    if(actor.ride){play(actor,'CrocRider',{fade:.16});return;}
     if(actor.jumpState.hover){
       actor.movingCast=null;const h=actor.jumpState.hover,eligible=actor.lock<=0&&hovering(actor),wx=worldVelocity?.x??0,wz=worldVelocity?.z??speed,yaw=actor.group.rotation.y;
       const localX=wx*Math.cos(yaw)-wz*Math.sin(yaw),localZ=wx*Math.sin(yaw)+wz*Math.cos(yaw),amount=clamp((speed-.14)/(AIR_FLIGHT_SPEED-.14),0,1)*(eligible?1:0);
@@ -452,6 +456,7 @@ export function createMovementPreview(T,{mage,camera,playBounds,colliders=[],onJ
     if(networked)forward.set(networkInput.fx,0,networkInput.fz);else if(getMovementForward)getMovementForward(forward);else camera.getWorldDirection(forward);forward.y=0;if(forward.lengthSq()<.0001)forward.set(0,0,-1);else forward.normalize();
     right.set(-forward.z,0,forward.x);const speed=mage.walkSpeed(player);
     desired.copy(forward).multiplyScalar(y*speed).addScaledVector(right,x*speed);
+    if(player.ride){velocity.set(0,0,0);travelHeading=null;player.ride.drive(desired.multiplyScalar(1/Math.max(.01,speed)),dt);return;}
     // Use one continuous travel frame in every direction. The render camera can
     // shake on a hit; its transient yaw must never turn the running skeleton.
     // A 180-degree reversal briefly brakes while the body pivots, then runs

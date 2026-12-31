@@ -1521,6 +1521,19 @@
       "modifications": "Unmodified original 8x8 transparent sprite sheet; rendered at native 30fps over the original HA-DI explosion.",
       "sha256": "2b42e1446f40dfcf175a7f1421944542a13958288fbba57b9481a1fa2c441f89",
       "bytes": 191939
+    },
+    {
+      "author": "Animal Animator",
+      "title": "Nile Crocodile (Crocodylus niloticus) Animated",
+      "license": "CC BY 4.0",
+      "source": "https://animalanimator.com/free-3d-adult-male-nile-crocodile/",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "sha256": "1843e41d7681bc2fd4dab2ed22bbe1ee89f2b73e642e3cfff51bf9789b5fe175",
+      "bytes": 9463900,
+      "path": "assets/models/animal-charmer/animalanimator-nile-crocodile-mobile.glb",
+      "id": "animalanimator-nile-croc-runtime",
+      "sourceSha256": "db40c106810e30979fd9178fa388e3579cf20fffdec1e0073024c18dddbf2746",
+      "modifications": "Runtime derivative: 1024px textures only; unmodified mesh/rig, three approved native clips, prune unused clips and constant animation keys within 1e-6 tolerance. Source dorsal anchor sampled for mounted rider."
     }
   ]
 }
