@@ -1,7 +1,7 @@
 // Sau (amulet-maker): original gameplay adaptations. World timing is supplied
 // by the duel authority; VFX and movement constraints never decide damage.
 export const SAU_CLASS='amulet-maker';
-export const SAU_BASIC=Object.freeze({id:'sau-basic',damage:3.4,cost:3,range:23,speed:24});
+export const SAU_BASIC=Object.freeze({id:'sau-basic',damage:3.6,cost:3,range:24,speed:21});
 export const SAU_SPELLS=Object.freeze({
  'sau-containment':Object.freeze({id:'sau-containment',name:'SELO DE CONTENÇÃO',desc:'Inscreve uma armadilha no chão · prende quem se aproxima',classId:SAU_CLASS,kind:'sau-trap',theme:'gold',cost:23,cooldown:11,range:7,radius:1.35,arm:.85,lifetime:12,duration:2.6,damage:7}),
  'sau-reflection':Object.freeze({id:'sau-reflection',name:'AMULETO DE REFLEXÃO',desc:'Amuleto dourado absorve e devolve o próximo projétil · 7 s',classId:SAU_CLASS,kind:'sau-reflect',theme:'gold',cost:25,cooldown:14,duration:7}),

@@ -57,6 +57,6 @@ export function createArenaLoading({match,host=document.body,show=true}={}){
   return true;
  }
  $(root,'.cdv-load-retry').addEventListener('click',()=>location.reload());
- for(const el of root.querySelectorAll('[data-load-back]'))el.addEventListener('click',()=>location.assign(match.multiplayer?'../multiplayer/':'./selection.html?v=cdv-unified-20261231-79'));
+ for(const el of root.querySelectorAll('[data-load-back]'))el.addEventListener('click',()=>location.assign(match.multiplayer?'../multiplayer/':'./selection.html?v=cdv-unified-20261231-84'));
  sync();return {begin,mark,progress,run,prepareAssets,finish,fail,waitForReady:()=>ready,snapshot};
 }

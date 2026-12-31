@@ -1,10 +1,10 @@
 // Yaman.serhan CC BY snake + custom articulated rig; Animal Animator CC BY
 // Darter Dragonfly native flight clips; Mint CC0 crocodile
 // adapted to a locally authored 16-bone rig. No authority/damage in this module.
-import {bakeDragonflyWingPhases,createDragonflyFlock} from './animal-swarm-instancing.mjs';
+import {bakeDragonflyWingPhases,createDragonflyFlock} from './animal-swarm-instancing.mjs?v=cdv-unified-20261231-84';
 const NAMES={snake:'yaman-snake-rig.glb',scarab:'animalanimator-dragonfly-swarm.glb',crocodile:'mint-crocodile-rig.glb'};
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
-export function createAnimalCharmerVfx(T,{root,renderer,camera,mobile,loader,cloneRig,textures,enabled,ground,createDust}){
+export function createAnimalCharmerVfx(T,{root,renderer,camera,mobile,loader,cloneRig,textures,enabled,ground,bounds,createDust}){
  const no=()=>{};if(!enabled)return {prepare:async()=>true,launch:no,move:no,resolve:no,event:no,update:no,clear:no,dispose:no,inspect:()=>({active:[],projectiles:[]})};
  const group=new T.Group();group.name='Encantador · fauna mágica';root.add(group);
  let models=null,readyPromise=null,wingPhases=null;const summons=new Map(),projectiles=new Map(),shotPool=[],retiring=new Set(),dirt=[];
@@ -60,11 +60,11 @@ export function createAnimalCharmerVfx(T,{root,renderer,camera,mobile,loader,clo
   const geom=new T.TubeGeometry(new Helix(),60,.048,5,false);sharedGeometry.add(geom);const mat=new T.MeshBasicMaterial({color:0x75edaf,transparent:true,opacity:.83,depthWrite:false,blending:T.AdditiveBlending});matSet.add(mat);const m=new T.Mesh(geom,mat);group.add(m);m.visible=false;return m;
  }
  function spawn(e){
-  let rigs,radius,flock=null;if(e.kind==='swarm'){rigs=[];flock=createDragonflyFlock(T,wingPhases,group,{mobile,camera});radius=1.35;}
+  let rigs,radius,flock=null;if(e.kind==='swarm'){rigs=[];flock=createDragonflyFlock(T,wingPhases,group,{mobile,camera,bounds,ground});radius=1.35;}
   else{rigs=[normalised(e.kind==='cobra'?models.snake:models.crocodile,e.kind==='cobra'?'snake':'crocodile',e.kind==='cobra'?5.7:1.68)];radius=e.kind==='cobra'?1.55:2.5;}
   const r={id:e.id,kind:e.kind,rigs,flock,phase:'emerge',age:0,phaseAge:0,position:e.position.clone(),direction:e.direction.clone(),target:null,ring:makeRing(),bind:e.kind==='cobra'?newBind():null,radius,retire:0,opacity:1};
   for(const rig of rigs){group.add(rig.group);rig.group.visible=true;rig.group.position.copy(e.position);rig.group.position.y-=r.kind==='cobra'?1.1:r.kind==='crocodile'?1.3:.5;}
-  r.ring.position.copy(e.position).setY(ground+.04);r.ring.visible=true;summons.set(r.id,r);burst(e.position,radius,true);return r;
+  r.ring.position.copy(e.position).setY(ground+.04);r.ring.visible=e.kind!=='swarm';summons.set(r.id,r);if(e.kind!=='swarm')burst(e.position,radius,true);return r;
  }
  function event(phase,e){if(!models)return;if(phase==='spawn'){spawn(e);return;}const r=summons.get(e.id);if(!r)return;
   if(phase==='end'){summons.delete(r.id);r.retire=.40;retiring.add(r);if(r.bind)r.bind.visible=false;burst(r.position,r.radius*.65,false);return;}
@@ -72,7 +72,7 @@ export function createAnimalCharmerVfx(T,{root,renderer,camera,mobile,loader,clo
   if(phase==='hurt'){r.flash=.14;return;}
   if(phase==='frame'){r.phase=e.phase;r.age=e.age;r.phaseAge=e.phaseAge;r.position.copy(e.position);r.direction.copy(e.direction);r.target=e.targetPosition?.clone();r.emerge=e.emerge;
    r.ring.position.copy(e.position).setY(ground+.035);
-   r.ring.material.opacity=e.phase==='emerge'?.68*(1-smooth(e.phaseAge/e.emerge)):r.kind==='swarm'?.08:0;r.ring.scale.setScalar(r.kind==='swarm'?1.55:.75+r.radius*smooth(e.phaseAge/e.emerge));r.ring.visible=r.ring.material.opacity>.01;
+   r.ring.material.opacity=r.kind==='swarm'?0:e.phase==='emerge'?.68*(1-smooth(e.phaseAge/e.emerge)):0;r.ring.scale.setScalar(r.kind==='swarm'?1.55:.75+r.radius*smooth(e.phaseAge/e.emerge));r.ring.visible=r.ring.material.opacity>.01;
    const rise=e.phase==='emerge'?smooth(e.phaseAge/e.emerge):1;
    if(r.kind==='swarm'){r.lastFrame=e;r.flock.update(e,rise);}
    else{const x=r.rigs[0],under=r.kind==='cobra'?1.30:1.30;x.group.position.copy(e.position);x.group.position.y-=(1-rise)*under;if(e.phase==='retreat')x.group.position.y-=smooth(e.phaseAge/.75)*under*.8;x.group.rotation.y=Math.atan2(e.direction.x,e.direction.z);x.play(e.phase==='bind'&&r.kind==='cobra'?'bind':e.phase==='strike'?'attack':e.phase==='pursue'?'walk':'idle',e.phase==='pursue'?(r.kind==='cobra'?1.25:.87):1);

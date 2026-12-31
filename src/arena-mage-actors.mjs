@@ -1,11 +1,11 @@
-import {isDivineFlight,loadDivineWings,createDivineWings,DIVINE_WING_SPAN} from './divine-flight-wings.mjs';
+import {isDivineFlight,loadDivineWings,createDivineWings,DIVINE_WING_SPAN} from './divine-flight-wings.mjs?v=cdv-unified-20261231-84';
 import {ANIMAL_AMULET_CLIP,ANIMAL_AMULET_STAFF_CLIP,buildAnimalAmuletThrow} from './animal-amulet-throw.mjs';
 import {buildChalkClip} from './chalk-ritual.mjs?v=cdv-unified-20261231-79';
 import {createDrainHover} from './mage-drain-hover.mjs?v=cdv-unified-20261231-79';
 import {AIR_BASIC_CLIP,AIR_BASIC_STAFF_CLIP,buildAirTripleGust,buildAirStaffGust} from './air-basic-attack.mjs?v=cdv-unified-20261231-79';
 import {buildLmunWrap} from './mage-lmun-wrap.mjs';
 import {buildDuatSummonClips} from './duat-summon-motion.mjs';
-import {isAir,hovering,beginAirHover,advanceAirHover,loadAirWind,createAirWind,AIR_FLIGHT_SPEED,LIFT,LAND} from './air-hover.mjs?v=cdv-unified-20261231-79';
+import {isAir,hovering,beginAirHover,advanceAirHover,loadAirWind,createAirWind,AIR_FLIGHT_SPEED,LIFT,LAND} from './air-hover.mjs?v=cdv-unified-20261231-84';
 import {buildSolarCometClip} from './mage-solar-comet.mjs';
 // Arena shared actor locomotion and animation.
 // Every role uses the same original Tripo-derived male mage asset; LOD meshes,
@@ -46,7 +46,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   const profiles=[match.player,...match.rivals,match.ally].filter(Boolean);
   const airEnabled=profiles.some(meta=>isAir({meta})),divineEnabled=profiles.some(meta=>isDivineFlight({meta})),flightEnabled=airEnabled||divineEnabled;
   const necroEnabled=[match.player,...match.rivals,match.ally].filter(Boolean).some(m=>m.classId==='necromancy');
-  const classBasicEnabled=[match.player,...match.rivals,match.ally].filter(Boolean).some(m=>['necromancy','amulet-maker','animal-charmer'].includes(m.classId)||m.classId==='elemental'&&['fire','water'].includes(m.elementId));
+  const classBasicEnabled=[match.player,...match.rivals,match.ally].filter(Boolean).some(m=>['necromancy','amulet-maker'].includes(m.classId)||m.classId==='elemental'&&['fire','water'].includes(m.elementId));
   const earthEnabled=[match.player,...match.rivals,match.ally].filter(Boolean).some(m=>m.classId==='elemental'&&m.elementId==='earth');
   const [gltf,windData,shockData,hadiData,stormData,channelData,weaponGuardData,firePrisonData,amaxBlastData,z5Data,earthHitData,stompData,fistData,shadowPrisonData,comboData,airLift,airLoop,airForward,airTex,lmunData,drainHoverData,chalkData,divineWingsData]=await Promise.all([
     new GLTFLoader().loadAsync(asset,e=>onProgress({phase:'mage-download',loaded:e.loaded,total:e.total||null})),
@@ -85,10 +85,10 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   if(earthEnabled||airEnabled||classBasicEnabled)clips.set(EARTH_THROW_CLIP,buildEarthTripleThrow(T,gltf.scene,clips,cloneSkeleton));
   if(earthEnabled){const earthHit=T.AnimationClip.parse(earthHitData);earthHit.name='EarthBasicHit';clips.set(earthHit.name,earthHit);}
   const stomp=T.AnimationClip.parse(stompData);clips.set(stomp.name,stomp);
-  const amaxBlast=T.AnimationClip.parse(amaxBlastData);amaxBlast.name='AmaxTwoHandBlast';clips.set(amaxBlast.name,amaxBlast);if(airEnabled||classBasicEnabled){clips.set(AIR_BASIC_CLIP,buildAirTripleGust(T,clips.get(EARTH_THROW_CLIP)));clips.set(AIR_BASIC_STAFF_CLIP,buildAirStaffGust(T,clips.get('AttackSword')));}
+  const amaxBlast=T.AnimationClip.parse(amaxBlastData);amaxBlast.name='AmaxTwoHandBlast';clips.set(amaxBlast.name,amaxBlast);if(earthEnabled||airEnabled||classBasicEnabled)clips.set(AIR_BASIC_CLIP,buildAirTripleGust(T,clips.get(EARTH_THROW_CLIP)));clips.set(AIR_BASIC_STAFF_CLIP,buildAirStaffGust(T,clips.get('AttackSword')));
   // Approved B: complete Mesh2Motion Idle Sword clip, fitted to all 66 bones.
   const weaponGuard=T.AnimationClip.parse(weaponGuardData);clips.set('WeaponGuardLow',weaponGuard);
-  if([match.player,...match.rivals,match.ally].some(x=>x?.classId==='animal-charmer')){const donor=clips.get(EARTH_THROW_CLIP);clips.set(ANIMAL_AMULET_CLIP,buildAnimalAmuletThrow(T,donor,false));clips.set(ANIMAL_AMULET_STAFF_CLIP,buildAnimalAmuletThrow(T,donor,true,weaponGuard));}
+  if([match.player,...match.rivals,match.ally].some(x=>x?.classId==='amulet-maker')){const donor=clips.get(EARTH_THROW_CLIP);clips.set(ANIMAL_AMULET_CLIP,buildAnimalAmuletThrow(T,donor,false));clips.set(ANIMAL_AMULET_STAFF_CLIP,buildAnimalAmuletThrow(T,donor,true,weaponGuard));}
   clips.set(windClip.name,windClip);
   clips.set('DrainCast',buildDrainClip(T));
   const combo=T.AnimationClip.parse(comboData);combo.name='AttackCombo';clips.set(combo.name,combo);

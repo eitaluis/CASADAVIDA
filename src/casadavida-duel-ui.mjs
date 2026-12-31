@@ -1,8 +1,8 @@
 // Casa da Vida private, approved clean visual direction. Pure UI: the caller
 // owns combat, equipment, health, energy, targeting, jumps and match result.
-import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261231-79';
+import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261231-84';
 const SVG={
- 'sau-basic':'<path d="M5 28h11m-5-9 8 9-8 9M25 28l9-12 9 12-9 12Z M34 16V8m0 32v8"/>',
+ 'sau-basic':'<path d="M16 14l15-7 15 9 3 18-13 15-18-3L8 31zM25 19l13 11-13 9-9-9z"/><path d="M6 8l6 5m31 32 7 6M6 44l7-7"/>',
  'sau-containment':'<circle cx="28" cy="28" r="23"/><path d="m28 9 13 19-13 19-13-19Z M17 17l22 22m0-22L17 39"/>',
  'sau-reflection':'<path d="M28 25c-13 0-15-17 0-20 15 3 13 20 0 20ZM28 25v26M15 27h26M8 36l-5 6 8 5m37-11 5 6-8 5"/>',
  'sau-chains':'<path d="M12 30l-5 5c-8 8 4 20 12 12l10-10c4-4 4-9 0-13M44 26l5-5C57 13 45 1 37 9L27 19c-4 4-4 9 0 13M18 38l20-20"/>',
@@ -31,7 +31,6 @@ const SVG={
  'basic-heal':'<path d="M23 8h10v15h15v10H33v15H23V33H8V23h15Z"/>',
  'elemental-water-wave':'<path d="M4 41c11-4 10-25 27-27 12-2 19 5 19 14-10-10-17-6-19 3-2 9 10 9 20 11M5 48c14-4 18 6 28 0 6-4 11 4 18 0"/>',
  'elemental-ice-trail':'<path d="M28 3v50M6 15l44 26M6 41l44-26M18 10l10 8 10-8M18 46l10-8 10 8M5 26l10 2-3-11M51 30l-10-2 3 11"/>',
- 'animal-basic':'<path d="M16 14l15-7 15 9 3 18-13 15-18-3L8 31zM25 19l13 11-13 9-9-9z"/><path d="M6 8l6 5m31 32 7 6M6 44l7-7"/>',
  'animal-cobra':'<path d="M16 46q22 5 22-8C38 26 8 34 10 17Q11 3 28 8l11 10-11 5-8-5"/>',
  'animal-scarab-swarm':'<path d="M28 12v37m-3-32q-13-14-20-5-5 8 20 12m6-7q13-14 20-5 5 8-20 12M25 26Q4 17 4 29t21 5m6-8q21-9 21 3t-21 5"/><circle cx="28" cy="11" r="4"/>',
  'animal-crocodile':'<path d="M3 34l13-13 18 2 11-8 8 5-11 8 11 5-15 3H15L3 44zm15-13-2-10m9 25v10m12-10 5 9"/>',

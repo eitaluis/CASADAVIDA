@@ -2,7 +2,7 @@
 // CC0 clip-baked rig. State authority is separate from scene presentation.
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as skeletonClone} from 'three/addons/utils/SkeletonUtils.js';
-import {createArenaShabtiState,SHABTI_RULES,ARENA_SHABTI_POSITIONS,SHABTI_PEDESTAL,SHABTI_HEIGHT,canAwakenShabti,SHABTI_AWAKEN_ID} from './arena-shabti-state.mjs?v=cdv-unified-20261231-79';
+import {createArenaShabtiState,SHABTI_RULES,ARENA_SHABTI_POSITIONS,SHABTI_PEDESTAL,SHABTI_HEIGHT,canAwakenShabti,SHABTI_AWAKEN_ID} from './arena-shabti-state.mjs?v=cdv-unified-20261231-84';
 export {SHABTI_RULES,ARENA_SHABTI_POSITIONS,SHABTI_PEDESTAL,SHABTI_HEIGHT,canAwakenShabti,SHABTI_AWAKEN_ID};
 const ASSETS=Object.freeze({stone:new URL('../assets/models/shabti/ritual-shabti-terracotta-mini.glb',import.meta.url),living:new URL('../assets/models/shabti/training-shabti-terracotta.glb',import.meta.url)});
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{const u=clamp(x);return u*u*(3-2*u);};
@@ -20,23 +20,31 @@ function normalizeMaterial(T,s){
 // Partition by local centroid, recenter each chunk for gravity and rotation.
 function fragmentGeometry(T,mesh,scale){
  const g=mesh.geometry,p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv,index=g.index;
- const count=index?.count??p.count,bins=Array.from({length:12},()=>({p:[],n:[],uv:[]}));
+ const count=index?.count??p.count,bins=Array.from({length:16},()=>({p:[],n:[],uv:[],edges:new Map()}));
  for(let i=0;i<count;i+=3){
   const ids=[0,1,2].map(k=>index?.getX(i+k)??i+k);
   const x=ids.reduce((v,j)=>v+p.getX(j),0)/3,y=ids.reduce((v,j)=>v+p.getY(j),0)/3,z=ids.reduce((v,j)=>v+p.getZ(j),0)/3;
-  const band=Math.max(0,Math.min(2,Math.floor(y*scale/height*3))),bin=bins[band*4+(x>=0?1:0)+(z>=0?2:0)];
+  const band=Math.max(0,Math.min(3,Math.floor(y*scale/height*4))),bin=bins[band*4+(x>=0?1:0)+(z>=0?2:0)];
+  // Identify actual open cut edges by welded vertex position. Closing those
+  // seams makes the original stone surfaces read as solid broken chunks.
+  const key=j=>[p.getX(j),p.getY(j),p.getZ(j)].map(n=>Math.round(n*1e7)).join(',');
+  for(let k=0;k<3;k++){const j=ids[k],l=ids[(k+1)%3],a=key(j),b=key(l),edge=a<b?a+'|'+b:b+'|'+a;if(bin.edges.has(edge))bin.edges.delete(edge);else bin.edges.set(edge,[j,l]);}
   for(const j of ids){bin.p.push(p.getX(j)*scale,p.getY(j)*scale,p.getZ(j)*scale);bin.n.push(n?.getX(j)??0,n?.getY(j)??1,n?.getZ(j)??0);bin.uv.push(uv?.getX(j)??0,uv?.getY(j)??0);}
  }
  return bins.filter(b=>b.p.length>=9).map(b=>{
   const center=new T.Vector3();for(let i=0;i<b.p.length;i+=3)center.add(new T.Vector3(...b.p.slice(i,i+3)));center.divideScalar(b.p.length/3);
   for(let i=0;i<b.p.length;i+=3){b.p[i]-=center.x;b.p[i+1]-=center.y;b.p[i+2]-=center.z;}
-  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(b.p,3));geometry.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));geometry.computeBoundingSphere();return {geometry,center};
+  for(const [j,k] of b.edges.values()){
+   const a=new T.Vector3(p.getX(j)*scale,p.getY(j)*scale,p.getZ(j)*scale).sub(center),c=new T.Vector3(p.getX(k)*scale,p.getY(k)*scale,p.getZ(k)*scale).sub(center),normal=new T.Vector3().crossVectors(a,c).normalize();
+   b.p.push(c.x,c.y,c.z,a.x,a.y,a.z,0,0,0);for(let i=0;i<3;i++)b.n.push(-normal.x,-normal.y,-normal.z);b.uv.push(0,0,0,0,0,0);
+  }
+  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(b.p,3));geometry.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));geometry.computeBoundingSphere();geometry.computeBoundingBox();return {geometry,center};
  });
 }
 function firstMesh(root){let found;root.traverse(n=>{if(!found&&n.isMesh)found=n;});return found;}
 export function createArenaShabtis({T,root,scene=root,loader=new GLTFLoader(),positions=ARENA_SHABTI_POSITIONS,readActors=()=>[],readTargets=readActors,lineClear,canWalk,damageActor,groundImpact,onEvent=()=>{},onVisual=()=>{}}={}){
  const stage=new T.Group();stage.name='Casa da Vida · Shabtis de pedra';root.add(stage);
- const entries=new Map(),materials=new Set(),geometries=new Set(),ownedSkeletons=new Set();let loaded=false,disposed=false,clipBank=null,stoneSource=null,liveSource=null,stoneMaterial=null,liveMaterial=null,fragments=[],lastError=null;
+ const entries=new Map(),materials=new Set(),geometries=new Set(),ownedSkeletons=new Set();let loaded=false,disposed=false,clipBank=null,stoneSource=null,liveSource=null,stoneMaterial=null,liveMaterial=null,fragmentMaterial=null,fragments=[],lastError=null;
  const ringGeo=new T.RingGeometry(.92,1,40),chipGeo=new T.IcosahedronGeometry(1,0),lightEyeGeo=new T.SphereGeometry(.014,8,6);geometries.add(ringGeo);geometries.add(chipGeo);geometries.add(lightEyeGeo);
  const dummy=new T.Object3D(),pedestalGeo=new T.BoxGeometry(1,1,1);geometries.add(pedestalGeo);
  const plinthMat=new T.MeshStandardMaterial({color:0xe3cba9,roughness:.94}),lipMat=new T.MeshStandardMaterial({color:0xd1b89a,roughness:.96});
@@ -79,7 +87,7 @@ export function createArenaShabtis({T,root,scene=root,loader=new GLTFLoader(),po
   clipBank=new Map(living.animations.map(c=>[c.name,c]));for(const data of [fist,stomp,combo,high]){const c=T.AnimationClip.parse(data);clipBank.set(c.name,c);}
   for(const id of ['sword_idle','walk_formal_loop','punch_jab','kick','MeleeCombo','AirPunchCombo','hit_chest','hit_knockback'])if(!clipBank.has(id))throw Error('Shabti missing original clip: '+id);
   const sm=firstMesh(stoneSource),lm=firstMesh(liveSource);if(!sm||!lm?.isSkinnedMesh)throw Error('Shabti original geometry/skin unavailable');
-  const stoneScale=height/.1752;stoneMaterial=normalizeMaterial(T,sm.material,true);liveMaterial=normalizeMaterial(T,lm.material);materials.add(stoneMaterial);materials.add(liveMaterial);
+  const stoneScale=height/.1752;stoneMaterial=normalizeMaterial(T,sm.material,true);liveMaterial=normalizeMaterial(T,lm.material);materials.add(stoneMaterial);materials.add(liveMaterial);fragmentMaterial=stoneMaterial.clone();fragmentMaterial.side=T.DoubleSide;materials.add(fragmentMaterial);
   fragments=fragmentGeometry(T,sm,stoneScale);for(const f of fragments)geometries.add(f.geometry);
   for(const s of state.snapshot()){makePedestal(s);makeEntry(s,stoneScale);}
   loaded=true;sync(0);return true;
@@ -153,10 +161,34 @@ export function createArenaShabtis({T,root,scene=root,loader=new GLTFLoader(),po
  }
  function startFragments(e,s){
   for(const old of e.pieces)old.mesh.removeFromParent();e.pieces=[];
-  // Chunks retain source sculpt silhouette and UV/normals with shared sandstone material.
+  // Real chunks of the supplied model. Their stable resting contact is
+  // computed against the actual (rotated) geometry once, not an arbitrary Y.
   for(const [i,f] of fragments.entries()){
-   const m=new T.Mesh(f.geometry,stoneMaterial);m.name='Fragmento do Shabti original';m.position.copy(f.center);m.castShadow=true;e.holder.add(m);
-   e.pieces.push({mesh:m,start:f.center.clone(),velocity:new T.Vector3((seed(i+3)-.5)*2.6,1.0+seed(i+11)*1.8,(seed(i+26)-.5)*2.6),spin:new T.Vector3(seed(i+31)*4,seed(i+5)*6,seed(i+9)*4)});
+   const m=new T.Mesh(f.geometry,fragmentMaterial);m.name='Fragmento do Shabti original';m.position.copy(f.center);m.castShadow=true;m.receiveShadow=true;e.holder.add(m);
+   const angle=i*2.399+seed(i+4)*.7,travel=1.22+seed(i+11)*.85;
+   const restRot=new T.Euler((seed(i+31)-.5)*Math.PI*1.8,(seed(i+5)-.5)*Math.PI*1.8,(seed(i+9)-.5)*Math.PI*1.8);
+   const q=new T.Quaternion().setFromEuler(restRot),v=new T.Vector3(),attr=f.geometry.attributes.position;let minY=Infinity;
+   for(let j=0;j<attr.count;j++){v.fromBufferAttribute(attr,j).applyQuaternion(q);minY=Math.min(minY,v.y);}
+   const land=new T.Vector3(),world=new T.Vector3();const cy=Math.cos(s.yaw),sy=Math.sin(s.yaw);
+   for(let k=0;k<12;k++){const a=angle+k*Math.PI/6;
+    land.set(Math.cos(a)*travel+f.center.x*.40,s.home.y-s.position.y-minY+.025,Math.sin(a)*travel+f.center.z*.40);
+    world.set(s.position.x+land.x*cy+land.z*sy,s.home.y,s.position.z-land.x*sy+land.z*cy);
+    if((!canWalk||canWalk(world,.25))&&!state.pedestals().some(b=>world.x>b.minX-.18&&world.x<b.maxX+.18&&world.z>b.minZ-.18&&world.z<b.maxZ+.18))break;
+   }
+   const duration=.88+seed(i+18)*.50;
+   e.pieces.push({mesh:m,start:f.center.clone(),land,restRot,duration,arc:.25+seed(i+3)*.62});
+  }
+ }
+ function scatterFragments(e,s){
+  const fade=smooth((s.age-(SHABTI_RULES.rubbleSeconds-SHABTI_RULES.rubbleFadeSeconds))/SHABTI_RULES.rubbleFadeSeconds);
+  for(const f of e.pieces){
+   const u=clamp(s.age/f.duration),h=1-Math.pow(1-u,1.5);
+   f.mesh.position.lerpVectors(f.start,f.land,h);
+   f.mesh.position.y=f.start.y+(f.land.y-f.start.y)*u*u+Math.sin(Math.PI*u)*f.arc;
+   f.mesh.rotation.set(f.restRot.x*h,f.restRot.y*h,f.restRot.z*h);
+   // Last two seconds sink into the sand gradually, instead of lingering forever.
+   f.mesh.position.y-=fade*.70;f.mesh.scale.setScalar(1-fade);
+   f.mesh.visible=fade<.995;
   }
  }
  function awakening(e,s){
@@ -181,6 +213,7 @@ export function createArenaShabtis({T,root,scene=root,loader=new GLTFLoader(),po
    e.ring.visible=false;e.sparks.visible=false;e.eyeGroup.visible=false;e.glyph.visible=false;e.eyeMat.opacity=0;
    e.statue.visible=s.state==='stone'||s.state==='dormant';
    if(e.live)e.live.visible=s.state==='ally'||s.state==='descending';
+   if(s.state!=='rubble'&&s.state!=='reassembling'&&e.pieces.length){for(const f of e.pieces)f.mesh.removeFromParent();e.pieces=[];}
    if(s.state==='awakening')awakening(e,s);
    else if(s.state==='descending'){
     makeLive(e);e.statue.visible=false;e.live.visible=true;e.eyeMat.opacity=1;
@@ -197,13 +230,15 @@ export function createArenaShabtis({T,root,scene=root,loader=new GLTFLoader(),po
     else {e.idleTime+=dt;pose(e,'sword_idle',e.idleTime,true);}
    }else if(s.state==='rubble'){
     if(!e.pieces.length)startFragments(e,s);
-    const age=Math.min(s.age,3.2);
-    for(const f of e.pieces){f.mesh.position.copy(f.start).addScaledVector(f.velocity,(1-Math.exp(-2.5*age))/2.5);
-     f.mesh.position.y=Math.max(.10+s.home.y-s.position.y,f.start.y+f.velocity.y*age-4.5*age*age);f.mesh.rotation.set(f.spin.x*Math.min(age,1.2),f.spin.y*Math.min(age,1.2),f.spin.z*Math.min(age,1.2));}
+    scatterFragments(e,s);
    }else if(s.state==='reassembling'){
-    if(e.lastState!=='reassembling')for(const f of e.pieces){f.from=f.mesh.position.clone();f.fromRot=f.mesh.rotation.clone();}
-    const u=smooth(s.age/2);for(const f of e.pieces){if(!f.from)continue;f.mesh.position.lerpVectors(f.from,f.start,u);f.mesh.position.y+=Math.sin(Math.PI*u)*.28;f.mesh.rotation.set(f.fromRot.x*(1-u),f.fromRot.y*(1-u),f.fromRot.z*(1-u));}
-    e.ring.visible=true;e.ring.scale.setScalar(1.2);e.ring.material.opacity=.5*Math.sin(Math.PI*u);e.glyph.visible=true;e.glyphMat.opacity=.8*Math.sin(Math.PI*u);
+    if(!e.pieces.length){startFragments(e,s);scatterFragments(e,{...s,age:2});}
+    if(e.lastState!=='reassembling')for(const f of e.pieces){f.from=f.mesh.position.clone();f.fromRot=f.mesh.rotation.clone();f.fromScale=f.mesh.scale.x;f.mesh.visible=true;}
+    const u=smooth(s.age/SHABTI_RULES.rebuildSeconds),glow=Math.sin(Math.PI*u);
+    for(const f of e.pieces){if(!f.from)continue;f.mesh.position.lerpVectors(f.from,f.start,u);f.mesh.position.y+=glow*.44;f.mesh.rotation.set(f.fromRot.x*(1-u),f.fromRot.y*(1-u),f.fromRot.z*(1-u));f.mesh.scale.setScalar(f.fromScale+(1-f.fromScale)*u);}
+    e.ring.visible=true;e.ring.scale.setScalar(1.2+glow*.85);e.ring.material.opacity=.8*glow;e.glyph.visible=true;e.glyphMat.opacity=.95*glow;
+    e.sparks.material.color.setHex(0xffd56a);e.sparks.material.emissive.setHex(0xc59124);e.sparks.visible=true;e.sparks.count=18;
+    for(let i=0;i<18;i++){const a=i*2.399+u*8,rad=(1-u)*1.5+.32;dummy.position.set(Math.cos(a)*rad,.20+u*height*seed(i+16),Math.sin(a)*rad);dummy.rotation.set(u*i,i,u*5);dummy.scale.setScalar((.035+.03*seed(i+12))*glow);dummy.updateMatrix();e.sparks.setMatrixAt(i,dummy.matrix);}e.sparks.instanceMatrix.needsUpdate=true;
    }else if(e.pieces.length){for(const f of e.pieces)f.mesh.removeFromParent();e.pieces=[];}
    // Real contact feedback: fire glows around the solid sculpture, other
    // impacts throw dust/chips. Bounded instancing, no dynamic lights.
@@ -215,7 +250,7 @@ export function createArenaShabtis({T,root,scene=root,loader=new GLTFLoader(),po
       dummy.position.set(Math.cos(a)*rad,.30+seed(i+2)*3.4+u*.55,Math.sin(a)*rad);dummy.rotation.set(u*i,i,u*4);dummy.scale.setScalar((.027+.021*seed(i+12))*(1-u));dummy.updateMatrix();e.sparks.setMatrixAt(i,dummy.matrix);
      }e.sparks.instanceMatrix.needsUpdate=true;
     }
-   }else e.sparks.material.emissive.setHex(0);
+   }else if(s.state!=='reassembling')e.sparks.material.emissive.setHex(0);
    e.lastState=s.state;
   }
  }

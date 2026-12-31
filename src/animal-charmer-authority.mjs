@@ -1,7 +1,6 @@
 // Animal charmer gameplay adaptations. Authority owns travel, physical contact,
 // ward outcomes, HP, bind duration and despawn. Presentation never applies damage.
 export const ANIMAL_CLASS='animal-charmer';
-export const ANIMAL_BASIC=Object.freeze({id:'animal-basic',damage:3.6,cost:3,range:24,speed:21});
 export const ANIMAL_SPELLS=Object.freeze({
  'animal-cobra':Object.freeze({id:'animal-cobra',name:'SERPENTE GIGANTE',desc:'Serpente gigante persegue, acerta uma mordida e envolve o alvo, travando seu movimento por 2,4 s.',classId:ANIMAL_CLASS,kind:'animal',theme:'ward',cost:36,range:29,cooldown:11,duration:11.5,damage:20,bind:2.4,speed:8.2,emerge:.75,reach:2.65,hp:22,height:1.6,radius:.55}),
  'animal-scarab-swarm':Object.freeze({id:'animal-scarab-swarm',name:'ENXAME VOADOR',desc:'Libélulas mágicas voam ao redor do adversário, atacando em seis investidas.',classId:ANIMAL_CLASS,kind:'animal',theme:'ward',cost:38,range:27,cooldown:11,duration:10.5,damage:4.7,ticks:6,interval:.76,speed:11.2,emerge:.40,reach:1.8,hp:16,height:1.5,radius:.4}),
@@ -61,7 +60,7 @@ export function createAnimalCharmerAuthority({T,readActor,readTargets,canStand,l
    if(r.phase==='pursue'&&d<=r.spec.reach)phase(r,'orbit');
    if(r.phase==='orbit'){
     if(d>r.spec.reach+2.2){phase(r,'pursue');}
-    else if(r.wait<=0&&Math.abs(t.position.y+.85-r.position.y)<=1.2){const h=contact(r,t,r.attempts);if(h.kind!=='miss')r.wait=r.spec.interval;if(r.attempts>=r.spec.ticks){phase(r,'retreat');}}
+    else if(r.age>=1.65&&r.wait<=0&&Math.abs(t.position.y+.85-r.position.y)<=1.2){const h=contact(r,t,r.attempts);if(h.kind!=='miss')r.wait=r.spec.interval;if(r.attempts>=r.spec.ticks){phase(r,'retreat');}}
     else r.wait-=dt;
    }
    if(r.phase==='retreat'&&r.phaseAge>.65){end(r,'complete');return;}

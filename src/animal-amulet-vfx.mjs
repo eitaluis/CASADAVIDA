@@ -19,7 +19,7 @@ export function createAnimalAmuletVfx(T,{root,loader,mage,renderer,camera,textur
  function anchor(a){const actor=a.actor,neck=mage.worldSocket(actor,'neck_01'),spine=mage.worldSocket(actor,'spine_03');if(!neck||!spine)return null;
   const u=neck.clone().sub(spine).normalize(),f=mage.forward(actor);f.addScaledVector(u,-f.dot(u)).normalize();if(f.lengthSq()<.01)f.copy(ahead).applyQuaternion(actor.group.quaternion);const side=new T.Vector3().crossVectors(u,f).normalize();f.crossVectors(side,u).normalize();return {point:neck.clone().addScaledVector(u,-.017),q:new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(side,u,f)),f};}
  function selectedIndex(i,staff){return staff?5-i:[4,2,5][i];}
- function follow(a,dt=0,visible=true){const n=necklaces.get(a.id);if(!n)return;const r=a.cast,active=r?.s?.id==='animal-basic'&&r.mode==='animal-amulet'&&r.next<3,index=active?r.next:0,side=active?animalThrowSide(index,r.staff):null,pose=anchor(a);if(!pose)return;
+ function follow(a,dt=0,visible=true){const n=necklaces.get(a.id);if(!n)return;const r=a.cast,active=r?.s?.id==='sau-basic'&&r.mode==='animal-amulet'&&r.next<3,index=active?r.next:0,side=active?animalThrowSide(index,r.staff):null,pose=anchor(a);if(!pose)return;
   n.collar.position.copy(pose.point);n.collar.quaternion.copy(pose.q);n.collar.visible=visible;n.collar.updateMatrixWorld(true);n.age+=dt;
   const slot=active?selectedIndex(index,r.staff):-1,window=active?animalDrawWindow(r.age,index):{weight:0,held:false};
   for(let j=0;j<7;j++){const {o,p,link}=n.charms[j];o.position.copy(p);o.rotation.x=.055*Math.sin(n.age*8+j*.65);o.rotation.z=(j-3)*.055+.045*Math.sin(n.age*11+j*.9);o.visible=!(active&&window.held&&j===slot);link.visible=o.visible;}

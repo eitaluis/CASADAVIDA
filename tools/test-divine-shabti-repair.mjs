@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import {createArenaShabtiState,SHABTI_RULES} from '../src/arena-shabti-state.mjs';
+const divine={id:'divine',team:'a',health:100,profile:{classId:'divine-words'},position:{x:1.4,y:0,z:0}};
+const earth={id:'earth',team:'b',health:100,profile:{classId:'elemental',elementId:'earth'},position:{x:5.4,y:0,z:0}};
+const other={id:'other',team:'c',health:100,profile:{classId:'elemental',elementId:'water'},position:{x:5,y:0,z:0}};
+const events=[];
+const create=()=>createArenaShabtiState({positions:[[0,0,0],[4,0,0],[8,0,0],[12,0,0]],readActors:()=>[divine,earth,other],readTargets:()=>[],onEvent:e=>events.push(e)});
+const step=(s,t)=>{for(let i=0;i<Math.ceil(t/.05);i++)s.update(.05);};
+const s=create();
+assert.equal(s.awaken('shabti-1',divine,{hand:{x:0,y:0,z:0}}),false);
+assert(s.awaken('shabti-2',earth,{hand:s.contactPoint('shabti-2',earth)}));
+assert(!s.canSelect('shabti-3',earth),'earth capped at one');
+assert(s.awaken('shabti-1',divine,{hand:s.contactPoint('shabti-1',divine)}));
+assert.equal(s.snapshot().filter(r=>r.owner==='divine'&&r.state==='awakening').length,3);
+assert.equal(s.snapshot().find(r=>r.id==='shabti-2').owner,'earth');
+step(s,3.5);
+assert(s.hit('shabti-2',{source:divine,damage:99}).destroyed);
+step(s,.8);
+const debris=s.remainsTargets().find(r=>r.id==='shabti-2');
+assert(debris);
+divine.position={x:debris.position.x+1,y:0,z:0};other.position={...divine.position};
+assert(!s.repair(debris.id,debris.version,other));
+assert(!s.repair(debris.id,debris.version,earth));
+assert(!s.repair(debris.id,debris.version-1,divine));
+assert(s.repair(debris.id,debris.version,divine));
+assert(!s.repair(debris.id,debris.version,divine));
+step(s,SHABTI_RULES.rebuildSeconds+1.5);
+const restored=s.snapshot().find(r=>r.id===debris.id);
+assert.equal(restored.owner,'divine');assert.equal(restored.team,'a');assert.equal(restored.state,'ally');assert.equal(restored.health,SHABTI_RULES.hp);
+assert(s.hit(debris.id,{source:earth,damage:99}).destroyed);
+step(s,SHABTI_RULES.rubbleSeconds-2);
+assert(s.remainsTargets().some(r=>r.id===debris.id));
+step(s,2.2);
+assert(!s.remainsTargets().some(r=>r.id===debris.id));
+assert.equal(s.snapshot().find(r=>r.id===debris.id).state,'expired');
+assert(!s.repair(debris.id,restored.version+1,divine));
+assert.equal(events.filter(e=>e.type==='repaired').length,1);
+s.reset();assert(s.snapshot().every(r=>r.state==='stone'&&r.health===SHABTI_RULES.hp));
+console.log('Divine group awakening, earth cap, ownership, tangible debris lifetime, HI-NEHM range/version/class restrictions, restored allied construct, cleanup and reset passed.');
+// Ordered inputs against two independent authority copies: same deterministic
+// statue state after a touch, combat damage, reconstruction and expiration.
+function replay(){
+ const a={...divine,position:{x:1.4,y:0,z:0}};
+ const b={...earth,position:{x:6,y:0,z:0}};
+ const st=createArenaShabtiState({positions:[[0,0,0],[4,0,0]],readActors:()=>[a,b],readTargets:()=>[]});
+ assert(st.awaken('shabti-1',a,{hand:st.contactPoint('shabti-1',a)}));step(st,4);
+ assert(st.hit('shabti-1',{source:b,damage:999,castId:'same-input'}).destroyed);step(st,.8);
+ const r=st.remainsTargets()[0];a.position={...r.position,x:r.position.x+2};
+ assert(st.repair(r.id,r.version,a));step(st,4);
+ return st.snapshot();
+}
+assert.deepEqual(replay(),replay());

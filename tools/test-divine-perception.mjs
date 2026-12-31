@@ -10,5 +10,5 @@ assert(hasDuatSight(d.profile));assert(!hasDuatSight(a.profile));
 assert(canPerceive(d,e,true));assert(canPerceive(r,a,true));assert(!canPerceive(a,e,true));assert(!canPerceive(e,a,true));assert(!canPerceive(d,a,true));assert(canPerceive(a,a,true));
 assert(spectralSight(d,e,true));assert(!spectralSight(a,e,true));assert(!spectralSight(d,a,true));assert(!spectralSight(d,e,false));assert(AIR_HOVER_SECONDS===45);
 assert(classAvailable('divine-words'));assert(classAvailable('combat'));
-assert.deepEqual(validDuelLoadout(null,Object.values(CORE_SPELLS),d.profile),['hah-ri','tas','ha-tep','l-mun']);
+assert.deepEqual(validDuelLoadout(null,Object.values(CORE_SPELLS),d.profile),['ha-di','hah-ri','tas','l-mun']);
 console.log('Divine observer-only perception, unchanged ally visibility, all classes enabled, 45s flight and loadout PASS');

@@ -6,6 +6,6 @@ assert(3*AIR_BASIC.damage*.65>=4&&3*AIR_BASIC.damage*.65<=6);
 for(const dt of [.0167,.033,.12]){let total=0;for(let t=0;t<1;t+=dt){const d=gustDisplacement(t,dt);assert(d>=0&&d<=1);total+=d;}assert(Math.abs(total-1)<1e-9);}
 assert.equal(duelPrimaryAction(null,'air-basic').kind,'air-basic');
 assert.equal(duelPrimaryAction('staff','air-basic').kind,'air-basic');
-assert.equal(duelPrimaryAction('staff',null).kind,'pulse');
+assert.equal(duelPrimaryAction('staff',null).kind,'staff');
 assert.equal(duelPrimaryAction(null,null).kind,'fist');
 console.log('Air basic: three contacts, low damage, framerate-independent smooth displacement and equipment HUD PASS');

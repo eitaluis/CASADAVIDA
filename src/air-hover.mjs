@@ -1,4 +1,4 @@
-import {SHABTI_HEIGHT} from './arena-shabti-state.mjs?v=cdv-unified-20261231-79';
+import {SHABTI_HEIGHT} from './arena-shabti-state.mjs?v=cdv-unified-20261231-84';
 // Air elemental second-jump prototype. Time and presentation are independent.
 export const AIR_HOVER_SECONDS=45, AIR_FLIGHT_SPEED=10.5, AIR_FLIGHT_HEIGHT=SHABTI_HEIGHT-1.22, LIFT=.72, LAND=1.28;
 export const isAir=a=>a?.meta?.classId==='elemental'&&a.meta.elementId==='air';

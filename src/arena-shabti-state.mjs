@@ -2,7 +2,7 @@ import {COMBO_CONTACTS,downwardMelee,bodyHeight,bodyRadius,bodyContact} from './
 // Original arena object authority. Neutral scenery targets do not count as
 // duelists and never resolve the round. A host supplies ordinary damage/ward rules.
 export const SHABTI_AWAKEN_ID='animate-shabti';
-export const SHABTI_RULES=Object.freeze({hp:72,cost:0,range:2.15,cooldown:5,awakeSeconds:1.16,descendSeconds:2.25,rebuildSeconds:null,maxPerCaster:1,walkSpeed:1.15,reach:2.20,jabDamage:12,kickDamage:15,highDamage:32,highReach:1.42});
+export const SHABTI_RULES=Object.freeze({hp:72,cost:0,range:2.15,cooldown:5,awakeSeconds:1.16,descendSeconds:2.25,rubbleSeconds:18,rubbleFadeSeconds:2,rebuildSeconds:2,maxPerCaster:1,walkSpeed:1.15,reach:2.20,jabDamage:12,kickDamage:15,highDamage:32,highReach:1.42});
 export const SHABTI_HEIGHT=4.78;
 export const AIR_PUNCH_CONTACTS=Object.freeze([{t:.205,limb:"hand_l",weight:.28125},{t:1.086,limb:"hand_r",weight:.34375},{t:1.996,limb:"hand_l",weight:.375}].map(Object.freeze));
 export const SHABTI_PEDESTAL=Object.freeze({height:.84,width:1.04,depth:1.02,stepHeight:.38,stepDepth:.48,stepCenter:.68,exitDistance:2.65});
@@ -32,8 +32,9 @@ function descendPoint(s,u){
  if(travel>1.18)h=P.stepHeight*(1-smooth((travel-1.18)/.62));
  return{x:s.home.x+s.direction*travel,y:s.home.y+h,z:s.home.z};
 }
+export const isDivineShabtiCaster=profile=>profile?.classId==='divine-words'||profile?.classId==='divine';
 export function canAwakenShabti(profile){
- return Boolean(profile?.classId==='divine-words'||profile?.classId==='divine'||profile?.classId==='elemental'&&profile?.elementId==='earth');
+ return Boolean(isDivineShabtiCaster(profile)||profile?.classId==='elemental'&&profile?.elementId==='earth');
 }
 export function createArenaShabtiState({positions=ARENA_SHABTI_POSITIONS,readActors=()=>[],readTargets=readActors,lineClear=()=>true,resolveContact=null,canWalk=()=>true,damageActor=()=>false,sampleStrike=()=>null,groundImpact=()=>{},onEvent=()=>{}}={}){
  const records=positions.map((p,i)=>({id:'shabti-'+(i+1),home:point(p),position:platformTop(point(p)),direction:i%2?-1:1,onPedestal:true,yaw:i%2?-Math.PI*.5:Math.PI*.5,hp:SHABTI_RULES.hp,state:'stone',team:null,owner:null,age:0,attack:null,hitAge:Infinity,hitKind:null,attacks:0,peaceUntil:0,version:0,seen:new Set()}));
@@ -56,7 +57,7 @@ export function createArenaShabtiState({positions=ARENA_SHABTI_POSITIONS,readAct
  function canSelect(id,caster){
   const s=byId(id),a=typeof caster==='string'?actorById(caster):caster;
   return Boolean(s?.state==='stone'&&s.hp>0&&usable(a)&&canAwakenShabti(a.profile??a)
-   &&records.filter(r=>r.owner===a.id&&active(r)&&r.state!=='stone').length<SHABTI_RULES.maxPerCaster);
+   &&(isDivineShabtiCaster(a.profile??a)||records.filter(r=>r.owner===a.id&&active(r)&&r.state!=='stone').length<SHABTI_RULES.maxPerCaster));
  }
  function canAwaken(id,caster){
   const s=byId(id),a=typeof caster==='string'?actorById(caster):caster;
@@ -68,8 +69,10 @@ export function createArenaShabtiState({positions=ARENA_SHABTI_POSITIONS,readAct
   // The caller supplies actual native animation hand socket at its marker.
   // Proximity alone never activates the construct.
   if(Math.hypot(hand.x-a.position.x,hand.y-(a.position.y+1.20),hand.z-a.position.z)>1.24)return false;
-  s.owner=a.id;s.team=a.team;s.state='awakening';s.age=0;s.attack=null;s.moving=false;
-  emit('awakening',s,{source:a.id});return true;
+  // Divine Words animates ALL remaining neutral statues with a single verified touch.
+  const selected=isDivineShabtiCaster(a.profile??a)?records.filter(r=>canSelect(r.id,a)): [s];
+  for(const r of selected){r.owner=a.id;r.team=a.team;r.state='awakening';r.age=0;r.attack=null;r.moving=false;emit('awakening',r,{source:a.id});}
+  return selected.length>0;
  }
  function hit(id,{source,damage,kind='magic',castId}={}){
   const s=byId(id),a=typeof source==='string'?actorById(source):source;
@@ -84,13 +87,14 @@ export function createArenaShabtiState({positions=ARENA_SHABTI_POSITIONS,readAct
   return {ok:true,damage:lost,health:s.hp,destroyed:s.hp===0};
  }
  function pacify(id,duration){const s=byId(id);if(!s||s.state!=='ally'||s.hp<=0||!Number.isFinite(duration))return false;s.peaceUntil=elapsed+Math.max(0,duration);s.attack=null;emit('pacified',s);return true;}
- function remainsTargets(){return records.filter(s=>s.state==='rubble'&&s.hp===0&&s.age>=.7).map(s=>({id:s.id,version:s.version,position:cp(s.position),chest:{x:s.position.x,y:s.position.y+.60,z:s.position.z}}));}
- function repair(id,version,caster){const s=byId(id),a=typeof caster==='string'?actorById(caster):caster;if(!s||s.state!=='rubble'||s.hp!==0||s.age<.7||s.version!==version||!usable(a)||a.profile?.classId!=='divine-words'||gap(a.position,s.position)>4.5||!lineClear({...a.position,y:a.position.y+1.2},{...s.position,y:s.position.y+.8}))return false;s.state='reassembling';s.version++;s.age=0;s.attack=null;s.owner=null;s.team=null;s.peaceUntil=0;s.moving=false;s.repairY=s.position.y;emit('reassembling',s,{source:a.id});return true;}
+ function remainsTargets(){return records.filter(s=>s.state==='rubble'&&s.hp===0&&s.age>=.7&&s.age<SHABTI_RULES.rubbleSeconds).map(s=>({id:s.id,version:s.version,position:cp(s.position),chest:{x:s.position.x,y:s.position.y+.60,z:s.position.z}}));}
+ function repair(id,version,caster){const s=byId(id),a=typeof caster==='string'?actorById(caster):caster;if(!s||s.state!=='rubble'||s.hp!==0||s.age<.7||s.age>=SHABTI_RULES.rubbleSeconds||s.version!==version||!usable(a)||!isDivineShabtiCaster(a.profile??a)||gap(a.position,s.position)>4.5||!lineClear({...a.position,y:a.position.y+1.2},{...s.position,y:s.position.y+.8}))return false;s.state='reassembling';s.version++;s.age=0;s.attack=null;s.owner=a.id;s.team=a.team;s.peaceUntil=0;s.moving=false;s.repairY=s.position.y;emit('reassembling',s,{source:a.id});return true;}
   function update(dt){
   const d=clamp(Number.isFinite(dt)?dt:0,0,.1);elapsed+=d;const actors=readActors().filter(usable);
   for(const s of records){
    s.age+=d;s.hitAge+=d;s.moving=false;
-   if(s.state==='reassembling'){const dest=s.onPedestal&&Math.abs(s.repairY-s.home.y-SHABTI_PEDESTAL.height)<.03?s.home.y+SHABTI_PEDESTAL.height:s.home.y;s.position.y=s.repairY+(dest-s.repairY)*smooth(s.age/2);if(s.age>=2){s.position.y=dest;s.onPedestal=dest>s.home.y+.03;s.hp=SHABTI_RULES.hp;s.state='stone';s.owner=null;s.team=null;s.age=0;s.hitAge=Infinity;s.attack=null;emit('repaired',s);}continue;}
+   if(s.state==='rubble'&&s.age>=SHABTI_RULES.rubbleSeconds){s.state='expired';s.age=0;s.owner=null;s.team=null;emit('expired',s);continue;}
+   if(s.state==='reassembling'){const dest=s.onPedestal&&Math.abs(s.repairY-s.home.y-SHABTI_PEDESTAL.height)<.03?s.home.y+SHABTI_PEDESTAL.height:s.home.y;s.position.y=s.repairY+(dest-s.repairY)*smooth(s.age/SHABTI_RULES.rebuildSeconds);if(s.age>=SHABTI_RULES.rebuildSeconds){s.position.y=dest;s.onPedestal=dest>s.home.y+.03;s.hp=SHABTI_RULES.hp;s.state=actors.some(a=>a.id===s.owner)?'awakening':'stone';if(s.state==='stone'){s.owner=null;s.team=null;}s.age=0;s.hitAge=Infinity;s.attack=null;s.seen.clear();emit('repaired',s);}continue;}
    if(s.state==='awakening'){
     if(!actors.some(a=>a.id===s.owner)){s.state='stone';s.owner=null;s.team=null;s.age=0;emit('dormant',s);continue;}
     if(s.age>=SHABTI_RULES.awakeSeconds){s.state=s.onPedestal?'descending':'ally';s.age=0;emit(s.onPedestal?'descending':'awakened',s);}continue;

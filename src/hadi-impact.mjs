@@ -1,4 +1,4 @@
-export const HA_DI=Object.freeze({cost:30,minRange:.75,maxRange:20,minFacing:.83,release:.47,impact:.82,recover:1.5,push:2.7,knockbackDuration:.82,knockbackPeak:1.15,offset:.40,hitRadius:2.42});
+export const HA_DI=Object.freeze({cost:30,minRange:.75,maxRange:20,minFacing:.83,release:.47,impact:.82,recover:1.5,push:2.7,knockbackDuration:.82,knockbackPeak:1.15,offset:.40,hitRadius:2.7,telegraph:1.15,airHitHeight:.85});
 const gap=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
 export function makeHaDiMark(source,target){
  const d=gap(source,target);
@@ -18,7 +18,7 @@ export function makeHaDiTargetMark(source,target,floor){
 export function haDiTargetInMark(target,mark){
  const position=target?.position??target;
  if(!mark||!position||!(gap(position,mark)<=HA_DI.hitRadius))return false;
- if(mark.airborne)return target?.kind==='actor'&&Number.isFinite(target.chest?.y)&&Math.abs(target.chest.y-mark.y)<=.68;
+ if(mark.airborne)return target?.kind==='actor'&&Number.isFinite(target.chest?.y)&&Math.abs(target.chest.y-mark.y)<=HA_DI.airHitHeight;
  const platform=target?.kind==='shabti'&&target.onPedestal&&['stone','awakening'].includes(target.state)&&target.platform?.find(p=>
    position.x>=p.minX&&position.x<=p.maxX&&position.z>=p.minZ&&position.z<=p.maxZ&&Math.abs(position.y-p.maxY)<=.03);
  const surfaceY=platform?platform.minY:position.y;

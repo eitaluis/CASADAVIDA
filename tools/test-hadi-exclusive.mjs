@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {CORE_SPELLS,ALL_CDV_SPELLS,classLegal,castCatalog} from '../src/casadavida-combat-registry.mjs';
+import {validDuelLoadout,assignDuelSlot} from '../src/arena-hud-rules.mjs';
+import {classAllowsSpell} from '../src/custom-player-save.mjs';
+import {HA_DI,makeHaDiTargetMark,haDiTargetInMark} from '../src/hadi-impact.mjs';
+const profiles=['combat','elemental','necromancy','amulet-maker','animal-charmer','divine-words'].flatMap(classId=>classId==='elemental'?['fire','earth','water','air'].map(elementId=>({classId,elementId,custom:true})):[{classId,custom:true}]);
+const capabilities=new Set(Object.keys(ALL_CDV_SPELLS));
+for(const p of profiles){const allowed=p.classId==='divine-words',catalog=castCatalog(p,capabilities),slots=validDuelLoadout(null,catalog,p);
+ assert.equal(classLegal(p,CORE_SPELLS['ha-di']),allowed);assert.equal(classAllowsSpell(p,'ha-di'),allowed);assert.equal(catalog.some(s=>s.id==='ha-di'),allowed);assert.equal(slots.includes('ha-di'),allowed);assert.equal(slots[3],'l-mun');
+ assert.equal(validDuelLoadout(['ha-di',null,null,'l-mun'],catalog,p).includes('ha-di'),allowed);
+ assert.equal(assignDuelSlot(slots,0,'ha-di',catalog,p).includes('ha-di'),allowed);
+ if(allowed)for(const id of ['ha-tep','hah-ri','tas','hi-nehm','tyet'])assert(catalog.some(s=>s.id===id));
+}
+assert(HA_DI.telegraph>=.9&&HA_DI.telegraph<=1.3);
+const source={x:0,y:0,z:0},target={kind:'actor',position:{x:5,y:0,z:0},chest:{x:5,y:1.2,z:0}},mark=makeHaDiTargetMark(source,target,0);
+assert(haDiTargetInMark(target,mark));
+target.position.x+=4;target.chest.x+=4;assert(!haDiTargetInMark(target,mark));
+const near={kind:'actor',position:{x:4.2,y:0,z:1},chest:{x:4.2,y:1.2,z:1}};assert(haDiTargetInMark(near,mark));
+near.position.y=1.5;assert(!haDiTargetInMark(near,mark));near.chest.y=2.7;const air=makeHaDiTargetMark(source,near,0);assert(air.airborne&&haDiTargetInMark(near,air));near.chest.y+=1;assert(!haDiTargetInMark(near,air));
+console.log('Divine exclusive HA-DI, protected L’MUN slot, 1.15s fixed mark, ground and air dodge PASS');

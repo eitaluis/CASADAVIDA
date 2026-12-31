@@ -1510,6 +1510,17 @@
       "sha256": "ecb63a915440f3f1989113c85d946e32a3637d852663a413666ee15927a0c05c",
       "bytes": 70990,
       "modifications": "Original skeletal clip retargeted onto Casa da Vida fitted male rig in 30Hz; natural hip shift retained; finger grips handled by existing game articulation; world translation/elevation controlled by arena authority."
+    },
+    {
+      "id": "hadi-magic-sparkle-burst",
+      "path": "assets/vfx/divine/vinish-magic-sparkle-burst-original.png",
+      "author": "vinish.dev",
+      "source": "https://vinish.dev/free-vfx/magic-and-spells#magic_sparkle_burst",
+      "download": "https://vinish-vfx.pages.dev/magic-and-spells/magic_sparkle_burst_sheet_1024.png",
+      "license": "CC BY 4.0",
+      "modifications": "Unmodified original 8x8 transparent sprite sheet; rendered at native 30fps over the original HA-DI explosion.",
+      "sha256": "2b42e1446f40dfcf175a7f1421944542a13958288fbba57b9481a1fa2c441f89",
+      "bytes": 191939
     }
   ]
 }
