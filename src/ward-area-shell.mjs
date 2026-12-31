@@ -89,13 +89,16 @@ function shell(T,{parent,pass,cylinder=false,radius=1.45,style='A'}){
  function show(strength,age,pos,scaleX=1,scaleY=1){u.amount.value=strength;u.age.value=age;root.visible=mesh.visible=strength>.005;if(pos)root.position.copy(pos);mesh.scale.set(scaleX,scaleY,scaleX);}
  return {mesh:root,setStyle(s){if(s==='A'||s==='B')u.style.value=s==='A'?0:1;},async prepareGpu(renderer,camera){const stage=new T.Scene(),warm=new T.Mesh(geo,mat);stage.add(warm);try{if(renderer.compileAsync)await renderer.compileAsync(stage,camera);else renderer.compile?.(stage,camera);return true;}finally{stage.remove(warm);}},
   impact(t,until,direction=null){
-   const fresh=t>hold||last===-Infinity;
+   const fresh=last===-Infinity||t-hold>.14;
    if(fresh)last=t;
-   hold=Math.max(hold,until??t);
+   hold=t;
    if(fresh||direction){rippleAt=t;serial++;/* Always start from the crown, never an incoming side. The hit normal remains authoritative for body recoil and impact particles outside this visual. */u.impactDirection.value.set(0,1,0);}
   },
-  step({t,position,avatarHeight=0,avatarWidth=0,active=false}){clock=t;if(!Number.isFinite(last)){show(0,0);return;}const age=t-last,fade=Math.max(hold,last+.12),strength=t<fade?Math.min(1,age/.12):Math.max(0,1-(t-fade)/.50);
-   if(!active&&t>hold&&age>1.2){show(0,0);return;}
+  step({t,position,avatarHeight=0,avatarWidth=0,active=false}){clock=t;if(!Number.isFinite(last)){show(0,0);return;}const age=t-last;
+   // Once an area attack calls impact(), show the real dome for the held ward,
+   // then let it release in a tenth of a second with no residual protection.
+   if(active)hold=t;const strength=active?Math.max(.70,Math.min(1,age/.055)):Math.max(0,1-(t-hold)/.10);
+   if(!active&&strength<=.005){last=-Infinity;rippleAt=-Infinity;hold=0;show(0,0);return;}
    u.rippleAge.value=Math.max(0,t-rippleAt);const pos=position?.clone();if(pos)pos.y+=.02;
    show(strength,Math.max(0,age),pos,avatarHeight>0?Math.max(1.45,avatarWidth*.68):1.45,avatarHeight>0?avatarHeight*1.13:2.34);
   },
@@ -111,7 +114,7 @@ function shell(T,{parent,pass,cylinder=false,radius=1.45,style='A'}){
    show(hits>0&&!reduced?circleRippleEnvelope(t,phase)*.90:0,t,p);
    if(u.contactAmount.value>.005)root.visible=mesh.visible=true;
   },
-  hide(){last=-Infinity;rippleAt=-Infinity;hold=0;u.contactAmount.value=0;show(0,0);},inspect:()=>({visible:root.visible,amount:u.amount.value,style:u.style.value===0?'A':'B',height:cylinder?WARD_CYLINDER_HEIGHT:mesh.scale.y,rippleAge:u.rippleAge.value,rippleDirection:u.impactDirection.value.toArray(),contactAmount:u.contactAmount.value,contactUv:u.contactUv.value.toArray(),contactAge:u.contactAge.value,serial,age:u.age.value,last,hold,position:root.position.toArray(),scale:mesh.scale.toArray()}),
+  isVisible:()=>root.visible,hide(){last=-Infinity;rippleAt=-Infinity;hold=0;u.contactAmount.value=0;show(0,0);},inspect:()=>({visible:root.visible,amount:u.amount.value,style:u.style.value===0?'A':'B',height:cylinder?WARD_CYLINDER_HEIGHT:mesh.scale.y,rippleAge:u.rippleAge.value,rippleDirection:u.impactDirection.value.toArray(),contactAmount:u.contactAmount.value,contactUv:u.contactUv.value.toArray(),contactAge:u.contactAge.value,serial,age:u.age.value,last,hold,position:root.position.toArray(),scale:mesh.scale.toArray()}),
   dispose(){remove?.();root.removeFromParent();geo.dispose();mat.dispose();}
  };
 }

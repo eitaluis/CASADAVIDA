@@ -285,7 +285,7 @@
 /* N'DAH always reachable, independent from the right-hand prepared magic wheel. */
 .cdv-shield{left:32px;bottom:141px;width:50px;height:50px;color:#eafaff;border-color:#def8ff;touch-action:none;pointer-events:auto}
 .cdv-shield span{font-size:9px}
-.cdv-shield.active{background:#8acbe58a;box-shadow:0 0 13px #effaffbb,inset 0 0 8px #fff8}
+.cdv-shield.active,.cdv-shield.pressed{background:#8acbe58a;box-shadow:0 0 13px #effaffbb,inset 0 0 8px #fff8}
 .cdv-shield[aria-disabled="true"]:not(.active){opacity:.58}
 @media(max-height:480px){.cdv-shield{left:19px;bottom:120px;width:48px;height:48px}}
 @media(max-width:480px) and (orientation:portrait){.cdv-shield{left:10px;bottom:112px;width:48px;height:48px}}

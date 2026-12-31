@@ -14,7 +14,7 @@ export function createWardRefractionPass(T,renderer,{variant='A',reduced=()=>fal
   for(const x of visible)for(const p of x.pool){
    if(!p.mesh.visible||p.glow===false)continue;
    const age=p.u.age.value,life=p.u.life.value;
-   const s=Math.min(1,age/.075)*Math.pow(Math.max(0,1-age/life),2);
+   const s=p.u.held?.value>0?p.u.held.value*.38:Math.min(1,age/.075)*Math.pow(Math.max(0,1-age/life),2)*(p.u.releaseGain?.value??1);
    if(s>strength){strongest=p;strength=s;}
   }
   glow.intensity=0;

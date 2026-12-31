@@ -72,7 +72,7 @@ function beginMatch(reuse=false){
  catch{opening=false;delete document.body.dataset.matchLoading;qs('.selection-transition').textContent='Não conseguimos guardar a seleção do duelo. Tente novamente.';qs('#selectionRecovery').hidden=false;return;}
  // This paint is the same illustrated VS while navigation starts. The next
  // page owns the actual asset pipeline, with no simulated wait.
- requestAnimationFrame(()=>location.assign('./index.html?v=cdv-unified-20261231-85'));
+ requestAnimationFrame(()=>location.assign('./index.html?v=cdv-unified-20261231-86'));
 }
 qs('#next2').onclick=()=>beginMatch();
 qs('#back3').onclick=()=>{opening=false;delete document.body.dataset.matchLoading;setStep(2);};

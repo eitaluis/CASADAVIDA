@@ -7,15 +7,15 @@ import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20
 
 import * as T from 'three';
 import {createMultiplayerClient} from '../multiplayer/client.mjs?v=cdv-unified-20261231-80';
-import {createCircleRippleWard} from '../src/ward-area-shell.mjs?v=cdv-unified-20261231-79';
-import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261231-79';
+import {createCircleRippleWard} from '../src/ward-area-shell.mjs?v=cdv-unified-20261231-86';
+import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261231-86';
 import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261231-85';
 import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261231-79';
-import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261231-85';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261231-85';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261231-86';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261231-86';
 export async function bootArena({match,loading}){
 const visualMatch=match;
-let netMessage=null;const network=match.multiplayer?createMultiplayerClient(match.multiplayer,{onEnd:msg=>{netMessage=msg;const el=document.createElement('div');el.style.cssText='position:fixed;z-index:10020;inset:0;display:grid;place-items:center;background:#08100de8;color:#ffe5ad;padding:28px;text-align:center';const card=document.createElement('div');card.textContent=msg;const btn=document.createElement('button');btn.textContent='Voltar ao multiplayer';btn.style.cssText='display:block;margin:20px auto;padding:12px;color:#f8da91;background:#30352c;border:1px solid #a98d51;border-radius:8px';btn.onclick=()=>location.assign('../multiplayer/');card.append(btn);el.append(card);document.body.append(el);}}):null;
+let runtime=null,netMessage=null;const network=match.multiplayer?createMultiplayerClient(match.multiplayer,{onEnd:msg=>{netMessage=msg;runtime?.releaseNetworkWards?.();const el=document.createElement('div');el.style.cssText='position:fixed;z-index:10020;inset:0;display:grid;place-items:center;background:#08100de8;color:#ffe5ad;padding:28px;text-align:center';const card=document.createElement('div');card.textContent=msg;const btn=document.createElement('button');btn.textContent='Voltar ao multiplayer';btn.style.cssText='display:block;margin:20px auto;padding:12px;color:#f8da91;background:#30352c;border:1px solid #a98d51;border-radius:8px';btn.onclick=()=>location.assign('../multiplayer/');card.append(btn);el.append(card);document.body.append(el);}}):null;
 loading.begin('renderer');const scene=new T.Scene();scene.background=new T.Color(0x9ec7d4);scene.fog=new T.Fog(0xddd5bd,45,115);
 const render=new T.WebGLRenderer({antialias:true});render.setSize(innerWidth,innerHeight);render.setPixelRatio(Math.min(devicePixelRatio,1.5));render.toneMapping=T.ACESFilmicToneMapping;render.toneMappingExposure=1.04;render.shadowMap.enabled=true;render.shadowMap.type=T.PCFSoftShadowMap;render.shadowMap.autoUpdate=false;render.shadowMap.needsUpdate=true;document.body.append(render.domElement);
 const sky=new T.HemisphereLight(0xfff6de,0x9b907c,2.4);scene.add(sky);const light=new T.DirectionalLight(0xffe5b3,2.9);light.position.set(-8,45,18);light.target.position.set(-26,16,0);light.castShadow=true;light.shadow.mapSize.set(2048,2048);Object.assign(light.shadow.camera,{left:-44,right:44,top:44,bottom:-44,near:1,far:105});light.shadow.bias=-.0003;light.shadow.radius=4;scene.add(light,light.target);
@@ -47,7 +47,7 @@ introButton.addEventListener('click',requestIntroSkip);
 const introKey=e=>{if(!introPlaying)return;if(e.code==='Escape'){requestIntroSkip(e);e.stopImmediatePropagation();}};
 document.addEventListener('keydown',introKey,true);
 
-const lightV=new T.Vector3(),lightTargetV=new T.Vector3();let hudStudy=null,runtime=null,shadowFrame=0;
+const lightV=new T.Vector3(),lightTargetV=new T.Vector3();let hudStudy=null,shadowFrame=0;
 const movement=createMovementPreview(T,{mage,camera,playBounds:FIRST_NOME.playBounds,colliders,onJump:()=>hudStudy?.refresh(),networked:!!network,getMovementForward:out=>{out.copy(followTarget).sub(followPosition).setY(0).normalize();const portal=runtime?.duatCameraApproach?.();if(portal?.weight>0){const v=portal.look.clone().sub(portal.position).setY(0).normalize();out.lerp(v,portal.weight).normalize();}return out;}});
 const movements=network?new Map(mage.actors.map(a=>[a.id,a===mage.player?movement:createMovementPreview(T,{mage,camera,playBounds:FIRST_NOME.playBounds,colliders,actor:a,networked:true,acceptKeys:false})])):null;
 let chalkWide=0;let fxAge=1,fxStrength=0,fxZoom=0,stormShake=0,stormClock=0,stormDark=0,quakeShake=0,solarDark=0,drainDark=0,drainFrameLift=0,drainShake=0,solarWide=0,solarFlash=0,solarFallShake=0,solarLastFrame=null;const flash=document.createElement('div');flash.style.cssText='position:fixed;inset:0;pointer-events:none;background:#fff;opacity:0;z-index:3';document.body.append(flash);

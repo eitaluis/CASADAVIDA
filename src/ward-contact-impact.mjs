@@ -23,13 +23,29 @@ void main(){
 }`;
 const fs=`
 varying vec2 vUv;varying vec3 vNormal;varying vec3 vEye;
-uniform vec2 contact;uniform vec3 tint;uniform float age;uniform float life;
+uniform vec2 contact;uniform vec3 tint;uniform float age;uniform float life;uniform float held;uniform float releaseGain;
 uniform float frame;uniform vec2 grid;uniform float atlasReady;uniform sampler2D atlas;
 uniform sampler2D refractionScene;uniform vec2 refractionSize;uniform float refractionPixels;uniform float refractionReady;
 vec3 linearFromScreen(vec3 x){return mix(x/12.92,pow((x+.055)/1.055,vec3(2.4)),step(vec3(.04045),x));}
 void main(){
  vec2 p=(vUv-.5)*2.;vec2 q=p-contact;float r=length(q);float disc=length(p);
- if(disc>1.0||age>=life)discard;
+ if(disc>1.0)discard;
+ // Sustained front-facing contact-sized surface: white rim and soft concentric
+ // water waves continue while held, leaving the center transparent. Actual
+ // impact patches still use the approved one-shot effect below.
+ if(held>.002){
+  float edge=1.-smoothstep(.945,1.,disc);
+  float rim=exp(-pow((disc-.86)/.029,2.));
+  float halo=exp(-pow((disc-.86)/.087,2.));
+  float wave=pow(.5+.5*sin(disc*25.-age*15.),22.)*(1.-smoothstep(.75,1.,disc));
+  float fresnel=pow(1.-abs(dot(normalize(vNormal),normalize(vEye))),2.);
+  float alpha=clamp((.055+.10*fresnel+.57*rim+.17*halo+.23*wave)*edge*held,0.,.80);
+  vec3 rgb=mix(tint,vec3(1.),clamp(rim+halo*.6+wave*.6,0.,1.));
+  gl_FragColor=vec4(rgb,alpha);
+  #include <colorspace_fragment>
+  return;
+ }
+ if(age>=life)discard;
  // An expansion front radiates from the true contact. The disc remains
  // completely invisible away from this finite, temporary patch.
  float build=smoothstep(0.,.24,age);
@@ -81,7 +97,7 @@ void main(){
  vec3 sampleColor=linearFromScreen(texture2D(refractionScene,uv).rgb);
  float refractAlpha=lens*.88,combined=glass+refractAlpha*(1.-glass);
  vec3 finalColor=(c*glass+sampleColor*refractAlpha*(1.-glass))/max(.001,combined);
- gl_FragColor=vec4(finalColor,clamp(combined,0.,.96));
+ gl_FragColor=vec4(finalColor,clamp(combined,0.,.96)*releaseGain);
  #include <colorspace_fragment>
 }`;
 function geometry(T,circleRadius=null,spherical=false){
@@ -89,20 +105,25 @@ function geometry(T,circleRadius=null,spherical=false){
  for(let i=0;i<p.count;i++){const x=p.getX(i)/(WIDTH*.5),y=p.getY(i)/(HEIGHT*.5);p.setZ(i,circleRadius?Math.sqrt(Math.max(.001,circleRadius*circleRadius-p.getX(i)*p.getX(i)-(spherical?p.getY(i)*p.getY(i):0)))-circleRadius+.018:RADIUS+.075-.22*x*x-.084*y*y);}
  p.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();return geo;
 }
-export function createLocalizedContactWard({THREE:T,parent,halfAngle,worldSpace=false,circleRadius=null,maxHits=MAX_HITS,scale=1,spherical=false,pass=null,refraction=true}){
+export function createLocalizedContactWard({THREE:T,parent,halfAngle,worldSpace=false,circleRadius=null,maxHits=MAX_HITS,scale=1,spherical=false,pass=null,refraction=true,holdable=false}){
  const resource=loadTexture(T);
  const root=new T.Group();root.name=worldSpace?'Círculos · onda de vidro localizada':'N’DAH · onda de vidro localizada';root.visible=false;parent.add(root);
  const geo=geometry(T,worldSpace?circleRadius:null,spherical),pool=[];
  for(let i=0;i<Math.max(1,Math.min(8,maxHits));i++){
-  const u={atlas:{value:resource.tex},tint:{value:new T.Color(spec.tint)},contact:{value:new T.Vector2()},age:{value:spec.life},life:{value:spec.life},frame:{value:0},grid:{value:new T.Vector2(spec.cols,spec.rows)},atlasReady:{value:0},refractionScene:{value:null},refractionSize:{value:new T.Vector2(1,1)},refractionPixels:{value:6},refractionReady:{value:0}};
+  const u={atlas:{value:resource.tex},tint:{value:new T.Color(spec.tint)},contact:{value:new T.Vector2()},age:{value:spec.life},life:{value:spec.life},frame:{value:0},grid:{value:new T.Vector2(spec.cols,spec.rows)},atlasReady:{value:0},held:{value:0},releaseGain:{value:1},refractionScene:{value:null},refractionSize:{value:new T.Vector2(1,1)},refractionPixels:{value:6},refractionReady:{value:0}};
   const mat=new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,uniforms:u,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false});
-  const mesh=new T.Mesh(geo,mat);mesh.name='N’DAH contact '+i;mesh.visible=false;mesh.renderOrder=8+i;mesh.scale.setScalar(scale);root.add(mesh);pool.push({mesh,u,time:-Infinity,follow:null,offset:new T.Vector3()});
+  const mesh=new T.Mesh(geo,mat);mesh.name='N’DAH contact '+i;mesh.visible=false;mesh.renderOrder=8+i;mesh.scale.setScalar(scale);root.add(mesh);pool.push({mesh,u,time:-Infinity,follow:null,offset:new T.Vector3(),releaseAt:Infinity});
  }
- const unregister=pass?.add(root,pool);if(!refraction)for(const p of pool)p.needsRefraction=()=>false;
+ const guard=holdable?(()=>{const u=T.UniformsUtils.clone(pool[0].u);u.atlas.value=resource.tex;u.held.value=0;u.age.value=0;
+  const mat=new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,uniforms:u,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false});
+  const mesh=new T.Mesh(geo,mat);mesh.name='N’DAH · escudo sustentado';mesh.renderOrder=7;mesh.visible=false;root.add(mesh);
+  return {mesh,u,needsRefraction:()=>false,active:false,at:0,released:-Infinity,amount:0};
+ })():null;
+ const unregister=pass?.add(root,guard?[...pool,guard]:pool);if(!refraction)for(const p of pool)p.needsRefraction=()=>false;
  let t=0,serial=0;resource.ready.then(ok=>{for(const p of pool)p.u.atlasReady.value=ok?1:0;});
  function paint(){
-  let alive=0;for(const p of pool){const age=t-p.time;p.mesh.visible=age>=0&&age<spec.life;if(p.mesh.visible){alive++;if(p.follow){const at=p.follow();if(at)p.mesh.position.copy(at).add(p.offset);}p.u.age.value=age;p.u.frame.value=Math.min(spec.frames-1,Math.floor(age/spec.play*spec.frames));}}
-  root.visible=alive>0;
+  let alive=0;for(const p of pool){const age=t-p.time,releaseGain=Math.min(1,Math.max(0,1-(t-p.releaseAt)/.10));p.mesh.visible=age>=0&&age<spec.life&&releaseGain>.005;p.u.releaseGain.value=releaseGain;if(p.mesh.visible){alive++;if(p.follow){const at=p.follow();if(at)p.mesh.position.copy(at).add(p.offset);}p.u.age.value=age;p.u.frame.value=Math.min(spec.frames-1,Math.floor(age/spec.play*spec.frames));}}
+  root.visible=alive>0||!!guard?.mesh.visible;
  }
  return {mesh:root,ready:resource.ready,async prepareGpu(renderer,camera){
    if(!renderer||!camera)return false;
@@ -112,15 +133,24 @@ export function createLocalizedContactWard({THREE:T,parent,halfAngle,worldSpace=
     try{if(renderer.compileAsync)await renderer.compileAsync(stage,camera);else renderer.compile?.(stage,camera);resource.gpuWarm=true;return true;}finally{stage.remove(mesh);}
    })().catch(()=>false);return resource.warm;
   },impact(angle,height=0,clock=t){
-   if(worldSpace)return false;t=Math.max(t,clock);const p=pool.reduce((a,b)=>a.time<b.time?a:b);p.time=t;serial++;p.u.contact.value.set(...frontWardContactUV(angle,height,halfAngle,1));paint();
+   if(worldSpace)return false;t=Math.max(t,clock);const p=pool.reduce((a,b)=>a.time<b.time?a:b);p.time=t;p.releaseAt=Infinity;serial++;p.u.contact.value.set(...frontWardContactUV(angle,height,halfAngle,1));paint();
   },impactWorld({point,normal,clock=t,scale:hitScale=1,follow=null}={}){
    if(!worldSpace||!point||!normal||!Number.isFinite(clock))return false;
-   t=Math.max(t,clock);const p=pool.reduce((a,b)=>a.time<b.time?a:b);p.time=t;serial++;p.u.contact.value.set(0,0);
+   t=Math.max(t,clock);const p=pool.reduce((a,b)=>a.time<b.time?a:b);p.time=t;p.releaseAt=Infinity;serial++;p.u.contact.value.set(0,0);
    p.mesh.position.copy(point);p.mesh.scale.setScalar(scale*hitScale);p.follow=follow;p.offset.copy(point).sub(follow?.()??point);p.mesh.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),normal.clone().normalize());paint();return true;
-  },step({yaw,position,dt=0,clock}={}){if(Number.isFinite(clock))t=clock;else t+=Math.max(0,Math.min(dt,.12));if(!worldSpace){if(position){root.position.copy(position);root.position.y+=1.12;}if(Number.isFinite(yaw))root.rotation.y=yaw;}paint();},
-  // No persistent visualization on cast. Only real blocked contacts call impact().
-  hide(){for(const p of pool)p.time=-Infinity;root.visible=false;paint();},
-  dispose(){unregister?.();root.removeFromParent();geo.dispose();for(const p of pool)p.mesh.material.dispose();releaseTexture(T);},
-  inspect(){return {style:'glass',worldSpace,atlasLoaded:resource.loaded,gpuWarm:resource.gpuWarm,contacts:serial,visible:root.visible,patches:pool.filter(p=>p.mesh.visible).map(p=>({age:t-p.time,contact:p.u.contact.value.toArray(),frame:p.u.frame.value,position:p.mesh.getWorldPosition(new T.Vector3()).toArray(),yaw:p.mesh.rotation.y,normal:new T.Vector3(0,0,1).applyQuaternion(p.mesh.getWorldQuaternion(new T.Quaternion())).toArray(),scale:p.mesh.scale.x,refraction:p.u.refractionReady.value}))}}
+  },step({yaw,position,dt=0,clock,heldState=null}={}){if(Number.isFinite(clock))t=clock;else t+=Math.max(0,Math.min(dt,.12));if(!worldSpace){if(position){root.position.copy(position);root.position.y+=1.12;}if(Number.isFinite(yaw))root.rotation.y=yaw;}
+   if(guard){const on=!!heldState?.active;
+    if(on&&!guard.active){guard.active=true;guard.at=t;guard.released=-Infinity;}
+    if(!on&&guard.active){guard.active=false;guard.released=t;}
+    if(on){guard.amount=.64+.36*Math.min(1,(t-guard.at)/.055);if(heldState.point&&heldState.normal){guard.mesh.position.copy(heldState.point);guard.mesh.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),heldState.normal.clone().normalize());guard.mesh.scale.setScalar((heldState.scale??1)*scale*1.12);}}
+    else {guard.amount=Math.max(0,1-(t-guard.released)/.10);}
+    guard.mesh.visible=guard.amount>.005;guard.u.held.value=guard.amount;guard.u.age.value=Math.max(0,t-guard.at);
+   }
+   paint();},
+  releaseContacts(clock=t){t=Math.max(t,clock);for(const p of pool)if(p.mesh.visible)p.releaseAt=Math.min(p.releaseAt,t);paint();},
+  // Actual contacts still use the one-shot wave; held presentation is independent.
+  hide(){for(const p of pool)p.time=-Infinity;if(guard){guard.active=false;guard.released=-Infinity;guard.mesh.visible=false;guard.amount=0;guard.u.held.value=0;}root.visible=false;paint();},
+  dispose(){unregister?.();root.removeFromParent();geo.dispose();for(const p of pool)p.mesh.material.dispose();guard?.mesh.material.dispose();releaseTexture(T);},
+  inspect(){return {style:'glass',worldSpace,atlasLoaded:resource.loaded,gpuWarm:resource.gpuWarm,contacts:serial,visible:root.visible,held:guard?{visible:guard.mesh.visible,active:guard.active,amount:guard.amount,position:guard.mesh.position.toArray()}:null,patches:pool.filter(p=>p.mesh.visible).map(p=>({age:t-p.time,contact:p.u.contact.value.toArray(),frame:p.u.frame.value,position:p.mesh.getWorldPosition(new T.Vector3()).toArray(),yaw:p.mesh.rotation.y,normal:new T.Vector3(0,0,1).applyQuaternion(p.mesh.getWorldQuaternion(new T.Quaternion())).toArray(),scale:p.mesh.scale.x,refraction:p.u.refractionReady.value}))}}
  };
 }
