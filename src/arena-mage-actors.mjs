@@ -28,7 +28,7 @@ import {createJumpGroundDust} from './jump-ground-dust.mjs';
 import {buildEarthTripleThrow,EARTH_THROW_CLIP} from './mage-earth-triple-throw.mjs?v=cdv-unified-20261231-79';
 import {buildCarterSprint,buildCarterStaffSprint} from './carter-sprint.mjs?v=cdv-unified-20261231-79';
 import {continuousNativeRun,HUMAN_RUN,HUMAN_RUN_STAFF,HUMAN_RUN_SPEED,HUMAN_RUN_STRIDE_PACE} from './mage-native-run.mjs?v=cdv-unified-20261231-79';
-import {groundedMageSpeed,groundedStrideRate} from './combat-mage-pace.mjs';
+import {groundedMageSpeed,groundedStrideRate,combatMotionTuning} from './combat-mage-pace.mjs?v=cdv-unified-20261231-82';
 import {analogMovement,fluidYaw,secondFlightPlan,secondFlightAt,flipNativePhase} from './movement-fluidity.mjs?v=cdv-unified-20261231-79';
 const assetURL=new URL('../assets/models/casadavida-mage/cdv-mage-v2-lod.glb?v=cdv-unified-20261231-79',import.meta.url).href;
 // Approved Mesh2Motion Push retarget, selected B only. The full braced pose is used
@@ -179,7 +179,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   }
   function socket(actor,boneName='hand_r'){const b=actor?.model.getObjectByName(boneName);return b?.isBone?b:null;}
   function worldSocket(actor,boneName='hand_r',offset=null){const b=socket(actor,boneName);if(!b)return null;actor.group.updateMatrixWorld(true);return offset?b.localToWorld(offset.clone()):b.getWorldPosition(new T.Vector3());}
-  function face(actor,target,dt=1){const p=target?.group?.position??target?.position??target;if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;const a=actor.group.position,dx=p.x-a.x,dz=p.z-a.z;if(Math.hypot(dx,dz)<.001)return true;const yaw=Math.atan2(dx,dz);if(dt>=.25){actor.group.rotation.y+=normAngle(yaw-actor.group.rotation.y)*exp(18,dt);actor.turnVelocity=0;}else if(actor.faceFrame!==turnFrame){actor.faceFrame=turnFrame;const turn=fluidYaw(actor.group.rotation.y,yaw,actor.turnVelocity,actor.avatarActive?dt*.64:dt);actor.group.rotation.y=turn.yaw;actor.turnVelocity=turn.velocity;}return true;}
+  function face(actor,target,dt=1){const p=target?.group?.position??target?.position??target;if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;const a=actor.group.position,dx=p.x-a.x,dz=p.z-a.z;if(Math.hypot(dx,dz)<.001)return true;const yaw=Math.atan2(dx,dz);if(dt>=.25){actor.group.rotation.y+=normAngle(yaw-actor.group.rotation.y)*exp(18,dt);actor.turnVelocity=0;}else if(actor.faceFrame!==turnFrame){actor.faceFrame=turnFrame;const turn=fluidYaw(actor.group.rotation.y,yaw,actor.turnVelocity,dt*combatMotionTuning(actor.meta.classId,actor.avatarActive).turnDelta,combatMotionTuning(actor.meta.classId,actor.avatarActive).turn);actor.group.rotation.y=turn.yaw;actor.turnVelocity=turn.velocity;}return true;}
   function setStormWind(actor,active){
     if(!actor?.wind)return false;actor.wind.active=!!active;return true;
   }
@@ -287,7 +287,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     if(speed>.28){actor.runActive=true;actor.runQuiet=0;}else if(speed<.13){actor.runQuiet+=dt;if(actor.runQuiet>.075)actor.runActive=false;}else actor.runQuiet=0;
     const giant=actor.avatarActive,cycle=giant?'Walk':actor.carryStaff?HUMAN_RUN_STAFF:HUMAN_RUN;
     const target=actor.runActive?groundedStrideRate(actor.meta.classId,giant,speed,HUMAN_RUN_STRIDE_PACE):0;
-    actor.runCycleRate+=(target-actor.runCycleRate)*exp(10,dt);
+    actor.runCycleRate+=(target-actor.runCycleRate)*exp(combatMotionTuning(actor.meta.classId,giant).cycleResponse,dt);
     const sprint=actor.actions.get(cycle);
     if(actor.runActive){
       const resume=resumeCast||actor.current===actor.idleClip&&actor.runInactive<.28||actor.current!==cycle&&[HUMAN_RUN,HUMAN_RUN_STAFF].includes(actor.current)&&!giant;
@@ -313,7 +313,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     const t=target?.group?.position??target?.position??target;if(!actor||!t||!Number.isFinite(t.x)||!Number.isFinite(t.z))return {moved:false,distance:Infinity};
     const p=actor.group.position,dx=t.x-p.x,dz=t.z-p.z,d=Math.hypot(dx,dz);face(actor,t,dt);
     if(d<=stopDistance||blocked||actor.constraint?.movement||actor.lock>0&&!actor.allowMovement){actor.runPace*=Math.exp(-18*dt);locomotion(actor,0,dt);return {moved:false,distance:d};}
-    actor.runPace+=(walkSpeed(actor)-actor.runPace)*exp(actor.avatarActive?7:13,dt);
+    actor.runPace+=(walkSpeed(actor)-actor.runPace)*exp(combatMotionTuning(actor.meta.classId,actor.avatarActive).acceleration,dt);
     const step=Math.min(Math.max(0,d-stopDistance),actor.runPace*dt);
     const oldX=p.x,oldZ=p.z,nx=p.x+dx/d*step,nz=p.z+dz/d*step;
     if(!actorBlocked(actor,nx,p.z))p.x=nx;if(!actorBlocked(actor,p.x,nz))p.z=nz;
@@ -446,6 +446,7 @@ export function createMovementPreview(T,{mage,camera,playBounds,colliders=[],onJ
     if((networked||!modal)&&!player.constraint?.movement&&!(player.lock>0&&!player.allowMovement)){
       if(networked){x=networkInput.x;y=networkInput.y;}else{x=joystick.x+(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);y=joystick.y+(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);}
     }
+    const tuning=combatMotionTuning(player.meta.classId,player.avatarActive);
     const stick=analogMovement(x,y);x=stick.x;y=stick.y;const n=stick.strength;
     // Screen-relative movement, in the camera's horizontal plane.
     if(networked)forward.set(networkInput.fx,0,networkInput.fz);else if(getMovementForward)getMovementForward(forward);else camera.getWorldDirection(forward);forward.y=0;if(forward.lengthSq()<.0001)forward.set(0,0,-1);else forward.normalize();
@@ -459,15 +460,15 @@ export function createMovementPreview(T,{mage,camera,playBounds,colliders=[],onJ
     if(steering){
       const request=Math.atan2(desired.x,desired.z);
       if(travelHeading===null)travelHeading=request;
-      else {const delta=normAngle(request-travelHeading);travelHeading+=delta*exp(20,dt);}
-      const turn=fluidYaw(player.group.rotation.y,travelHeading,player.turnVelocity,dt,{maxTurn:8.5,response:22,gain:14});
+      else {const delta=normAngle(request-travelHeading);travelHeading+=delta*exp(tuning.steerResponse,dt);}
+      const turn=fluidYaw(player.group.rotation.y,travelHeading,player.turnVelocity,dt,tuning.turn??{maxTurn:8.5,response:22,gain:14});
       player.group.rotation.y=turn.yaw;player.turnVelocity=turn.velocity;
       const alignment=Math.max(0,Math.cos(normAngle(request-turn.yaw)));
       facing.set(Math.sin(turn.yaw),0,Math.cos(turn.yaw));
       // Keep translation screen-relative once aligned: blend only during pivots.
       const magnitude=desired.length();desired.lerp(facing.multiplyScalar(magnitude),1-alignment).multiplyScalar(alignment);
     }else travelHeading=null;
-    velocity.lerp(desired,exp(player.avatarActive?(n>.02?7:10):hovering(player)?(n>.02?16:22):(n>.02?13:18),dt));
+    velocity.lerp(desired,exp(hovering(player)&&!player.avatarActive?(n>.02?16:22):(n>.02?tuning.acceleration:tuning.braking),dt));
     if(steering&&velocity.lengthSq()>.001){
       facing.set(Math.sin(player.group.rotation.y),0,Math.cos(player.group.rotation.y));
       const vDot=velocity.dot(facing);if(vDot<0)velocity.addScaledVector(facing,-vDot);
@@ -476,7 +477,7 @@ export function createMovementPreview(T,{mage,camera,playBounds,colliders=[],onJ
     if(!blocked(px,p.z))p.x=px;else velocity.x=0;
     if(!blocked(p.x,pz))p.z=pz;else velocity.z=0;
     const s=velocity.length();
-    if(player.current==='HaDiKnockdown'||player.movementCast&&player.lock>0){player.turnVelocity=0;}else if(steering){}else if(s>.28){const yaw=hovering(player)?Math.atan2(forward.x,forward.z):Math.atan2(velocity.x,velocity.z),turn=fluidYaw(player.group.rotation.y,yaw,player.turnVelocity,player.avatarActive?dt*.64:dt);player.group.rotation.y=turn.yaw;player.turnVelocity=turn.velocity;}else player.turnVelocity*=Math.exp(-18*dt);
+    if(player.current==='HaDiKnockdown'||player.movementCast&&player.lock>0){player.turnVelocity=0;}else if(steering){}else if(s>.28){const yaw=hovering(player)?Math.atan2(forward.x,forward.z):Math.atan2(velocity.x,velocity.z),turn=fluidYaw(player.group.rotation.y,yaw,player.turnVelocity,dt*tuning.turnDelta,tuning.turn);player.group.rotation.y=turn.yaw;player.turnVelocity=turn.velocity;}else player.turnVelocity*=Math.exp(-18*dt);
     mage.stepJumpActor(player,dt);
     p.y=player.ground+Math.max(0,state.height);
     mage.locomotion(player,s,dt,velocity);
