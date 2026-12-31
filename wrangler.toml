@@ -1,0 +1,13 @@
+name = "casadavida-multiplayer"
+main = "cloudflare/worker.mjs"
+compatibility_date = "2025-06-01"
+workers_dev = true
+preview_urls = false
+
+[[durable_objects.bindings]]
+name = "DUEL_ROOM"
+class_name = "DuelRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DuelRoom"]
