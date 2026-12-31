@@ -6,7 +6,7 @@ import {createDuelCameraOrbit,smoothDuelOrbit} from '../src/duel-camera-orbit.mj
 import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20261231-79';
 
 import * as T from 'three';
-import {createMultiplayerClient} from '../multiplayer/client.mjs?v=cdv-unified-20261231-79';
+import {createMultiplayerClient} from '../multiplayer/client.mjs?v=cdv-unified-20261231-80';
 import {createCircleRippleWard} from '../src/ward-area-shell.mjs?v=cdv-unified-20261231-79';
 import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261231-79';
 import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261231-79';

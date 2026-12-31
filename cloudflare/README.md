@@ -24,11 +24,10 @@ TURN, or persistent character database is required.
    cloudflare-durable-room), then open /multiplayer/ in two independent browser
    sessions and complete a duel. Do not distribute an unverified URL.
 
-Free quota: API requests are frequent (20Hz controls per client and host state
-updates). Suitable for small experimental/private duels, not unlimited public
-matchmaking. A 4-player full 3-minute match can consume about 15,000 incoming
-requests, plus assets. Don't promise unlimited concurrent players. A later
-WebSocket transport can significantly reduce request counts.
+Free quota: lobby uses SSE, then battle uses one duplex WebSocket per player
+to stream controls and state; no 20Hz HTTP POST traffic. Use is still bounded
+by Cloudflare Free compute, request, and Durable Object limits. Suitable for
+small private/friend duels, not unlimited public matchmaking.
 Cloudflare may recycle in-memory objects during updates; the client terminates
 rather than falsely preserving an interrupted match. No ranked/anti-cheat claim.
 

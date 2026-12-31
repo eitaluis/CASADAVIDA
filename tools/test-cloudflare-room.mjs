@@ -12,8 +12,8 @@ test('worker dispatches private rooms, live inputs and terminal state',async t=>
  assert.equal((await worker.fetch(new Request(url+'/assets/%2E%2E%2F.git/config'),env)).status,404);
  const foreign=await worker.fetch(new Request(url+'/api/create',{method:'POST',headers:{Origin:'https://attacker.invalid'},body:'{}'}),env);assert.equal(foreign.status,403);
  for(const mode of ['1v1','2v2']){
-  const count=mode==='1v1'?2:4,created=await post('create',{mode,profile:profile('host')});assert.equal(created.status,201);const a=created.data;const clients=[a],events=[await stream(a.token)];
-  for(let i=1;i<count;i++){const peer=await post('join',{code:a.room.code,profile:profile('mage'+i,'combat')});assert.equal(peer.status,200);clients.push(peer.data);events.push(await stream(peer.data.token));}
+  const count=mode==='1v1'?2:4,created=await post('create',{mode,profile:profile('host')});assert.equal(created.status,201);const a=created.data;assert.equal(a.transport,'websocket');const clients=[a],events=[await stream(a.token)];
+  for(let i=1;i<count;i++){const peer=await post('join',{code:a.room.code,profile:profile('mage'+i,'combat')});assert.equal(peer.status,200);assert.equal(peer.data.transport,'websocket');clients.push(peer.data);events.push(await stream(peer.data.token));}
   for(const e of events)assert.equal((await e.wait('match')).player.name,'host');
   for(const c of clients)assert.equal((await post('ready',{token:c.token})).status,200);
   for(const e of events)await e.wait('start');
