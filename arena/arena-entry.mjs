@@ -7,12 +7,12 @@ import {createCircleGlowLine} from '../src/circle-glow-line.mjs?v=cdv-unified-20
 
 import * as T from 'three';
 import {createMultiplayerClient} from '../multiplayer/client.mjs?v=cdv-unified-20261231-80';
-import {createCircleRippleWard} from '../src/ward-area-shell.mjs?v=cdv-unified-20261231-86';
-import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261231-86';
+import {createCircleRippleWard} from '../src/ward-area-shell.mjs?v=cdv-unified-20261231-87';
+import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261231-87';
 import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261231-85';
 import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261231-79';
-import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261231-86';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261231-86';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261231-87';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261231-87';
 export async function bootArena({match,loading}){
 const visualMatch=match;
 let runtime=null,netMessage=null;const network=match.multiplayer?createMultiplayerClient(match.multiplayer,{onEnd:msg=>{netMessage=msg;runtime?.releaseNetworkWards?.();const el=document.createElement('div');el.style.cssText='position:fixed;z-index:10020;inset:0;display:grid;place-items:center;background:#08100de8;color:#ffe5ad;padding:28px;text-align:center';const card=document.createElement('div');card.textContent=msg;const btn=document.createElement('button');btn.textContent='Voltar ao multiplayer';btn.style.cssText='display:block;margin:20px auto;padding:12px;color:#f8da91;background:#30352c;border:1px solid #a98d51;border-radius:8px';btn.onclick=()=>location.assign('../multiplayer/');card.append(btn);el.append(card);document.body.append(el);}}):null;

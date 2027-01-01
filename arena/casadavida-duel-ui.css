@@ -310,3 +310,54 @@
 .cdv-familiar-choice svg{width:27px;height:27px;stroke:#ffe2a4;fill:none}
 @media(max-height:480px){.cdv-familiar-choice{right:calc(var(--right) + var(--attack) + 93px);bottom:calc(var(--bottom) + var(--skill)*2 + 50px)}.cdv-familiar-choice button{min-width:58px;min-height:46px}}
 @media(max-width:480px) and (orientation:portrait){.cdv-familiar-choice{right:calc(var(--right) + 115px);bottom:calc(var(--bottom) + 145px)}}
+
+/* Obsidiana circular — badge finish; deliberately no geometry/position changes
+   to the original battle HUD. All controls remain in their existing places. */
+.cdv-duel :is(.cdv-round,.cdv-book,.cdv-lock){
+ background:radial-gradient(circle at 43% 22%,#403b30 0%,#211e19 45%,#131211 85%);
+ border:1.5px solid #ad925a;border-radius:50%;opacity:1;
+ box-shadow:0 3px 0 #352c1c,0 5px 6px #29211072,inset 0 0 0 2px #63533a42,inset 0 1px 3px #fff0b13b;
+ color:#ffe8b3;
+}
+.cdv-duel .cdv-round::after,.cdv-duel .cdv-book::before,.cdv-duel .cdv-book::after{display:none}
+.cdv-duel :is(.cdv-round,.cdv-book,.cdv-lock) svg{color:#ffe8ba;filter:none}
+.cdv-duel .cdv-round kbd{z-index:1;background:#24221e;border:1px solid #a98f57;color:#fff0d0;border-radius:2px;padding:1px 3px;top:-6px;left:-6px;font-size:9px;box-shadow:0 1px 3px #0007}
+.cdv-duel :is(.cdv-book,.cdv-lock) .cdv-badge-label,.cdv-duel :is(.cdv-object,.cdv-spell) span{
+ position:absolute;bottom:-10px;left:50%;right:auto;transform:translateX(-50%);
+ font:700 10px/1.05 system-ui,sans-serif;text-shadow:none;color:#fff4db;
+ background:#171512;border:1px solid #806d4699;border-radius:4px;padding:2px 5px;white-space:nowrap;pointer-events:none
+}
+.cdv-duel :is(.cdv-inv,.cdv-jump,.cdv-shield,.cdv-spell-more) span{
+ font:600 9px/1 system-ui,sans-serif;color:#fff1d3;bottom:12%;text-shadow:0 1px 2px #000
+}
+.cdv-duel :is(.cdv-inv,.cdv-jump,.cdv-shield,.cdv-spell-more) svg{width:48%;height:48%;margin-bottom:19%}
+.cdv-duel .cdv-inv svg{width:42%;height:42%}
+.cdv-duel .cdv-attack{background:radial-gradient(circle at 28% 12%,#fff1c7,#edc77c 55%,#b48a45 100%);border:2px solid #ffe8b7;box-shadow:0 4px 0 #9c7438,0 6px 8px #47301566,inset 0 0 0 3px #fce4aa72,inset 0 -3px 8px #98662635}
+.cdv-duel .cdv-attack svg{color:#322719;width:53%;height:53%;margin-bottom:19%;filter:none}
+.cdv-duel .cdv-attack span{font:700 13px/1 system-ui,sans-serif;color:#332619;text-shadow:none;bottom:15%}
+.cdv-duel .cdv-jump{background:radial-gradient(circle at 35% 18%,#42525a,#22282d 73%);border-color:#8e9796;box-shadow:0 3px 0 #242b30,0 5px 6px #171a2277,inset 0 0 0 2px #ffffff16}
+.cdv-duel .cdv-jump svg{color:#dfe8ec}
+.cdv-duel .cdv-shield{background:radial-gradient(circle at 35% 18%,#285267,#112b37 78%);border-color:#91c0cc;box-shadow:0 3px 0 #183442,0 5px 6px #172a3377,inset 0 0 0 2px #b6e5f129}
+.cdv-duel .cdv-shield svg{color:#d7f8ff}
+.cdv-duel .cdv-shield:is(.active,.pressed){background:radial-gradient(circle at 35% 18%,#719db6,#285566);border-color:#d9fbff;box-shadow:0 0 12px #defaffaa,inset 0 0 6px #fff5}
+.cdv-duel .cdv-spell-more{border-style:dashed}
+.cdv-duel .cdv-spell.fire svg{color:#ffb779}
+.cdv-duel .cdv-spell.ward svg{color:#acebfa}
+.cdv-duel .cdv-spell:is(.veil,.bone) svg{color:#d5baf7}
+.cdv-duel .cdv-spell[data-cooldown]:not([data-cooldown="0"]){opacity:1!important;border-color:#827761;background:#292b2e}
+.cdv-duel .cdv-spell[data-locked=true]{opacity:1!important;border-color:#75716a;background:#292b2e}
+.cdv-duel .cdv-spell[data-locked=true] svg,.cdv-duel .cdv-spell[data-cooldown]:not([data-cooldown="0"]) svg{color:#7c8085}
+.cdv-duel .cdv-spell[data-locked=true]::before{content:'';position:absolute;width:8px;height:7px;border:1px solid #aaa598;border-radius:2px;top:9%;left:5%;background:#1d1d1d;box-shadow:0 -4px 0 -1.5px #aaa598;pointer-events:none}
+.cdv-hud-cost{position:absolute;top:-3px;right:-3px;padding:2px 4px;border-radius:8px;background:#183c4d;color:#e1f7ff;border:1px solid #91bfce;min-width:9px;text-align:center;font:700 9px/1 system-ui;pointer-events:none}
+.cdv-hud-cost:empty{display:none}
+.cdv-duel .cdv-spell[data-locked=true] .cdv-hud-cost{background:#38444b;border-color:#687b83}
+.cdv-duel :is(.cdv-round,.cdv-book,.cdv-lock):is(:active,[data-hud-pressed=true],.pressed){box-shadow:0 1px 1px #2d221a,inset 0 3px 6px #0007;filter:brightness(.91)}
+.cdv-duel .cdv-round:is(:active,[data-hud-pressed=true],.pressed) svg{scale:.94}
+.cdv-duel .cdv-joystick{background:#302b2360;box-shadow:inset 0 0 0 2px #ceb57d35;border-color:#ddc38f}
+.cdv-duel .cdv-joystick span{background:radial-gradient(circle at 30% 25%,#e6c68b,#a78243);border-color:#eed29b;box-shadow:0 2px 5px #35260c72}
+@media(max-height:480px){
+ .cdv-duel :is(.cdv-book,.cdv-lock) .cdv-badge-label,.cdv-duel :is(.cdv-object,.cdv-spell) span{font-size:8px;bottom:-9px;padding:2px 4px}
+ .cdv-hud-cost{font-size:7px;padding:2px 3px}
+ .cdv-duel .cdv-attack span{font-size:11px}
+}
+@media(pointer:coarse){.cdv-duel .cdv-round kbd{display:none}}

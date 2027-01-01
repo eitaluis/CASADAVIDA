@@ -62,6 +62,17 @@ const SVG={
  'carter-leopard':'<path d="m10 14-5-7 17 6m12 0 17-6-5 7M10 14 8 30l11 15 9 5 9-5 11-15-2-16-18-6Zm5 13 7 4m12 0 7-4M22 39l6 5 6-5"/>',
  'wax-guardian':'<circle cx="28" cy="10" r="6"/><path d="M25 17h6l7 10-4 4-3-5v22l-3 4-3-4V26l-3 5-4-4zM18 20l-6 13m26-13 6 13"/>'
 };
+const SHORT_SPELL_NAMES=Object.freeze({
+ 'a-max':'Bola de fogo','fire-prison':'Prisão','fire-comet':'Meteoro','l-mun':'Invisível',
+ 'elemental-water-wave':'Onda','elemental-ice-trail':'Congelar','elemental-frost-field':'Geada',
+ 'alyssa-earth':'Rochas','alyssa-quake':'Terremoto','amos-lightning':'Raio','amos-storm':'Tempestade',
+ 'necromancy-duat-portal':'Portal','necromancy-shadow-prison':'Prisão','necromancy-life-drain':'Drenagem',
+ 'necromancy-shadow-clones':'Sombras','necromancy-skeletons':'Esqueletos','animal-cobra':'Serpente',
+ 'animal-scarab-swarm':'Enxame','animal-crocodile':'Crocodilo','sau-containment':'Selo',
+ 'sau-reflection':'Refletir','sau-chains':'Correntes','ha-di':'Explosão','hah-ri':'Silenciar',
+ 'tas':'Atar','ha-tep':'Acalmar','hi-nehm':'Reparar','horus-avatar':'Avatar','khefa':'Punhos',
+ 'basic-heal':'Curar','tyet':'Selo','ha-wi':'Pulso'
+});
 const icon=id=>'<svg viewBox="0 0 56 56" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">'+(SVG[id]??SVG.book)+'</svg>';
 const node=(doc,tag,cls,text)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x));
@@ -74,7 +85,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
  let ids=validDuelLoadout(loadout,catalog,profile),draft=ids.slice(),selected=0,model=null,active=false,modal=null,joystickPointer=null,expanded=ids[3]==='l-mun',familiarOpen=false;
  const signatures=new WeakMap();let wheelSignature=null,lastFeedback='',feedbackTimer;
  const root=node(doc,'aside','cdv-duel');root.setAttribute('aria-label','Interface de duelo');root.hidden=true;
- root.innerHTML='<div class="cdv-teams yours"></div><div class="cdv-teams rivals"></div><button class="cdv-book" type="button" aria-label="Grimório" aria-keyshortcuts="B">'+icon('book')+'</button><button class="cdv-lock" type="button" aria-label="Alternar foco da câmera" aria-keyshortcuts="L" aria-pressed="false">'+icon('focus')+'</button><div class="cdv-combat-feedback" role="status" hidden></div><div class="cdv-target" hidden aria-hidden="true">'+icon('focus')+'</div><div class="cdv-left"><div class="cdv-joystick" role="group" aria-label="Joystick de movimento"><span></span></div><button class="cdv-shield cdv-round ward" type="button" aria-label="N’DAH · Segure para manter o escudo" aria-pressed="false" aria-keyshortcuts="G">'+icon('ndah')+'<span>Escudo</span><kbd>G</kbd></button><button class="cdv-inv cdv-round" type="button" aria-label="Inventário" aria-keyshortcuts="I">'+icon('bag')+'</button></div><div class="cdv-wheel" role="group" aria-label="Magias ativas"></div><button class="cdv-attack cdv-round" type="button" aria-label="Atacar" aria-keyshortcuts="F">'+icon('fist')+'<span>Atacar</span><kbd>F</kbd></button><button class="cdv-jump cdv-round" type="button" aria-label="Pular" aria-keyshortcuts="Space">'+icon('jump')+'<span>Pular</span><kbd>Space</kbd></button><button class="cdv-object cdv-round" type="button" hidden></button><div class="cdv-familiar-choice" role="group" aria-label="Transformar cajado" hidden><button type="button" data-familiar="leopard">'+icon('carter-leopard')+'<span>Felino</span></button><button type="button" data-familiar="giant-kite">'+icon('giant-kite')+'<span>Milhafre</span></button></div><button class="cdv-interact" type="button" aria-keyshortcuts="E" hidden>'+icon('animate-shabti')+'<span>Tocar Shabti</span><kbd>E</kbd></button>';
+ root.innerHTML='<div class="cdv-teams yours"></div><div class="cdv-teams rivals"></div><button class="cdv-book" type="button" aria-label="Grimório" aria-keyshortcuts="B">'+icon('book')+'<span class="cdv-badge-label">Grimório</span></button><button class="cdv-lock" type="button" aria-label="Alternar foco da câmera" aria-keyshortcuts="L" aria-pressed="false">'+icon('focus')+'<span class="cdv-badge-label">Mira</span></button><div class="cdv-combat-feedback" role="status" hidden></div><div class="cdv-target" hidden aria-hidden="true">'+icon('focus')+'</div><div class="cdv-left"><div class="cdv-joystick" role="group" aria-label="Joystick de movimento"><span></span></div><button class="cdv-shield cdv-round ward" type="button" aria-label="N’DAH · Segure para manter o escudo" aria-pressed="false" aria-keyshortcuts="G">'+icon('ndah')+'<span>Escudo</span><kbd>G</kbd></button><button class="cdv-inv cdv-round" type="button" aria-label="Inventário" aria-keyshortcuts="I">'+icon('bag')+'<span>Itens</span></button></div><div class="cdv-wheel" role="group" aria-label="Magias ativas"></div><button class="cdv-attack cdv-round" type="button" aria-label="Atacar" aria-keyshortcuts="F">'+icon('fist')+'<span>Atacar</span><kbd>F</kbd></button><button class="cdv-jump cdv-round" type="button" aria-label="Pular" aria-keyshortcuts="Space">'+icon('jump')+'<span>Pular</span><kbd>Space</kbd></button><button class="cdv-object cdv-round" type="button" hidden></button><div class="cdv-familiar-choice" role="group" aria-label="Transformar cajado" hidden><button type="button" data-familiar="leopard">'+icon('carter-leopard')+'<span>Felino</span></button><button type="button" data-familiar="giant-kite">'+icon('giant-kite')+'<span>Milhafre</span></button></div><button class="cdv-interact" type="button" aria-keyshortcuts="E" hidden>'+icon('animate-shabti')+'<span>Tocar Shabti</span><kbd>E</kbd></button>';
  const grimoire=node(doc,'dialog','cdv-dialog cdv-grimoire');grimoire.setAttribute('aria-label','Grimório de duelo');
  grimoire.innerHTML='<header><span>'+icon('book')+'</span><div><h2>Grimório</h2><small>Escolha três magias + L’MUN fixo</small></div><button class="cdv-close" type="button" aria-label="Fechar">×</button></header><div class="cdv-loadout"></div><p class="cdv-slot-hint" aria-live="polite"></p><div class="cdv-catalog"></div><footer><small class="cdv-save-status" role="status">Alterações salvas automaticamente</small><button class="cdv-primary cdv-confirm" type="button">Voltar ao duelo</button></footer>';
  const inventory=node(doc,'dialog','cdv-dialog cdv-inventory');inventory.setAttribute('aria-label','Inventário');inventory.innerHTML='<header><span>'+icon('bag')+'</span><div><h2>Inventário</h2></div><button class="cdv-close" type="button" aria-label="Fechar">×</button></header><div class="cdv-items"></div>';
@@ -159,7 +170,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
   if(!hasFourth)expanded=false;
   root.dataset.expanded=String(expanded);root.dataset.availableSpells=String(catalog.length);
   q('.cdv-book').setAttribute('aria-label','Grimório · '+prepared+' preparadas · '+catalog.length+' disponíveis');
-  const signature=JSON.stringify([ids,expanded,model?.enabled,model?.equipped,model?.spellDisabled??[]]);if(signature===wheelSignature)return;wheelSignature=signature;
+  const signature=JSON.stringify([ids,expanded,model?.enabled,model?.equipped,model?.spellDisabled??[],ids.map(id=>Math.ceil(model?.spellCooldowns?.[id]??0))]);if(signature===wheelSignature)return;wheelSignature=signature;
   ids.forEach((id,index)=>{
    const s=data.get(id);let b=wheel.querySelector('[data-slot="'+index+'"]');
    if(!s){b?.remove();return;}
@@ -168,11 +179,15 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
     b.dataset.spell=id;b.className='cdv-spell cdv-round '+(s.theme??'');
     b.setAttribute('aria-label',[s.name,s.desc,costText(s)].filter(Boolean).join(' · '));b.setAttribute('aria-keyshortcuts',String(index+1));
     b.innerHTML=icon(s.id)+'<kbd>'+(index+1)+'</kbd>';
-    const label=node(doc,'span','cdv-wheel-name',s.name);b.append(label);
+    const label=node(doc,'span','cdv-wheel-name',SHORT_SPELL_NAMES[id]??s.name);b.append(label);const cost=node(doc,'small','cdv-hud-cost',Number.isFinite(s.cost)?String(s.cost):'');cost.setAttribute('aria-hidden','true');b.append(cost);
     b.title=[s.name,costText(s),s.staff?'requer cajado':needsFreeHands(s)?'mãos livres':''].filter(Boolean).join(' · ');
    }
    b.hidden=index===3&&!expanded;b.disabled=!model?.enabled;
    b.setAttribute('aria-disabled',String(!model?.enabled||Boolean(model?.spellDisabled?.includes(id))));
+   const cd=Math.ceil(model?.spellCooldowns?.[id]??0);b.dataset.cooldown=String(cd);
+   const cost=b.querySelector('.cdv-hud-cost');cost.textContent=cd>0?cd+'s':Number.isFinite(s.cost)?String(s.cost):'';
+   b.dataset.locked=String(Boolean(model?.spellDisabled?.includes(id))&&cd===0);
+   b.setAttribute('aria-label',[s.name,s.desc,costText(s),cd>0?'Recarga '+cd+' segundos':''].filter(Boolean).join(' · '));
   });
   let more=wheel.querySelector('.cdv-spell-more');
   if(!hasFourth){more?.remove();return;}
@@ -205,7 +220,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
  const nativeTouch=typeof doc.defaultView.TouchEvent==='function'&&('ontouchstart'in doc.defaultView||doc.defaultView.navigator?.maxTouchPoints>0);
  const directActionSelector='[data-familiar],.cdv-shield,.cdv-attack,.cdv-jump,.cdv-object,.cdv-interact,.cdv-spell[data-slot]';
  const hudActionSelector=directActionSelector+',.cdv-spell-more,.cdv-book,.cdv-inv,.cdv-lock,[data-target]';
- const recentTouch=new WeakMap(),modalTouches=new Map(),touchActions=new Set();
+ const recentTouch=new WeakMap(),modalTouches=new Map(),touchActions=new Set(),pressedBadges=new Map();
  let touchJoystick=null;
  function chooseFamiliar(){if(model?.objectAction?.kind!=='staff-forms')return command('object');familiarOpen=!familiarOpen;q('.cdv-familiar-choice').hidden=!familiarOpen;q('.cdv-object').setAttribute('aria-expanded',String(familiarOpen));return true;}
  function directAction(button){
@@ -241,7 +256,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
    }
    const control=el?.closest?.(hudActionSelector);
    if(control&&root.contains(control)&&!touchActions.has(id)){
-    touchActions.add(id);suppressTouchClick(control);if(control.matches('.cdv-shield'))beginWard('touch:'+id);else dispatchHud(control,true);handled=true;
+    touchActions.add(id);pressedBadges.set(id,control);control.dataset.hudPressed='true';suppressTouchClick(control);if(control.matches('.cdv-shield'))beginWard('touch:'+id);else dispatchHud(control,true);handled=true;
    }
   }
   if(handled&&e.cancelable)e.preventDefault();
@@ -259,13 +274,13 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
   if(!nativeTouch)return;let handled=false;
   for(const t of Array.from(e.changedTouches??[])){
    if(t.identifier===touchJoystick){resetJoystick();handled=true;}
-   if(touchActions.delete(t.identifier))handled=true;if(endWard('touch:'+t.identifier))handled=true;
+   const badge=pressedBadges.get(t.identifier);pressedBadges.delete(t.identifier);if(badge&&![...pressedBadges.values()].includes(badge))delete badge.dataset.hudPressed;if(touchActions.delete(t.identifier))handled=true;if(endWard('touch:'+t.identifier))handled=true;
    const m=modalTouches.get(t.identifier);modalTouches.delete(t.identifier);
    if(m&&e.type==='touchend'&&modal?.contains(m.button)&&!m.button.disabled&&Math.hypot(t.clientX-m.x,t.clientY-m.y)<=12&&touchAt(t)?.closest?.('button')===m.button){m.button.click();handled=true;}
   }
   // A system gesture or lost touch must not leave the joystick spinning.
   if(touchJoystick!==null&&e.touches&&!Array.from(e.touches).some(t=>t.identifier===touchJoystick)){resetJoystick();handled=true;}
-  if(e.touches?.length===0){touchActions.clear();modalTouches.clear();for(const id of [...wardContacts])if(id.startsWith('touch:'))endWard(id);}
+  if(e.touches?.length===0){for(const badge of pressedBadges.values())delete badge.dataset.hudPressed;pressedBadges.clear();touchActions.clear();modalTouches.clear();for(const id of [...wardContacts])if(id.startsWith('touch:'))endWard(id);}
   if(handled&&e.cancelable)e.preventDefault();
  }
  listen(doc,'touchend',endTouch,{capture:true,passive:false});
@@ -294,7 +309,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
   onCommand('move',{x:0,y:0});
   if(pointer!==null&&joystick.hasPointerCapture?.(pointer)){try{joystick.releasePointerCapture(pointer);}catch{}}
  }
- const clearTouches=()=>{touchActions.clear();modalTouches.clear();releaseAllWards();resetJoystick();};
+ const clearTouches=()=>{for(const badge of pressedBadges.values())delete badge.dataset.hudPressed;pressedBadges.clear();touchActions.clear();modalTouches.clear();releaseAllWards();resetJoystick();};
  listen(doc.defaultView,'blur',clearTouches);
  listen(doc,'visibilitychange',()=>{if(doc.hidden)clearTouches();});
  function movement(e){
@@ -318,7 +333,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
   if(act?.kind!=='staff-forms'||object.disabled)familiarOpen=false;
   const chooser=q('.cdv-familiar-choice');chooser.hidden=!familiarOpen;object.setAttribute('aria-expanded',String(familiarOpen));
   for(const bt of chooser.querySelectorAll('[data-familiar]'))bt.disabled=!act?.choices?.find(c=>c.id===bt.dataset.familiar)?.ready;
-  if(act){const kind=act.kind;const pictogram=kind==='leopard'?'carter-leopard':kind==='giant-kite'||kind==='staff-form-pending'?'giant-kite':kind==='wax-guardian'?'wax-guardian':kind==='chalk'?'chalk':'staff';if(object.dataset.action!==kind){object.dataset.action=kind;object.innerHTML=icon(pictogram)+'<kbd>R</kbd>';}object.setAttribute('aria-label',act.aria??act.caption??'Ação contextual');object.title=act.caption??act.aria??'Ação contextual';}
+  if(act){const kind=act.kind;const pictogram=kind==='leopard'?'carter-leopard':kind==='giant-kite'||kind==='staff-form-pending'?'giant-kite':kind==='wax-guardian'?'wax-guardian':kind==='chalk'?'chalk':'staff';if(object.dataset.action!==kind){object.dataset.action=kind;object.innerHTML=icon(pictogram)+'<kbd>R</kbd><span></span>';}object.setAttribute('aria-label',act.aria??act.caption??'Ação contextual');object.title=act.caption??act.aria??'Ação contextual';object.querySelector('span').textContent=kind==='staff-forms'||kind==='staff-form-pending'?'Familiar':kind==='leopard'?'Felino':kind==='giant-kite'?'Milhafre':kind==='wax-guardian'?'Guardião':kind==='chalk'?'Círculo':'Usar';}
   const interact=q('.cdv-interact'),ia=snapshot.interactAction;interact.hidden=!ia;interact.disabled=!snapshot.enabled||!ia?.ready;if(ia){interact.setAttribute('aria-label',ia.aria??ia.caption);interact.querySelector('span').textContent=ia.caption;}
   const shield=q('.cdv-shield');shield.disabled=!snapshot.enabled;shield.setAttribute('aria-disabled',String(!snapshot.enabled||!snapshot.wardReady));shield.classList.toggle('active',snapshot.wardActive===true);shield.setAttribute('aria-pressed',String(snapshot.wardActive===true));
   for(const ctrl of ['.cdv-book','.cdv-inv','.cdv-lock'])q(ctrl).disabled=!snapshot.enabled;
