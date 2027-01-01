@@ -1,8 +1,8 @@
 // Original courtyard: a Luxor-inspired courtyard, not a reconstruction
 // of the graphic novel. Uses native geometry/materials, no imported imagery.
 import {createStaticArenaVisibility} from "./arena-visibility.mjs?v=cdv-unified-20261231-79";
-import {FIRST_NOME,DUEL_RING_RADIUS} from './duel-stage-layout.mjs?v=cdv-unified-20261231-88';
-export {FIRST_NOME,DUEL_RING_RADIUS,DUEL_RING_PROTECTION_RADIUS,duelTeamCircles,duelStages} from './duel-stage-layout.mjs?v=cdv-unified-20261231-88';
+import {FIRST_NOME,DUEL_RING_RADIUS} from './duel-stage-layout.mjs?v=cdv-unified-20261231-89';
+export {FIRST_NOME,DUEL_RING_RADIUS,DUEL_RING_PROTECTION_RADIUS,duelTeamCircles,duelStages} from './duel-stage-layout.mjs?v=cdv-unified-20261231-89';
 export function firstNomeContains(p,r=0){const [l,h,b,t]=FIRST_NOME.playBounds;return Number.isFinite(p?.x)&&Number.isFinite(p?.z)&&p.x-r>l&&p.x+r<h&&p.z-r>b&&p.z+r<t;}
 export function buildFirstNomeArena(T,{root,colliders=[],groundSurfaces=[],walkablePlatforms=[],stoneMap=null,floorMap=null,optimize=true}={}){
   const G=new T.Group();G.name='Primeiro Nomo — pátio de duelo';root.add(G);

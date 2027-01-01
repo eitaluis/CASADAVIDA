@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import * as T from '../vendor/three.module.js';
+import {outsideCirclePoint,circleSegmentEnters,circleContactKey} from '../src/absolute-circle.mjs';
+import {HA_DI} from '../src/hadi-impact.mjs';
+import {CHALK_RULES} from '../src/chalk-ritual.mjs';
+const c=new T.Vector3(0,16.875,0),source=new T.Vector3(10,18,0);
+const mark=outsideCirclePoint(T,c,source,5.6,HA_DI.hitRadius+.14,c.y);
+assert.ok(mark.x-HA_DI.hitRadius>5.6);
+assert.equal(mark.y,c.y);
+assert.equal(circleSegmentEnters(new T.Vector3(10,100,0),new T.Vector3(-10,100,0),c,5.6),true);
+assert.equal(circleSegmentEnters(new T.Vector3(10,100,6),new T.Vector3(-10,100,6),c,5.6),false);
+assert.equal(circleSegmentEnters(new T.Vector3(10,100,0),new T.Vector3(6,100,0),c,5.6),false);
+const a={actor:'x',spell:'fire-comet',castId:'f1',strike:0};
+assert.equal(circleContactKey(a,4),circleContactKey({...a,strike:1},4));
+assert.notEqual(circleContactKey(a,4),circleContactKey(a,4.1));
+assert.notEqual(circleContactKey(a,4),circleContactKey({...a,castId:'f2'},4));
+assert.equal(CHALK_RULES.protection,30);
+console.log('absolute circle geometry, shared breaking impact and 30s chalk pass');

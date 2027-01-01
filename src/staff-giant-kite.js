@@ -50,7 +50,7 @@ function disposeSource(root){
 }
 
 export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false,addInteractable=()=>{},removeInteractable=()=>{},
- getTargets=()=>[],targetVisible=()=>true,attackTarget=()=>null,onDuelMotion=()=>null,onPickup=()=>false,onMessage=()=>{},
+ getTargets=()=>[],targetVisible=()=>true,attackTarget=()=>null,onDuelMotion=()=>null,onCircleEvict=()=>null,onPickup=()=>false,onMessage=()=>{},
  assetUrl=KITE_ASSET.href,loadAsset=null}){
  const loader=new GLTFLoader(),buffer=loadAsset?null:createFlightAssetBuffer(assetUrl,{timeoutMs:60000});
  let loading=null,loadState='unloaded',loadError=null,source=null,sourceClips=[],scale=1,disposed=false;
@@ -235,7 +235,15 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
   wind.forEach((g,i)=>{const side=i%2?1:-1,a=g.geometry.attributes.position;for(let k=0;k<19;k++){const u=k/18-.5;const v=new THREE.Vector3(side*(.9+p*1.2)+u*(1+p),-.15-p*.52-(i>1?.25:0),-.18-.55*u*u-p*.92).applyAxisAngle(up,bird.rotation.y).add(bird.position);a.setXYZ(k,v.x,v.y,v.z);}a.needsUpdate=true;g.material.opacity=.19*(1-p);g.visible=true;});
  }
  function strikeContact(t,at){const q=contactAt(t),pts=actualTalon();if(!q||!pts||!targetVisible(t))return null;
-  const last=attack.previous??pts;let best=null,bestD=Infinity;for(let i=0;i<pts.length;i++){const seg=pts[i].clone().sub(last[i]),l=seg.lengthSq(),k=l?clamp(q.clone().sub(last[i]).dot(seg)/l,0,1):0,p=last[i].clone().addScaledVector(seg,k);const d=p.distanceTo(q);if(d<bestD){bestD=d;best=p;}}attack.previous=pts;
+  const last=attack.previous??pts;let best=null,bestD=Infinity;
+  if(t.circleProxy&&t.circleCenter&&Number.isFinite(t.circleRadius)){
+   // The protected target is the actual vertical cylinder, not the mage's
+   // chest. Sample the native talons along their continuous authored sweep.
+   for(let i=0;i<pts.length;i++){for(let j=0;j<=8;j++){const p=last[i].clone().lerp(pts[i],j/8);const d=Math.max(0,Math.hypot(p.x-t.circleCenter.x,p.z-t.circleCenter.z)-t.circleRadius);if(d<bestD){bestD=d;best=p;}}}attack.previous=pts;
+   lastContact={mode:attack.mode,distance:bestD,time:at,point:best?.toArray(),aim:q.toArray(),barrier:true};
+   return bestD<=.42&&pointClear(best,.04,.12,t.state?.collider)?best:null;
+  }
+  for(let i=0;i<pts.length;i++){const seg=pts[i].clone().sub(last[i]),l=seg.lengthSq(),k=l?clamp(q.clone().sub(last[i]).dot(seg)/l,0,1):0,p=last[i].clone().addScaledVector(seg,k);const d=p.distanceTo(q);if(d<bestD){bestD=d;best=p;}}attack.previous=pts;
   lastContact={mode:attack.mode,distance:bestD,time:at,point:best?.toArray(),aim:q.toArray()};if(bestD>.53||!pointClear(best,.04,.12,t.state?.collider))return null;let clear=true;for(let i=1;i<4;i++){const p=best.clone().lerp(q,i/4);if(!pointClear(p,.04,.10,t.state?.collider)){clear=false;break;}}return clear?best:null;
  }
  function receiveHit({attacker,zone:where,reach,kind='melee'}={}){
@@ -256,6 +264,7 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
   if(state==='staff-dropped')return;
   if(state!=='transforming-back')mixer?.update(dt);wingWind(dt);
   if(bird)hitVisual?.update(dt,health,duel&&vulnerableState.has(state));
+  if(duel&&bird&&vulnerableState.has(state)){const q=onCircleEvict(bird.position);if(q){bird.position.copy(q);lastFree=grounded(q);passes=0;target=null;attack=null;transition('hunting');play('fly',.12);}}
   if(state==='recoiling'){if(stateTime>=.38){transition('hunting');play('fly');}return;}
   if(elapsed>MAX_ACTIVE&&vulnerableState.has(state)){beginReturn(false);return;}
   if(state==='staff-flight'){

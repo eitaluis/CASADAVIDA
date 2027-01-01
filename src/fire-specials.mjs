@@ -16,7 +16,7 @@ export function restrictFirePrison({T,from,to,center,radius,height,ground,bodyRa
  if(length<=allowed||flat(from,center)>radius+.15)return to;
  return to.clone().set(center.x+dx*allowed/length,to.y,center.z+dz*allowed/length);
 }
-export function createFireSpecials({T,readCaster,readTargets,readFloor,readRoomBounds=()=>null,readCeiling=()=>Infinity,readRaisedHand=()=>null,lineClear,canSpend,spend,beginMotion,stopMotion=()=>{},resolveContact,previewContact=()=>null,onEffect=()=>{},onPrison=()=>{},onGroundStrike=()=>{},onFlash=()=>{},allowConstructs=()=>false}){
+export function createFireSpecials({T,readCaster,readTargets,readFloor,readRoomBounds=()=>null,readCeiling=()=>Infinity,readRaisedHand=()=>null,lineClear,canSpend,spend,beginMotion,stopMotion=()=>{},resolveContact,previewContact=()=>null,protectedMark=()=>null,onEffect=()=>{},onPrison=()=>{},onGroundStrike=()=>{},onFlash=()=>{},allowConstructs=()=>false}){
  let clock=0,serial=0,pending=null;const live=new Map(),ready=new Map();
  const ctx=()=>{const c=readCaster?.();return c&&{...c,position:isPoint(c.position)?c.position.clone():null,forward:isPoint(c.forward)?c.forward.clone().setY(0).normalize():null};};
  const valid=(c,s,zone=null)=>c&&canUseFireSpecial(c.profile,s.id)&&c.position&&c.forward?.lengthSq()>.9&&c.zone&&(!zone||zone===c.zone)&&c.alive!==false&&c.grounded!==false&&!c.blocked&&!c.interrupted;
@@ -35,12 +35,12 @@ export function createFireSpecials({T,readCaster,readTargets,readFloor,readRoomB
   const t=c?currentTargets(c).find(x=>x.id===r.target):null;
   const origin=isPoint(data?.position)?data.position.clone():null;
   if(!valid(c,s,r.zone)||!origin||!t||!eligible(c,s,t)||!canSpend?.(s.cost,c,s)){pending=null;stopMotion(s);event('cancel',r,{reason:'interrupted'});return false;}
-  const p=floor(t.position,c),b=readRoomBounds(c.zone),safe=s.radius+.20;
+  const redirected=protectedMark(c,t,s,origin),p=floor(redirected??t.position,c),b=readRoomBounds(c.zone),safe=s.radius+.20;
   if(!p||(b&&(p.x-safe<b.min.x||p.x+safe>b.max.x||p.z-safe<b.min.z||p.z+safe>b.max.z))||!clear(origin,p.clone().add(new T.Vector3(0,.25,0)),c,t)){
    pending=null;stopMotion(s);event('cancel',r,{reason:'no-safe-ground'});return false;
   }
   const payment=spend?.(s.cost,c,s);if(!payment){pending=null;stopMotion(s);event('cancel',r,{reason:'no-energy'});return false;}
-  pending=null;r.origin=s.id==='fire-comet'?c.position.clone().add(new T.Vector3(0,6.85,0)):origin;r.point=p;r.age=0;r.ticket=payment===true?null:payment;r.closed=false;r.prison=false;ready.set(s.id,clock+s.cooldown);live.set(r.id,r);
+  pending=null;r.origin=s.id==='fire-comet'?c.position.clone().add(new T.Vector3(0,6.85,0)):origin;r.point=p;r.ringRedirect=!!redirected;r.age=0;r.ticket=payment===true?null:payment;r.closed=false;r.prison=false;ready.set(s.id,clock+s.cooldown);live.set(r.id,r);
   event('release',r,{warning:s.warning,duration:s.duration,height:s.height,flight:s.flight,charge:s.charge});return true;
  }
  function cast(id){
@@ -65,7 +65,7 @@ export function createFireSpecials({T,readCaster,readTargets,readFloor,readRoomB
     if(!r.closed&&r.age>=s.flight){
       r.closed=true;let hits=0;
       for(const target of currentTargets(c)){
-        const distance=flat(target.position,r.point);if(distance>s.radius||Math.abs(target.position.y-r.point.y)>3.4)continue;
+        const distance=flat(target.position,r.point);if((distance>s.radius&&!(r.ringRedirect&&target.id===r.target&&isPoint(previewContact({actor:c.id,spell:s.id,target:target.id,origin:r.origin,point:chest(target),zone:r.zone})?.point)))||Math.abs(target.position.y-r.point.y)>3.4)continue;
         const contact=resolveContact?.({actor:c.id,profile:c.profile,spell:s.id,target:target.id,targetRef:target,origin:r.point.clone().add(new T.Vector3(0,2.4,0)),point:chest(target),castId:r.id,ticket:r.ticket,strike:hits,damage:s.damage*(1-.42*distance/s.radius),downward:true,pushOrigin:r.point,contactSurface:target.position.clone().add(new T.Vector3(0,1.95,0))});
         if(contact?.kind==='impact')hits++;
       }
@@ -76,7 +76,7 @@ export function createFireSpecials({T,readCaster,readTargets,readFloor,readRoomB
     continue;
    }
     if(!r.closed&&r.age>=s.warning){r.closed=true;
-     const ok=t&&flat(t.position,r.point)<=s.radius-.25&&Math.abs(t.position.y-r.point.y)<.40;
+     const protectedNow=t&&r.ringRedirect&&isPoint(previewContact({actor:c.id,spell:s.id,target:t.id,origin:r.origin,point:chest(t),zone:r.zone})?.point);const ok=t&&(flat(t.position,r.point)<=s.radius-.25||protectedNow)&&Math.abs(t.position.y-r.point.y)<.40;
      const shield=ok&&previewContact({actor:c.id,spell:s.id,target:t.id,origin:r.origin.clone(),point:chest(t),zone:r.zone});
      if(isPoint(shield?.point)){const h=resolved(r,c,t);event(h.kind,r,h);}
      else if(ok){const h=resolved(r,c,t);if(h.kind==='impact'){r.prison=true;onPrison({target:t.id,active:true,id:r.id,zone:r.zone,center:r.point.clone(),radius:s.radius,height:s.height,ground:r.point.y,duration:s.duration});}event(h.kind,r,h);}

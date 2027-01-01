@@ -24,6 +24,7 @@ export function createStaffLeopard({
   targetVisible = () => true,
   attackTarget = () => null,
   onDuelMotion = () => null,
+  onCircleEvict = () => null,
   onPickup = () => false,
   onMessage = () => {}
 }) {
@@ -590,6 +591,7 @@ export function createStaffLeopard({
       return;
     }
 
+    if(duelSummon&&leopard&&vulnerable()){const q=onCircleEvict(leopard.position);if(q){leopard.position.copy(q);attackResolved=true;state='hunting';stateTime=0;play('idle',.12);}}
     if(duelSummon&&leopard&&['hunting','ready','pouncing','sniffing','lying'].includes(state)&&onDuelMotion(leopard.position,leopard.position,{probe:true})==='return'){
       leopardCastsShadow(false);state='transforming-back';stateTime=0;
     }

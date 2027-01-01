@@ -40,7 +40,7 @@ export function createHawiPulseVfx({T,root,camera,mobile=false,renderer}){
       if(live.size>=limit)kill(live.values().next().value);
       const tracked=data.worldTracked===true;
       const duration=tracked?1.5:Math.max(.10,Math.min(.78,data.duration||.4)),nativeFlight=Math.min(.70,duration);
-      const r={id:data.id,origin:data.origin.clone(),end:data.point.clone(),direction:data.point.clone().sub(data.origin).normalize(),duration,tracked,current:data.origin.clone(),wardContact:data.wardContact,colors:data.colors??COLORS,backdrop:data.colors?'light':'dark',phase:'flight',age:0};
+      const r={id:data.id,origin:data.origin.clone(),end:data.point.clone(),direction:data.point.clone().sub(data.origin).normalize(),duration,tracked,current:data.origin.clone(),wardContact:data.wardContact,colors:data.colors??COLORS,backdrop:data.backdrop??(data.colors?'light':'dark'),phase:'flight',age:0};
       // Native two-dimensional target math cannot represent camera-depth travel.
       // In tracked mode the author recipe has no local travel; its actual world
       // anchor carries the head, native trail (anchor history) and embers.

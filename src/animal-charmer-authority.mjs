@@ -10,8 +10,9 @@ export const ANIMAL_SPELLS=Object.freeze({
 });
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export const animalSpell=id=>Object.hasOwn(ANIMAL_SPELLS,id);
-export function createAnimalCharmerAuthority({T,readActor,readTargets,canStand,canRide=()=>true,lineClear,hit,bind=()=>false,onEvent=()=>{},zone='first-nome',ground=0}){
+export function createAnimalCharmerAuthority({T,readActor,readTargets,canStand,canRide=()=>true,avoidCircle=()=>null,canMove=()=>true,protectedTarget=(_owner,t)=>t,lineClear,hit,bind=()=>false,onEvent=()=>{},zone='first-nome',ground=0}){
  const active=new Map(),history=[],flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);let serial=0;
+ const barrierMargin=r=>r.kind==='crocodile'?2.45:r.kind==='cobra'?1.65:1.20;
  const groundOf=()=>typeof ground==='function'?ground():ground;
  const actor=id=>readActor(id);
  const seek=(owner,id)=>readTargets(owner).find(t=>t.id===id&&t.alive!==false&&!t.hidden);
@@ -28,7 +29,7 @@ export function createAnimalCharmerAuthority({T,readActor,readTargets,canStand,c
   const s=ANIMAL_SPELLS[id],a=actor(owner),t=seek(owner,target),direction=t.position.clone().sub(a.position).setY(0);
   if(direction.lengthSq()<.001)direction.copy(a.forward??new T.Vector3(0,0,1));direction.normalize();
   const kind=id==='animal-cobra'?'cobra':id==='animal-crocodile'?'crocodile':'swarm';
-  let p=null;for(const step of (kind==='crocodile'?[3.85,3.2,2.5,1.8]:kind==='cobra'?[2.8,2.3,1.65,1.1]:[1.65,1.1,.65,0])){for(const side of [0,.65,-.65]){const q=a.position.clone().addScaledVector(direction,step).add(new T.Vector3(-direction.z*side,0,direction.x*side)).setY(groundOf());if(canStand(q,s.radius)){p=q;break;}}if(p)break;}
+  let p=null;for(const step of (kind==='crocodile'?[3.85,3.2,2.5,1.8]:kind==='cobra'?[2.8,2.3,1.65,1.1]:[1.65,1.1,.65,0])){for(const side of [0,.65,-.65]){const q=a.position.clone().addScaledVector(direction,step).add(new T.Vector3(-direction.z*side,0,direction.x*side)).setY(groundOf());if(canStand(q,s.radius)&&canMove(owner,q,q,s.radius)){p=q;break;}}if(p)break;}
   if(!p)return false;
   const r={id:'animal-'+(++serial),owner,target,spec:s,kind,position:p,direction,phase:'emerge',age:0,phaseAge:0,health:s.hp,hits:0,attempts:0,wait:0,delivered:false};active.set(r.id,r);emit('spawn',r,{duration:s.emerge});return true;
  }
@@ -40,7 +41,7 @@ export function createAnimalCharmerAuthority({T,readActor,readTargets,canStand,c
   if(step<=.001)return 0;
   for(const a of [0,.65,-.65,1.22,-1.22]){
    const v=desired.clone().applyAxisAngle(new T.Vector3(0,1,0),a),q=r.position.clone().addScaledVector(v,step).setY(r.kind==='swarm'?r.position.y:groundOf());
-   if(canStand(q,r.spec.radius)&&lineClear(r.position.clone().add(new T.Vector3(0,.22,0)),q.clone().add(new T.Vector3(0,.22,0)))){r.position.copy(q);r.direction.lerp(v,clamp(dt*12,0,1)).normalize();return step;}
+   if(canStand(q,r.spec.radius)&&canMove(r.owner,r.position,q,barrierMargin(r))&&lineClear(r.position.clone().add(new T.Vector3(0,.22,0)),q.clone().add(new T.Vector3(0,.22,0)))){r.position.copy(q);r.direction.lerp(v,clamp(dt*12,0,1)).normalize();return step;}
   }
   return 0;
  }
@@ -69,14 +70,14 @@ export function createAnimalCharmerAuthority({T,readActor,readTargets,canStand,c
   const clear=(p,d)=>[-2.55,0,2.55].every(offset=>{const q=p.clone().addScaledVector(d,offset);return canStand(q,r.spec.radius)&&canRide(r.owner,q,offset>0?.58:r.spec.radius);});
   if(!clear(r.position,r.direction))r.direction.copy(oldDir);
   r.rideSpeed+=(power*r.spec.speed-r.rideSpeed)*clamp(dt*8,0,1);const q=r.position.clone().addScaledVector(r.direction,r.rideSpeed*dt).setY(groundOf());
-  if(r.rideSpeed>.05&&clear(q,r.direction)&&lineClear(r.position.clone().add(new T.Vector3(0,.22,0)),q.clone().add(new T.Vector3(0,.22,0))))r.position.copy(q);else r.rideSpeed=0;
+  if(r.rideSpeed>.05&&clear(q,r.direction)&&canMove(r.owner,r.position,q,barrierMargin(r))&&lineClear(r.position.clone().add(new T.Vector3(0,.22,0)),q.clone().add(new T.Vector3(0,.22,0))))r.position.copy(q);else r.rideSpeed=0;
   const next=r.rideSpeed>.08?'ridden-walk':'ridden-idle';if(r.phase!==next)phase(r,next);
   const t=seek(owner,r.target);emit('frame',r,{targetPosition:t?.position.clone(),targetChest:t?.chest.clone(),emerge:r.spec.emerge,mounted:true});return r;
  }
  function bite(owner,target){const r=mounted(owner),t=seek(owner,target);if(!r||!t||r.attempts>=r.spec.attacks||r.phase==='ridden-strike'||r.phase==='ridden-recover')return false;
   const d=t.position.clone().sub(r.position).setY(0);if(d.lengthSq()>.001){d.normalize();if([-2.55,0,2.55].every(offset=>canStand(r.position.clone().addScaledVector(d,offset),r.spec.radius)))r.direction.copy(d);}r.target=t.id;r.delivered=false;r.rideSpeed=0;phase(r,'ridden-strike');return true;}
  function tick(r,dt){
-  const a=actor(r.owner);let t=seek(r.owner,r.target);if(r.mounted&&!t&&a?.alive){t=readTargets(r.owner).find(x=>x.alive!==false&&!x.hidden);if(t)r.target=t.id;}if(!a?.alive||!t){end(r,'target-lost');return;}if(r.health<=0){end(r,'defeated');return;}
+  const a=actor(r.owner);let t=seek(r.owner,r.target);if(r.mounted&&!t&&a?.alive){t=readTargets(r.owner).find(x=>x.alive!==false&&!x.hidden);if(t)r.target=t.id;}if(!a?.alive||!t){end(r,'target-lost');return;}const evicted=avoidCircle(r.owner,r.position,barrierMargin(r));if(evicted){r.position.copy(evicted);r.delivered=false;phase(r,r.mounted?'ridden-idle':'pursue');}t=protectedTarget(r.owner,t,r.position);if(r.health<=0){end(r,'defeated');return;}
   r.age+=dt;r.phaseAge+=dt;if(r.age>=r.spec.duration){end(r,'expired');return;}
   if(r.mounted){
    if(a.stunned||a.frozen||!a.alive){unmount(r.owner);}

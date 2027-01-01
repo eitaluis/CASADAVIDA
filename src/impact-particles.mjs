@@ -40,7 +40,7 @@ const SPECS=Object.freeze({
  'air-basic':['air',5],'elemental-air-basic':['air',5],'amos-lightning':['lightning',12],'amos-storm':['lightning',12],
  'animal-basic':['light',8],'animal-cobra':['animal',12],'animal-scarab-swarm':['animal',4],'animal-crocodile':['animal',16],
  'water-basic':['water',9],'elemental-water-wave':['water',13],'elemental-ice-trail':['water',14],'elemental-frost-field':['water',10],
- 'ha-wi':['light',8],'ha-di':['hadi',16],
+ 'ha-wi':['light',8],'divine-basic':['light',8],'ha-di':['hadi',16],
  'melee':['light',3],'ground-melee':['light',4],'khopesh':['light',4],'khefa':['light',5],
  'avatar-ground-slam':['hadi',12],'avatar-punch':['light',8],'avatar-khopesh':['light',8],
  'staff-leopard':['light',3],'staff-kite':['light',3],'wax-guardian':['light',3],'animate-shabti':['earth',5],

@@ -1,7 +1,7 @@
 // Original small chalk prop and continuous, interruptible physical circle ritual.
 // Source movement: Quaternius/KinemIQ CC0 crouch_fwd_loop, combined with the
 // already-approved native GroundCast's actual palm-to-floor contact pose.
-export const CHALK_RULES=Object.freeze({id:'chalk',radius:5.6,footRadius:4.91,prepare:.44,draw:14,recover:.28,protection:18,hits:4});
+export const CHALK_RULES=Object.freeze({id:'chalk',radius:5.6,footRadius:4.91,prepare:.44,draw:14,recover:.28,protection:30,hits:4});
 // The mage stays strictly inside the circle; the right arm reaches outwards.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function makeChalk(T){

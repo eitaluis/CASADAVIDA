@@ -1,6 +1,6 @@
 // Casa da Vida private, approved clean visual direction. Pure UI: the caller
 // owns combat, equipment, health, energy, targeting, jumps and match result.
-import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261231-85';
+import {validDuelLoadout,assignDuelSlot,duelPrimaryAction} from './arena-hud-rules.mjs?v=cdv-unified-20261231-89';
 const SVG={
  'sau-basic':'<path d="M16 14l15-7 15 9 3 18-13 15-18-3L8 31zM25 19l13 11-13 9-9-9z"/><path d="M6 8l6 5m31 32 7 6M6 44l7-7"/>',
  'sau-containment':'<circle cx="28" cy="28" r="23"/><path d="m28 9 13 19-13 19-13-19Z M17 17l22 22m0-22L17 39"/>',
@@ -37,6 +37,7 @@ const SVG={
  'water-basic':'<path d="m9 45 8-12m-4 10 5-1M19 34l8-18 19-8-5 20-17 14Z M27 16l7 8 7 4m-7-4-10 18M9 23l7-3"/>',
  'elemental-frost-field':'<path d="M3 42h50M28 7v27M16 14l24 14M16 28l24-14M9 42l9-12 8 12m4 0 9-13 9 13"/><path d="M10 49h11m10 0h15"/>',
  'fire-basic':'<path d="M28 5c6 12-1 15 8 21 5-3 7-7 7-11 10 15 2 36-15 36S7 34 15 22c2 6 5 8 9 6-2-11 4-16 4-23Z"/>',
+ 'divine-basic':'<path d="M5 28h13m-8-7 8 4m-8 10 8-4M22 28a13 13 0 1 0 26 0 13 13 0 1 0-26 0Z"/><circle cx="35" cy="28" r="6"/>',
  'necro-basic':'<path d="M9 28h11m-7-10 8 5m-8 15 8-5M22 28a13 13 0 1 0 26 0 13 13 0 1 0-26 0Z"/><circle cx="35" cy="28" r="6"/>',
  'air-basic':'<path d="M5 17h29c9 0 9-12 1-12-5 0-7 4-7 6M3 29h40c13 0 12 16 2 16-5 0-7-3-7-6M8 41h17"/>',
  'earth-basic':'<path d="m6 39 5-10 9 3 4 8-8 7Zm18-16 7-10 9 5 2 10-10 5Zm17 15 4-7 7 4-1 10-8 1Z"/>',
@@ -211,7 +212,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
   dialog.showModal();return true;
  }
  function openGrimoire(){if(!openDialog(grimoire))return false;draft=ids.slice();selected=0;g('.cdv-save-status').textContent='Alterações salvas automaticamente';renderGrimoire();return true;}
- function openInventory(){if(!openDialog(inventory))return false;const list=i('.cdv-items');list.replaceChildren();for(const item of itemCatalog){const b=node(doc,'button','cdv-option');b.type='button';b.dataset.item=item.id;b.innerHTML=icon(item.icon??'bag');b.append(node(doc,'strong','',item.label));b.disabled=Boolean(item.disabled||model.staffAway);const selected=item.id===(model.equipped??(model.staffAway?'':'none'));b.setAttribute('aria-pressed',String(selected));if(item.id==='staff'&&selected){b.title='Guardar cajado no Duat';b.setAttribute('aria-label','Cajado equipado · guardar no Duat');b.append(node(doc,'small','','Toque novamente para guardar no Duat'));}else if(item.id==='staff'&&model.staffAway){b.title='Cajado transformado · aguarde o retorno do familiar';b.append(node(doc,'small','','Familiar ativo · aguarde o retorno'));}list.append(b);}return true;}
+ function openInventory(){if(!openDialog(inventory))return false;const list=i('.cdv-items');list.replaceChildren();for(const item of itemCatalog){const b=node(doc,'button','cdv-option');b.type='button';b.dataset.item=item.id;b.innerHTML=icon(item.icon??'bag');b.append(node(doc,'strong','',item.label));b.disabled=Boolean(item.disabled||model.staffAway&&item.id==='staff');const selected=item.id===(model.equipped??'none');b.setAttribute('aria-pressed',String(selected));if(item.id==='staff'&&selected){b.title='Guardar cajado no Duat';b.setAttribute('aria-label','Cajado equipado · guardar no Duat');b.append(node(doc,'small','','Toque novamente para guardar no Duat'));}else if(item.id==='staff'&&model.staffAway){b.title='Cajado transformado · aguarde o retorno do familiar';b.append(node(doc,'small','','Familiar ativo · aguarde o retorno'));}list.append(b);}return true;}
  // On iOS, a second finger during a held joystick gesture need not
  // synthesize either a click or a correctly targeted pointerdown. Native
  // TouchEvents expose each physical contact independently. Route by the

@@ -1,8 +1,8 @@
 import {SAU_SPELLS} from './sau-authority.mjs?v=cdv-unified-20261231-84';
-import {ANIMAL_SPELLS} from './animal-charmer-authority.mjs?v=cdv-unified-20261231-85';
+import {ANIMAL_SPELLS} from './animal-charmer-authority.mjs?v=cdv-unified-20261231-89';
 import {DUAT_PORTAL} from './duat-portal.mjs?v=cdv-unified-20261231-79';
 import {ELEMENTAL_SPELLS} from './elemental-specials.mjs?v=cdv-unified-20261231-79';
-import {FIRE_SPECIALS} from './fire-specials.mjs';
+import {FIRE_SPECIALS} from './fire-specials.mjs?v=cdv-unified-20261231-89';
 import {HA_DI} from './hadi-impact.mjs?v=cdv-unified-20261231-84';
 // Original Casa Brooklyn gameplay values; new class adaptations are explicitly marked.
 export const CORE_SPELLS=Object.freeze({

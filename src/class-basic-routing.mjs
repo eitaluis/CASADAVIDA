@@ -6,5 +6,6 @@ export function classBasicId(profile,gear,{avatar=false,silenced=false}={}){
  if(profile.classId==='elemental')return CLASS_BASIC_BY_ELEMENT[profile.elementId]??null;
  if(profile.classId==='amulet-maker')return 'sau-basic';
  if(profile.classId==='necromancy')return 'necro-basic';
+ if(profile.classId==='divine-words')return 'divine-basic';
  return null;
 }
