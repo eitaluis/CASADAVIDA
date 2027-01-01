@@ -124,7 +124,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
  function team(container,actors){
   const all=(Array.isArray(actors)?actors.slice(0,2):[]).filter(a=>a&&typeof a.id==='string'&&typeof a.name==='string');
   const summons=Array.isArray(model.summons)?model.summons.filter(s=>s?.id&&typeof s.name==='string'&&visibleStat(s.health,s.maxHealth)):[];
-  const ring=model.circles?.find(c=>c.team===(container.classList.contains('rivals')?'rival':'ally'));
+  const ring=model.mode==='ffa3'?null:model.circles?.find(c=>(c.protectedIds??[]).some(id=>all.some(a=>a.id===id))||c.team===(all[0]?.id?.startsWith('rival')?'rival':'ally'));
   const signature=JSON.stringify([all.map(a=>[a.id,a.name,Math.round(a.health),a.maxHealth,Math.round(a.energy),a.maxEnergy,Math.ceil(a.silenceRemaining??0),a.avatarActive,Math.round(a.avatarHealth),a.maxAvatarHealth,a.id===model.targetId,a.circleHits,a.circleMax,Math.ceil(a.circleSeconds)]),summons.filter(s=>all.some(a=>a.id===s.owner)).map(s=>[s.id,s.name,Math.round(s.health),s.maxHealth]),ring?[ring.hits,ring.maxHits,Math.ceil(ring.seconds),ring.protectedIds]:null]);
   if(signatures.get(container)===signature)return;signatures.set(container,signature);
   const current=new Map([...container.querySelectorAll(':scope > .cdv-stat')].map(n=>[n.dataset.actorId,n]));
@@ -143,7 +143,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
    }else silence?.remove();
    syncBar(section,actor,'health','Vida');syncBar(section,actor,'energy','Magia');syncBar(section,actor.avatarActive===true?actor:{...actor,avatarHealth:null},'avatarHealth','Resistência do avatar');
    let guard=section.querySelector(':scope > .cdv-circle-charge');
-   if(!Array.isArray(model.circles)&&actor.circleHits>0&&actor.circleSeconds>0&&Number.isFinite(actor.circleMax)&&actor.circleMax>0){
+   if((model.mode==='ffa3'||!Array.isArray(model.circles))&&actor.circleHits>0&&actor.circleSeconds>0&&Number.isFinite(actor.circleMax)&&actor.circleMax>0){
     if(!guard){guard=node(doc,'div','cdv-circle-charge');section.append(guard);}
     const count=Math.min(8,actor.circleMax);
     if(guard.children.length!==count){guard.replaceChildren();for(let n=0;n<count;n++)guard.append(node(doc,'span'));}
@@ -324,7 +324,7 @@ export function createCasaDaVidaDuelUi({host=document.body,profile,registered=[]
  function update(snapshot){
   // Caller is authoritative; omit unknown stats. Do not derive HP from mana.
   if(!snapshot||snapshot.active===false){active=false;releaseAllWards();resetJoystick();root.hidden=true;return;}
-  model=snapshot;active=true;root.hidden=false;if(!snapshot.enabled)releaseAllWards();root.dataset.mode=snapshot.mode==='2v2'?'2v2':'1v1';
+  model=snapshot;active=true;root.hidden=false;if(!snapshot.enabled)releaseAllWards();root.dataset.mode=snapshot.mode;root.dataset.spectating=String(!!snapshot.spectating);
   team(q('.yours'),snapshot.allies);team(q('.rivals'),snapshot.rivals);renderWheel();
   const type=duelPrimaryAction(snapshot.equipped,snapshot.primaryAttack,snapshot.allies?.find(a=>a.id===(snapshot.localId??'player'))?.avatarActive===true),attack=q('.cdv-attack');if(attack.dataset.kind!==type.kind||attack.getAttribute('aria-label')!==type.aria){attack.dataset.kind=type.kind;attack.innerHTML=icon(type.kind)+'<span>'+type.caption+'</span><kbd>F</kbd>';attack.setAttribute('aria-label',type.aria);}attack.disabled=!snapshot.enabled;
   const jump=q('.cdv-jump');jump.disabled=!snapshot.enabled||snapshot.jumpRemaining===0;jump.querySelector('span').textContent=snapshot.airHover?.phase==='hover'?snapshot.airHover.remaining+'s':'Pular';jump.setAttribute('aria-label',snapshot.airHover?.phase==='hover'?'Levitação · '+snapshot.airHover.remaining+' segundos':Number.isInteger(snapshot.jumpRemaining)?'Pular · '+snapshot.jumpRemaining+' saltos disponíveis':'Pular');

@@ -9,10 +9,10 @@ import * as T from 'three';
 import {createMultiplayerClient} from '../multiplayer/client.mjs?v=cdv-unified-20261231-80';
 import {createCircleRippleWard} from '../src/ward-area-shell.mjs?v=cdv-unified-20261231-87';
 import {createWardRefractionPass} from '../src/ward-refraction-pass.mjs?v=cdv-unified-20261231-87';
-import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261231-85';
-import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261231-79';
-import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261231-87';
-import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261231-87';
+import {createMageActors,createMovementPreview} from '../src/arena-mage-actors.mjs?v=cdv-unified-20261231-88';
+import {buildFirstNomeArena,FIRST_NOME,duelStages,duelTeamCircles} from '../src/first-nome-arena.mjs?v=cdv-unified-20261231-88';
+import {mountHudLive} from './hud-live.mjs?v=cdv-unified-20261231-88';
+import {createCasaDaVidaCombat} from '../src/casadavida-combat.mjs?v=cdv-unified-20261231-88';
 export async function bootArena({match,loading}){
 const visualMatch=match;
 let runtime=null,netMessage=null;const network=match.multiplayer?createMultiplayerClient(match.multiplayer,{onEnd:msg=>{netMessage=msg;runtime?.releaseNetworkWards?.();const el=document.createElement('div');el.style.cssText='position:fixed;z-index:10020;inset:0;display:grid;place-items:center;background:#08100de8;color:#ffe5ad;padding:28px;text-align:center';const card=document.createElement('div');card.textContent=msg;const btn=document.createElement('button');btn.textContent='Voltar ao multiplayer';btn.style.cssText='display:block;margin:20px auto;padding:12px;color:#f8da91;background:#30352c;border:1px solid #a98d51;border-radius:8px';btn.onclick=()=>location.assign('../multiplayer/');card.append(btn);el.append(card);document.body.append(el);}}):null;
@@ -32,8 +32,8 @@ const floorMap=await loading.run('floor',()=>mutedTexture('../assets/textures/ti
 const optimize=true;
 loading.begin('arena');const colliders=[];const arena=buildFirstNomeArena(T,{root,stoneMap,floorMap,optimize,colliders});loading.mark('arena');
 const stages=duelStages(visualMatch.mode);
-const rings=[];for(const r of duelTeamCircles()){const ring=createCircleGlowLine(T,r);scene.add(ring.mesh);const ripple=createCircleRippleWard(T,{parent:root,pass:wardPass,radius:r.radius});rings.push({team:r.team,ring,ripple});}
-let mage;try{const ids=['player','rival1',...(visualMatch.mode==='2v2'?['ally','rival2']:[])];for(const id of ids)loading.begin('actor:'+id);mage=await createMageActors(T,{scene,stages,match:visualMatch,playBounds:FIRST_NOME.playBounds,colliders,onProgress:e=>{if(e.phase==='mage-download'&&e.total)for(const id of ids)loading.progress('actor:'+id,e.loaded/e.total*.92);}});for(const id of ids)loading.mark('actor:'+id);}catch(error){throw error;}
+const rings=[];for(const r of duelTeamCircles(visualMatch.mode)){const ring=createCircleGlowLine(T,r);scene.add(ring.mesh);const ripple=createCircleRippleWard(T,{parent:root,pass:wardPass,radius:r.radius});rings.push({team:r.team,ring,ripple});}
+let mage;try{const ids=['player','rival1',...(visualMatch.mode==='2v2'?['ally','rival2']:visualMatch.mode==='ffa3'?['rival2']:[])];for(const id of ids)loading.begin('actor:'+id);mage=await createMageActors(T,{scene,stages,match:visualMatch,playBounds:FIRST_NOME.playBounds,colliders,onProgress:e=>{if(e.phase==='mage-download'&&e.total)for(const id of ids)loading.progress('actor:'+id,e.loaded/e.total*.92);}});for(const id of ids)loading.mark('actor:'+id);}catch(error){throw error;}
 const camera=new T.PerspectiveCamera(innerWidth<innerHeight?72:53,innerWidth/innerHeight,.12,150);
 const reduceIntro=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const intro=createBattleIntroCamera(T,{center:FIRST_NOME.center,enabled:!reduceIntro()});
@@ -125,6 +125,7 @@ function frame({dt=0,snap=true,advanceActors=true}={}){
    targetPosition.lerp(widePos,solarWide);targetLook.lerp(centerLook,solarWide);
  }else if(!solar)solarLastFrame=null;
 
+ if(snapData?.spectating){const survivors=snapData.rivals.concat(snapData.allies).filter(a=>a.health>0).map(a=>mage.actors.find(o=>o.id===a.id)?.group.position).filter(Boolean);if(survivors.length){const center=new T.Vector3();for(const p of survivors)center.add(p);center.divideScalar(survivors.length);const span=survivors.reduce((n,p)=>Math.max(n,p.distanceTo(center)),0),wide=Math.max(8,span*(portrait?2.7:1.5)+6);targetPosition.copy(center).add(new T.Vector3(wide*.55,wide*.92,wide));targetLook.copy(center).y+=1.2;}}
  if(snap&&!freeCamera){followPosition.copy(targetPosition);followTarget.copy(targetLook);}else{const k=1-Math.exp(-(freeCamera?10:6)*dt);smoothDuelOrbit(followPosition,targetPosition,mage.player.group.position,k);smoothDuelOrbit(followTarget,targetLook,mage.player.group.position,k);}
  camera.position.copy(followPosition);stormLook.copy(followTarget);if(dt>0){const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,w=snapData?.stormCamera??0;stormClock+=dt;stormShake+=( (reduced?0:w)-stormShake)*(1-Math.exp(-5*dt));stormDark+=(w-stormDark)*(1-Math.exp(-1.9*dt));solarDark+=((snapData?.solarExposure??0)-solarDark)*(1-Math.exp(-3.8*dt));const solarPulse=snapData?.solarImpactPulse??0;
  // Solar retains priority over scene grading; do not compound unrelated exposure effects.
@@ -164,7 +165,7 @@ loading.mark('authority');
 loading.begin('hud');
 hudStudy=mountHudLive({runtime,...(network?{onExit:()=>{network.leave();location.assign('../multiplayer/');},onRetry:()=>{network.leave();location.assign('../multiplayer/');}}:{})});loading.mark('hud');
 loading.begin('prewarm');wardPass.prepare();await rings[0].ripple.prepareGpu(render,camera);if(typeof render.compileAsync==='function')await render.compileAsync(scene,camera);frame();await new Promise(resolve=>requestAnimationFrame(resolve));loading.mark('prewarm');
-loading.begin('check');if(render.getContext().isContextLost())throw Error('Contexto gráfico perdido');if(mage.actors.length!==(match.mode==='2v2'?4:2))throw Error('Atores ausentes');loading.mark('check');
+loading.begin('check');if(render.getContext().isContextLost())throw Error('Contexto gráfico perdido');if(mage.actors.length!==(match.mode==='2v2'?4:match.mode==='ffa3'?3:2))throw Error('Atores ausentes');loading.mark('check');
 function actualStep(dt){mage.updateActors(dt,camera,{forceVisible:!!network});runtime.update(dt);if(movements)for(const m of movements.values())m.update(dt);else movement.update(dt);if(network){for(const a of mage.actors)a.group.updateMatrixWorld(true);}runtime.syncMovingGear?.();}
 let simTick=0,networkStateTick=0;
 function beginBattle(){

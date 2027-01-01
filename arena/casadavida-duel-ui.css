@@ -15,12 +15,12 @@
 .cdv-track{height:7px;border:1px solid #f3e6c39c;flex:1;min-width:0;border-radius:12px;background:#2c413fae;overflow:hidden}
 .cdv-track>span{height:100%;display:block;background:linear-gradient(90deg,#ca765f,#f2a28b);border-radius:12px;transition:width .14s linear}
 .cdv-bar.energy .cdv-track{height:5px}.cdv-bar.energy .cdv-track>span{background:linear-gradient(90deg,#57a6b9,#9bdae1)}
-.cdv-duel[data-mode='2v2'] .cdv-teams{gap:5px}.cdv-duel[data-mode='2v2'] .cdv-name{font-size:clamp(11px,1.9vh,16px)}.cdv-duel[data-mode='2v2'] .cdv-stat{padding:2px;margin:0}
-.cdv-duel[data-mode='2v2'] .cdv-targeted,.cdv-stat.targeted .cdv-name{color:#ffdd92}
+.cdv-duel:is([data-mode='2v2'],[data-mode='ffa3']) .cdv-teams{gap:5px}.cdv-duel:is([data-mode='2v2'],[data-mode='ffa3']) .cdv-name{font-size:clamp(11px,1.9vh,16px)}.cdv-duel:is([data-mode='2v2'],[data-mode='ffa3']) .cdv-stat{padding:2px;margin:0}
+.cdv-duel:is([data-mode='2v2'],[data-mode='ffa3']) .cdv-targeted,.cdv-stat.targeted .cdv-name{color:#ffdd92}
 .cdv-book,.cdv-lock{background:#244b4894;border:1px solid #e9deb7ad;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;padding:8px;box-shadow:none}
 .cdv-book{position:absolute;top:var(--top);left:50%;transform:translateX(-50%)}.cdv-book svg,.cdv-lock svg{width:100%;height:100%;color:var(--gold)}
 .cdv-lock{position:absolute;top:calc(var(--top) + 48px);right:var(--right);width:39px;height:39px;padding:8px;opacity:.86}
-.cdv-duel[data-mode='2v2'] .cdv-lock{top:calc(var(--top) + 94px)}
+.cdv-duel:is([data-mode='2v2'],[data-mode='ffa3']) .cdv-lock{top:calc(var(--top) + 94px)}
 .cdv-lock[aria-pressed=true]{border-color:#edcf89}
 .cdv-target{position:absolute;transform:translate(-50%,-50%);width:19px;height:19px;color:#ffe2a6;filter:drop-shadow(0 1px 2px #544027)}.cdv-target svg{width:100%;height:100%}
 .cdv-round{position:absolute;display:grid;place-items:center;border:1px solid #f3dca8c5;background:rgba(34,68,66,.62);border-radius:50%;box-shadow:0 1px 5px #132f2c30;padding:7px}
@@ -65,7 +65,7 @@
 .cdv-result-actions{display:flex;justify-content:center;gap:12px;margin:16px 0 0}
 @media(pointer:coarse){.cdv-round kbd{display:none}.cdv-book,.cdv-lock{width:44px;height:44px}}
 @media(pointer:fine){.cdv-joystick{display:none}.cdv-left{height:54px}.cdv-inv{left:0;bottom:0}}
-@media(max-height:480px){.cdv-duel{--skill:44px;--attack:72px;--left:max(9px,env(safe-area-inset-left));--right:max(9px,env(safe-area-inset-right));--top:max(6px,env(safe-area-inset-top));--bottom:max(7px,env(safe-area-inset-bottom))}.cdv-teams{width:min(29vw,205px);gap:4px}.cdv-name{font-size:13px;margin:0 0 3px}.cdv-bar{gap:4px;margin-top:1px}.cdv-track{height:6px}.cdv-bar.energy .cdv-track{height:4px}.cdv-bar-icon{width:13px;height:13px}.cdv-duel[data-mode='2v2'] .cdv-name{font-size:11px}.cdv-duel[data-mode='2v2'] .cdv-lock{top:calc(var(--top) + 88px)}.cdv-lock{top:calc(var(--top) + 42px)}.cdv-attack{right:calc(var(--right) + 37px);bottom:calc(var(--bottom) + 20px)}.cdv-spell[data-slot='0']{bottom:calc(var(--bottom) + 10px);right:calc(var(--right) + 122px)}.cdv-spell[data-slot='1']{bottom:calc(var(--bottom) + 63px);right:calc(var(--right) + 145px)}.cdv-spell[data-slot='2']{bottom:calc(var(--bottom) + 117px);right:calc(var(--right) + 91px)}.cdv-spell[data-slot='3']{bottom:calc(var(--bottom) + 106px);right:calc(var(--right) + 29px)}.cdv-object{right:calc(var(--right) + 194px);bottom:calc(var(--bottom) + 104px)}.cdv-attack span{font-size:12px}.cdv-jump span{font-size:9px}.cdv-left{width:128px;height:116px}.cdv-joystick{width:78px;height:78px;bottom:33px;left:5px}.cdv-joystick span{width:28px;height:28px}.cdv-dialog{padding:12px;max-height:94dvh}.cdv-dialog h2{font-size:24px}.cdv-dialog header{margin-bottom:6px}.cdv-loadout{margin:7px 0;gap:5px}.cdv-slot{min-height:54px;padding:5px}.cdv-slot svg{width:21px;height:21px}.cdv-catalog h3{margin:7px 0 3px;font-size:15px}.cdv-option{min-height:44px;padding:6px}.cdv-dialog footer{margin-top:8px}.cdv-result{padding:14px}.cdv-result h2{font-size:38px}.cdv-result-emblem{font-size:37px;margin-bottom:7px}}
+@media(max-height:480px){.cdv-duel{--skill:44px;--attack:72px;--left:max(9px,env(safe-area-inset-left));--right:max(9px,env(safe-area-inset-right));--top:max(6px,env(safe-area-inset-top));--bottom:max(7px,env(safe-area-inset-bottom))}.cdv-teams{width:min(29vw,205px);gap:4px}.cdv-name{font-size:13px;margin:0 0 3px}.cdv-bar{gap:4px;margin-top:1px}.cdv-track{height:6px}.cdv-bar.energy .cdv-track{height:4px}.cdv-bar-icon{width:13px;height:13px}.cdv-duel:is([data-mode='2v2'],[data-mode='ffa3']) .cdv-name{font-size:11px}.cdv-duel:is([data-mode='2v2'],[data-mode='ffa3']) .cdv-lock{top:calc(var(--top) + 88px)}.cdv-lock{top:calc(var(--top) + 42px)}.cdv-attack{right:calc(var(--right) + 37px);bottom:calc(var(--bottom) + 20px)}.cdv-spell[data-slot='0']{bottom:calc(var(--bottom) + 10px);right:calc(var(--right) + 122px)}.cdv-spell[data-slot='1']{bottom:calc(var(--bottom) + 63px);right:calc(var(--right) + 145px)}.cdv-spell[data-slot='2']{bottom:calc(var(--bottom) + 117px);right:calc(var(--right) + 91px)}.cdv-spell[data-slot='3']{bottom:calc(var(--bottom) + 106px);right:calc(var(--right) + 29px)}.cdv-object{right:calc(var(--right) + 194px);bottom:calc(var(--bottom) + 104px)}.cdv-attack span{font-size:12px}.cdv-jump span{font-size:9px}.cdv-left{width:128px;height:116px}.cdv-joystick{width:78px;height:78px;bottom:33px;left:5px}.cdv-joystick span{width:28px;height:28px}.cdv-dialog{padding:12px;max-height:94dvh}.cdv-dialog h2{font-size:24px}.cdv-dialog header{margin-bottom:6px}.cdv-loadout{margin:7px 0;gap:5px}.cdv-slot{min-height:54px;padding:5px}.cdv-slot svg{width:21px;height:21px}.cdv-catalog h3{margin:7px 0 3px;font-size:15px}.cdv-option{min-height:44px;padding:6px}.cdv-dialog footer{margin-top:8px}.cdv-result{padding:14px}.cdv-result h2{font-size:38px}.cdv-result-emblem{font-size:37px;margin-bottom:7px}}
 @media(max-width:480px) and (orientation:portrait){.cdv-duel{--skill:44px;--attack:64px}.cdv-teams{width:35vw}.cdv-left{width:100px;height:104px}.cdv-joystick{width:68px;height:68px;bottom:35px;left:0}.cdv-attack{right:calc(var(--right) + 35px);bottom:calc(var(--bottom) + 45px)}.cdv-jump{bottom:calc(var(--bottom) + 4px)}.cdv-spell[data-slot='0']{right:calc(var(--right) + 112px);bottom:calc(var(--bottom) + 41px)}.cdv-spell[data-slot='1']{right:calc(var(--right) + 127px);bottom:calc(var(--bottom) + 95px)}.cdv-spell[data-slot='2']{right:calc(var(--right) + 75px);bottom:calc(var(--bottom) + 141px)}.cdv-spell[data-slot='3']{right:var(--right);bottom:calc(var(--bottom) + 132px)}.cdv-object{right:calc(var(--right) + 172px);bottom:calc(var(--bottom) + 145px)}.cdv-dialog{width:95vw;padding:12px}.cdv-options{grid-template-columns:1fr}.cdv-option{min-height:44px}.cdv-slot strong{font-size:8px}.cdv-result{padding:18px}.cdv-result h2{font-size:39px}}
 @media(prefers-reduced-motion:reduce){.cdv-track>span{transition:none}}
 
@@ -83,7 +83,7 @@
 
 
 
-.cdv-duel[data-mode='2v2'] .cdv-lock{top:calc(var(--dh-top,var(--top)) + 134px)}
+.cdv-duel:is([data-mode='2v2'],[data-mode='ffa3']) .cdv-lock{top:calc(var(--dh-top,var(--top)) + 134px)}
 .cdv-object{right:calc(var(--right) + var(--attack) + 132px);bottom:calc(var(--bottom) + 5px + var(--skill)*1.96)}
 .cdv-round kbd{bottom:auto;top:-3px;left:-3px;transform:none;background:#2d4d4950;color:#fff4cf}
 .cdv-result{background:radial-gradient(ellipse at center,#284d49c2 0%,#26464763 48%,transparent 75%);border:0;border-radius:0;box-shadow:none;width:min(650px,95vw);padding:44px 24px}
@@ -92,12 +92,12 @@
 .cdv-result[data-outcome='defeat'] h2{color:#d8e3df;text-shadow:0 1px 13px #b6ced54a}
 .cdv-result-emblem{font-size:44px;color:#fbe0a3;margin:0 0 7px}.cdv-result-emblem:before,.cdv-result-emblem:after{content:'';display:inline-block;width:44px;height:1px;background:#ffe0a1a3;margin:0 12px 10px}
 .cdv-result-detail{font-size:13px;text-shadow:0 1px 7px #123334}
-@media(max-height:480px){.cdv-study-tools{top:51px;width:28vw;gap:2px}.cdv-study-tools>span:first-child{font-size:7px;padding:2px}.cdv-study-tools .cdv-demo-toggle{font-size:8px;min-height:25px}.cdv-study-feedback{top:55px;font-size:8px}.cdv-duel[data-mode='2v2'] .cdv-lock{top:calc(var(--top) + 93px)}.cdv-object{right:calc(var(--right) + 195px);bottom:calc(var(--bottom) + 104px)}.cdv-result{padding:25px 12px}.cdv-result-emblem{font-size:30px}.cdv-result h2{font-size:49px}.cdv-result-emblem:before,.cdv-result-emblem:after{margin-bottom:6px}}
+@media(max-height:480px){.cdv-study-tools{top:51px;width:28vw;gap:2px}.cdv-study-tools>span:first-child{font-size:7px;padding:2px}.cdv-study-tools .cdv-demo-toggle{font-size:8px;min-height:25px}.cdv-study-feedback{top:55px;font-size:8px}.cdv-duel:is([data-mode='2v2'],[data-mode='ffa3']) .cdv-lock{top:calc(var(--top) + 93px)}.cdv-object{right:calc(var(--right) + 195px);bottom:calc(var(--bottom) + 104px)}.cdv-result{padding:25px 12px}.cdv-result-emblem{font-size:30px}.cdv-result h2{font-size:49px}.cdv-result-emblem:before,.cdv-result-emblem:after{margin-bottom:6px}}
 @media(max-width:480px) and (orientation:portrait){.cdv-study-tools{top:56px;width:31vw}.cdv-study-tools>span:first-child{font-size:7px}.cdv-study-feedback{top:96px}.cdv-left{bottom:var(--bottom)}.cdv-attack,.cdv-jump,.cdv-spell,.cdv-object{margin-bottom:0}.cdv-object{right:calc(var(--right) + 172px);bottom:calc(var(--bottom) + 145px)}}
 
 .cdv-demo-toggle[aria-expanded="true"]~.cdv-study-feedback{display:none}
 @media(max-width:480px) and (orientation:portrait){
- .cdv-teams{width:33vw}.cdv-name{font-size:12px}.cdv-duel[data-mode='2v2'] .cdv-name{font-size:11px;line-height:1.15}
+ .cdv-teams{width:33vw}.cdv-name{font-size:12px}.cdv-duel:is([data-mode='2v2'],[data-mode='ffa3']) .cdv-name{font-size:11px;line-height:1.15}
 
 
 }
@@ -215,8 +215,8 @@
 @media(max-width:480px) and (orientation:portrait){.cdv-spell-more{right:var(--right);bottom:calc(var(--bottom) + 132px)}.cdv-duel[data-expanded='true'] .cdv-spell-more{bottom:calc(var(--bottom) + 186px);right:var(--right)}}
 /* Account for the optional, real 'avatar resistance' vital when present. */
 .cdv-duel:has(.cdv-teams.rivals .cdv-bar.avatarHealth) .cdv-lock{top:calc(var(--top) + 64px)}
-.cdv-duel[data-mode='2v2']:has(.cdv-teams.rivals .cdv-bar.avatarHealth) .cdv-lock{top:calc(var(--top) + 155px)}
-@media(max-height:480px){.cdv-duel:has(.cdv-teams.rivals .cdv-bar.avatarHealth) .cdv-lock{top:calc(var(--top) + 58px)}.cdv-duel[data-mode='2v2']:has(.cdv-teams.rivals .cdv-bar.avatarHealth) .cdv-lock{top:calc(var(--top) + 117px)}}
+.cdv-duel:is([data-mode='2v2'],[data-mode='ffa3']):has(.cdv-teams.rivals .cdv-bar.avatarHealth) .cdv-lock{top:calc(var(--top) + 155px)}
+@media(max-height:480px){.cdv-duel:has(.cdv-teams.rivals .cdv-bar.avatarHealth) .cdv-lock{top:calc(var(--top) + 58px)}.cdv-duel:is([data-mode='2v2'],[data-mode='ffa3']):has(.cdv-teams.rivals .cdv-bar.avatarHealth) .cdv-lock{top:calc(var(--top) + 117px)}}
 /* Live supplemental authority data: never shown for absent or inactive powers. */
 .cdv-circle-charge{display:flex;gap:5px;align-items:center;height:10px;padding-inline-start:20px;margin-top:1px}
 .cdv-teams.rivals .cdv-circle-charge{flex-direction:row-reverse}
@@ -361,3 +361,5 @@
  .cdv-duel .cdv-attack span{font-size:11px}
 }
 @media(pointer:coarse){.cdv-duel .cdv-round kbd{display:none}}
+
+[data-spectating="true"]::after{content:'ELIMINADO · ASSISTINDO AO DUELO';position:absolute;left:50%;top:19%;transform:translateX(-50%);white-space:nowrap;background:#15201ddd;border:1px solid #b99655;padding:8px 14px;color:#ffe5a9;border-radius:12px;font-size:12px;letter-spacing:.08em;pointer-events:none}

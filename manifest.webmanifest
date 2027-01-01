@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Casa da Vida",
   "short_name": "Casa da Vida",
-  "description": "Duelo de magos 3D em Primeiro Nomo. 1 × 1 ou 2 × 2 contra NPCs.",
+  "description": "Duelo de magos 3D no Primeiro Nomo. Solo e multiplayer automático: 1 × 1, todos contra todos ou 2 × 2.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",

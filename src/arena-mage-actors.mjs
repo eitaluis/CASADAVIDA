@@ -116,7 +116,8 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   const touch=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
   const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const jumpDust=await createJumpGroundDust(T,{scene,mobile:touch});
-  const roles=[{id:'player',meta:match.player,team:'ally'},{id:'rival1',meta:match.rivals[0],team:'rival'},{id:'ally',meta:match.ally,team:'ally'},{id:'rival2',meta:match.rivals[1],team:'rival'}];
+  let roles=[{id:'player',meta:match.player,team:'ally'},{id:'rival1',meta:match.rivals[0],team:'rival'},{id:'ally',meta:match.ally,team:'ally'},{id:'rival2',meta:match.rivals[1],team:'rival'}];
+  if(match.mode==='ffa3')roles=roles.filter(r=>r.id!=='ally').map(r=>({...r,team:r.id}));
   const actors=stages.map((r,i)=>{
     const role=roles[i],group=new T.Group();group.name='Mage · '+role.id;
     const model=cloneSkeleton(gltf.scene),rigs=[];let high=null,low=null;
@@ -128,7 +129,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     if(!high||!low)throw Error('Expected both actor LODs');
     low.visible=false;const verticalSurface=new T.Group();verticalSurface.add(model);group.add(verticalSurface);
     group.position.set(r.center.x,r.center.y,r.center.z);
-    group.rotation.y=role.team==='ally'?Math.PI:0;scene.add(group);
+    group.rotation.y=match.mode==='ffa3'?Math.atan2(-26.05-r.center.x,-1.43-r.center.z):role.team==='ally'?Math.PI:0;scene.add(group);
     const mixer=new T.AnimationMixer(model),actions=new Map();
     for(const [name,clip] of clips){
       const action=mixer.clipAction(clip);if(name.startsWith('DuatTear')||name==='AirLift'||name.startsWith('Jump')||name==='Hit'||name==='LightningShockC'||name==='HaDiKnockdown'||name==='StormCast'||name===EARTH_THROW_CLIP||name===AIR_BASIC_CLIP||name===AIR_BASIC_STAFF_CLIP||name===ANIMAL_AMULET_CLIP||name===ANIMAL_AMULET_STAFF_CLIP||name==='EarthBasicHit'||name==='FirePrisonRaise'||name==='SolarCometCast'||name.startsWith('Attack')||name==='Ward'||name==='GroundCast'||name==='WaxPlace'||name==='ThrowStaff'||name==='AvatarCharge'||name.startsWith('AvatarGround')||name==='DoubleJumpFlip'||name==='LmunWrapShabti'||name==='DrainCast'||name==='LightningDoubleMirrored'||name==='Cast'||name==='Cast_Enter'||name==='Cast_Exit'){action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;}actions.set(name,action);

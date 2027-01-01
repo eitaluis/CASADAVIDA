@@ -11,3 +11,11 @@ class_name = "DuelRoom"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["DuelRoom"]
+
+[[durable_objects.bindings]]
+name = "MATCH_QUEUE"
+class_name = "MatchQueue"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["MatchQueue"]

@@ -1,5 +1,5 @@
 import {listCustomPlayers} from '../src/custom-player-save.mjs?v=cdv-unified-20261231-84';
-import {MATCH_KEY} from './cdv-match.mjs?v=cdv-unified-20261231-79';
+import {MATCH_KEY} from './cdv-match.mjs?v=cdv-unified-20261231-88';
 import {classAvailable,elementAvailable,profileAvailable,defaultClass,defaultElement,randomRoster} from './class-availability.mjs?v=cdv-unified-20261231-79';
 const qs=(s)=>document.querySelector(s);
 const state={mode:'1v1',classId:defaultClass(),elementId:defaultElement(),profile:null,step:1,furthest:1,match:null};
@@ -55,10 +55,10 @@ function draw(){
  const self={name:state.profile?.name??classFor(state.classId)[1],classId:state.classId,elementId:state.elementId,you:true};
  const makeFighter=(player,tag)=>{const node=document.createElement('article');node.className='fighter'+(player.you?' you':'');node.dataset.klass=classFor(player.classId)[0];node.append(artFor(player.classId));node.dataset.name=player.name;const role=document.createElement('span');role.textContent=tag;const crest=document.createElement('i');crest.className='fighter-crest';crest.innerHTML=glyph(player.classId);const title=document.createElement('strong');title.textContent=player.name;const cls=document.createElement('small');cls.textContent=classFor(player.classId)[1]+(player.classId==='elemental'?' · '+(elements.find(e=>e[0]===player.elementId)?.[1]??'Elemento'):'');node.append(role,crest,title,cls);return node;};
  const makeTeam=(label,actors)=>{const team=document.createElement('div');team.className='team'+(actors.length>1?' duo':'');const head=document.createElement('div');head.className='team-label';head.textContent=label;team.append(head,...actors.map(([p,role])=>makeFighter(p,role)));return team;};
- const duo=state.mode==='2v2';const mark=document.createElement('span');mark.className='vs-mark';mark.innerHTML='<i aria-hidden="true"></i><strong>VS</strong>';mark.setAttribute('aria-label','contra');
- qs('#vsLabel').textContent=(duo?'Duelo em equipe · 2 × 2':'Duelo individual · 1 × 1')+' · Primeiro Nomo';
- state.match={mode:state.mode,player:self,ally:duo?roster[0]:null,rivals:duo?[roster[1],roster[2]]:[roster[0]]};
- qs('#versus').replaceChildren(makeTeam(duo?'Sua equipe':'Você',duo?[[self,'Seu mago'],[roster[0],'Aliado NPC']]:[[self,'Seu mago']]),mark,makeTeam(duo?'Equipe adversária':'Rival',duo?[[roster[1],'Rival NPC'],[roster[2],'Rival NPC']]:[[roster[0],'Rival NPC']]));
+ const duo=state.mode==='2v2',ffa=state.mode==='ffa3';const mark=document.createElement('span');mark.className='vs-mark';mark.innerHTML='<i aria-hidden="true"></i><strong>VS</strong>';mark.setAttribute('aria-label','contra');
+ qs('#vsLabel').textContent=(ffa?'Todos contra todos · 3 jogadores':duo?'Duelo em equipe · 2 × 2':'Duelo individual · 1 × 1')+' · Primeiro Nomo';
+ state.match={mode:state.mode,player:self,ally:duo?roster[0]:null,rivals:duo?[roster[1],roster[2]]:ffa?[roster[0],roster[1]]:[roster[0]]};
+ qs('#versus').replaceChildren(makeTeam(duo?'Sua equipe':'Você',duo?[[self,'Seu mago'],[roster[0],'Aliado NPC']]:[[self,'Seu mago']]),mark,makeTeam(duo?'Equipe adversária':'Rival',duo?[[roster[1],'Rival NPC'],[roster[2],'Rival NPC']]:ffa?[[roster[0],'Rival NPC'],[roster[1],'Rival NPC']]:[[roster[0],'Rival NPC']]));
 }
 qs('#next1').onclick=()=>setStep(2);
 qs('#back2').onclick=()=>setStep(1);
@@ -72,7 +72,7 @@ function beginMatch(reuse=false){
  catch{opening=false;delete document.body.dataset.matchLoading;qs('.selection-transition').textContent='Não conseguimos guardar a seleção do duelo. Tente novamente.';qs('#selectionRecovery').hidden=false;return;}
  // This paint is the same illustrated VS while navigation starts. The next
  // page owns the actual asset pipeline, with no simulated wait.
- requestAnimationFrame(()=>location.assign('./index.html?v=cdv-unified-20261231-87'));
+ requestAnimationFrame(()=>location.assign('./index.html?v=cdv-unified-20261231-88'));
 }
 qs('#next2').onclick=()=>beginMatch();
 qs('#back3').onclick=()=>{opening=false;delete document.body.dataset.matchLoading;setStep(2);};

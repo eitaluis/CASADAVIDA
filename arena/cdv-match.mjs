@@ -1,4 +1,5 @@
 import {profileAvailable,defaultClass,defaultElement,randomRoster} from './class-availability.mjs?v=cdv-unified-20261231-79';
+import {normalizeMode,duelSlots,duelTeam} from './duel-formats.mjs?v=cdv-unified-20261231-88';
 export const MATCH_KEY='casadavida.match.v1';
 export const CLASS_LABELS=Object.freeze({'combat':'Mago de Combate','elemental':'Mago Elemental','divine-words':'Palavras Divinas','necromancy':'Necromancia','amulet-maker':'Artífice de Amuletos','animal-charmer':'Encantador de Animais'});
 export const ELEMENT_LABELS=Object.freeze({fire:'Fogo',earth:'Terra',water:'Água',air:'Ar'});
@@ -11,14 +12,12 @@ export function normalizeVisualMatch(raw,random=Math.random){
  const player=raw?.player??{name:'Seu mago',classId:defaultClass(),elementId:defaultElement()};
  const clean=(p,fallback)=>({name:String(p?.name||fallback).slice(0,48),classId:p.classId,elementId:p.classId==='elemental'?p.elementId:defaultElement()});
  const npc=(p,i,fallback)=>clean(profileAvailable(p)?p:available[i%available.length],fallback);
- const mode=raw?.mode==='2v2'?'2v2':'1v1';const mp=raw?.multiplayer;if(mp){if(!['player','rival1',...(mode==='2v2'?['ally','rival2']:[])].includes(mp.localId)||!/^([A-Z2-9]{8})$/.test(mp.room)||!profileAvailable(raw?.rivals?.[0])||mode==='2v2'&&(!profileAvailable(raw?.ally)||!profileAvailable(raw?.rivals?.[1])))return null;return {mode,player:clean(player,'Seu mago'),ally:mode==='2v2'?clean(raw.ally,'Aliado'):null,rivals:[clean(raw.rivals[0],'Rival'),...(mode==='2v2'?[clean(raw.rivals[1],'Rival')]:[])],multiplayer:{localId:mp.localId,room:mp.room}};}return {mode,player:clean(player,'Seu mago'),ally:npc(raw?.ally,0,'Aliado'),rivals:[npc(raw?.rivals?.[0],1,'Rival'),npc(raw?.rivals?.[1],2,'Segundo rival')]};
+ const mode=normalizeMode(raw?.mode),mp=raw?.multiplayer,multi=mode!=='1v1',duo=mode==='2v2';
+ if(mp&&(!duelSlots(mode).includes(mp.localId)||!/^([A-Z2-9]{8})$/.test(mp.room)||!profileAvailable(raw?.rivals?.[0])||multi&&!profileAvailable(raw?.rivals?.[1])||duo&&!profileAvailable(raw?.ally)))return null;
+ return {mode,player:clean(player,'Seu mago'),ally:duo||!mp&&mode==='1v1'?npc(raw?.ally,0,'Aliado'):null,rivals:[npc(raw?.rivals?.[0],1,'Rival'),...(multi?[npc(raw?.rivals?.[1],2,'Segundo rival')]:[])],...(mp?{multiplayer:{localId:mp.localId,room:mp.room}}:{})};
 }
 export function readVisualMatch(){
  let raw=null;try{raw=JSON.parse(sessionStorage.getItem(MATCH_KEY)||'null');}catch{}
  return normalizeVisualMatch(raw);
 }
-export function participantsFor(match){
- const duo=match.mode==='2v2';
- const parts={player:[{id:'player',actor:match.player,role:'Seu mago'},...(duo?[{id:'ally',actor:match.ally,role:'Aliado NPC'}]:[])],rivals:[{id:'rival1',actor:match.rivals[0],role:'Rival NPC'},...(duo?[{id:'rival2',actor:match.rivals[1],role:'Rival NPC'}]:[])]};
- if(match.multiplayer){const id=match.multiplayer.localId;if(id.startsWith('rival'))[parts.player,parts.rivals]=[parts.rivals,parts.player];parts.player.sort((a,b)=>Number(b.id===id)-Number(a.id===id));for(const p of parts.player)p.role=p.id===id?'Seu mago':'Aliado';for(const p of parts.rivals)p.role='Rival humano';}return parts;
-}
+export function participantsFor(match){const id=match.multiplayer?.localId??'player',profiles={player:match.player,ally:match.ally,rival1:match.rivals[0],rival2:match.rivals[1]},parts={player:[],rivals:[]};for(const slot of duelSlots(match.mode)){const ally=duelTeam(match.mode,slot)===duelTeam(match.mode,id);parts[ally?'player':'rivals'].push({id:slot,actor:profiles[slot],role:slot===id?'Seu mago':ally?(match.multiplayer?'Aliado':'Aliado NPC'):match.multiplayer?'Rival humano':'Rival NPC'});}parts.player.sort((a,b)=>Number(b.id===id)-Number(a.id===id));return parts;}

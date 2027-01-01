@@ -1,4 +1,4 @@
-import {actorClassLabel,participantsFor} from './cdv-match.mjs?v=cdv-unified-20261231-79';
+import {actorClassLabel,participantsFor} from './cdv-match.mjs?v=cdv-unified-20261231-88';
 // No timer estimates: this is weighted progress on actual completed tasks.
 // Fraction updates are allowed only for measurable byte downloads.
 const PLAN=[['art',1,'Ilustrações do confronto'],['font',1,'Tipografia'],['engine',2,'Motor gráfico'],['renderer',1,'Contexto gráfico'],['stone',1,'Textura de arenito'],['floor',1,'Textura do piso'],['arena',2,'Construindo o pátio']];
@@ -15,7 +15,7 @@ export function createArenaLoading({match,host=document.body,show=true}={}){
  if(show)host.dataset.arenaLoading='true';
  function renderParticipants(teamNode,actors){
   teamNode.replaceChildren();
-  const head=htmlNode(doc,'small','cdv-load-team-label',actors[0]?.id===(match.multiplayer?.localId??'player')?(match.mode==='2v2'?'Sua equipe':'Você'):(match.mode==='2v2'?'Equipe adversária':'Rival'));teamNode.append(head);
+  const head=htmlNode(doc,'small','cdv-load-team-label',actors[0]?.id===(match.multiplayer?.localId??'player')?(match.mode==='2v2'?'Sua equipe':'Você'):(match.mode==='ffa3'?'Rivais independentes':match.mode==='2v2'?'Equipe adversária':'Rival'));teamNode.append(head);
   const cards=htmlNode(doc,'div','cdv-load-cards');
   for(const p of actors){
    const card=htmlNode(doc,'article','cdv-load-card');card.dataset.role=p.id;card.dataset.klass=p.actor.classId;
@@ -24,7 +24,7 @@ export function createArenaLoading({match,host=document.body,show=true}={}){
   teamNode.append(cards);return cards;
  }
  renderParticipants($(root,'.cdv-load-yours'),parts.player);renderParticipants($(root,'.cdv-load-rivals'),parts.rivals);
- $(root,'.cdv-load-format').textContent=match.mode==='2v2'?'Duelo em equipe · 2 × 2':'Duelo individual · 1 × 1';
+ $(root,'.cdv-load-format').textContent=match.mode==='ffa3'?'Todos contra todos · 3 jogadores':match.mode==='2v2'?'Duelo em equipe · 2 × 2':'Duelo individual · 1 × 1';
  function snapshot(){const done=[...plan.values()].filter(p=>p.pct===1).length,weighted=[...plan.values()].reduce((s,p)=>s+p.pct*p.w,0);return {phase,progress:Math.max(0,Math.min(1,weighted/total)),done,total:plan.size,current:plan.get(current)?.label,steps:[...plan.values()].map(v=>({...v}))};}
  function sync(){const s=snapshot(),ratio=Math.floor(s.progress*100);progressbar.setAttribute('aria-valuenow',String(ratio));bar.style.width=ratio+'%';number.textContent=ratio+'%';label.textContent=phase==='ready'?'Arena pronta':(phase==='error'?'Não foi possível preparar o duelo':s.current??'Preparando duelo');completeStatus.textContent=s.done+' de '+s.total+' etapas concluídas';root.dataset.progress=String(ratio);return s;}
  function begin(id,customLabel){if(failure||finished)return false;const p=plan.get(id);if(!p)throw new Error('Etapa desconhecida: '+id);if(customLabel)p.label=String(customLabel);current=id;sync();return true;}
@@ -57,6 +57,6 @@ export function createArenaLoading({match,host=document.body,show=true}={}){
   return true;
  }
  $(root,'.cdv-load-retry').addEventListener('click',()=>location.reload());
- for(const el of root.querySelectorAll('[data-load-back]'))el.addEventListener('click',()=>location.assign(match.multiplayer?'../multiplayer/':'./selection.html?v=cdv-unified-20261231-87'));
+ for(const el of root.querySelectorAll('[data-load-back]'))el.addEventListener('click',()=>location.assign(match.multiplayer?'../multiplayer/':'./selection.html?v=cdv-unified-20261231-88'));
  sync();return {begin,mark,progress,run,prepareAssets,finish,fail,waitForReady:()=>ready,snapshot};
 }

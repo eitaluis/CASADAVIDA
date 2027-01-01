@@ -5,8 +5,8 @@ test('private rooms, exact 2 / 4 profiles, input events and host state',async(t)
  t.after(()=>{for(const s of streams)s.abort();server.closeAllConnections();server.close();});
  const post=async(path,data)=>{const r=await fetch(url+'/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});return {status:r.status,data:await r.json()};};
  async function stream(token){const c=new AbortController();streams.push(c);const r=await fetch(url+'/api/events?token='+token,{signal:c.signal});assert.equal(r.status,200);const reader=r.body.getReader(),decoder=new TextDecoder();let raw='',events=[],waiters=[];void(async()=>{try{while(true){const {value,done}=await reader.read();if(done)break;raw+=decoder.decode(value,{stream:true});let i;while((i=raw.indexOf('\n\n'))>=0){const text=raw.slice(0,i);raw=raw.slice(i+2);const kind=text.match(/^event: (.+)$/m)?.[1],payload=text.match(/^data: (.+)$/m)?.[1];if(!kind||!payload)continue;const e={kind,data:JSON.parse(payload)};events.push(e);for(const w of waiters.splice(0))w();}}}catch{}})();return {async wait(type,filter=()=>true){const deadline=Date.now()+4000;for(;;){const e=events.find(e=>e.kind===type&&filter(e.data));if(e)return e.data;if(Date.now()>deadline)throw Error('Missing '+type);await new Promise(resolve=>{waiters.push(resolve);setTimeout(resolve,150).unref();});}}};}
- for(const mode of ['1v1','2v2']){
-  const cap=mode==='1v1'?2:4;
+ for(const mode of ['1v1','ffa3','2v2']){
+  const cap=mode==='1v1'?2:mode==='ffa3'?3:4;
   const created=await post('create',{profile:profile('host'),mode});assert.equal(created.status,201);const a=created.data;assert.equal(a.room.code.length,8);const clients=[a],events=[await stream(a.token)];
   for(let i=1;i<cap;i++){const joined=await post('join',{code:a.room.code,profile:profile('peer'+i,'combat')});assert.equal(joined.status,200);clients.push(joined.data);events.push(await stream(joined.data.token));}
   for(const es of events){const roster=await es.wait('match');assert.equal(roster.player.name,'host');assert.equal(roster.rivals[0].name,'peer1');assert.equal(roster.ally?.name,cap===4?'peer2':undefined);}

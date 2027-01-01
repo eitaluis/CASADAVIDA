@@ -15,11 +15,11 @@ for(const [i,p] of allowed.entries()){
 const snapshot=JSON.stringify([...storage.entries()]);
 assert.equal(listCustomPlayers(adapter).length,9);
 assert.equal(activeCustomPlayer(adapter).classId,'combat');
-for(const p of allowed)for(const mode of ['1v1','2v2']){
+for(const p of allowed)for(const mode of ['1v1','2v2','ffa3']){
  for(let i=0;i<200;i++){
   const roster=randomRoster();assert.equal(roster.length,11);assert(roster.every(profileAvailable));assert.equal(new Set(roster.map(x=>x.name)).size,11);
   const match=normalizeVisualMatch({mode,player:p,ally:unavailable[0],rivals:[unavailable[0],unavailable[0]]});
-  assert.equal(match.mode,mode);assert([match.player,match.ally,...match.rivals].every(profileAvailable));
+  assert.equal(match.mode,mode);assert([match.player,...(match.ally?[match.ally]:[]),...match.rivals].every(profileAvailable));
  }
 }
 assert(profileAvailable(normalizeVisualMatch(null).player));

@@ -1,7 +1,7 @@
-import {createCasaDaVidaDuelUi} from '../src/casadavida-duel-ui.mjs?v=cdv-unified-20261231-87';
+import {createCasaDaVidaDuelUi} from '../src/casadavida-duel-ui.mjs?v=cdv-unified-20261231-88';
 // An authority must be ready already. The loader owns the actual runtime creation;
 // this module intentionally cannot create demo stats or begin a match early.
-export function mountHudLive({runtime,host=document.body,onExit=()=>{location.href='./selection.html?v=cdv-unified-20261231-87'},onRetry=()=>{location.reload()}}={}){
+export function mountHudLive({runtime,host=document.body,onExit=()=>{location.href='./selection.html?v=cdv-unified-20261231-88'},onRetry=()=>{location.reload()}}={}){
  if(!runtime?.profile||!Array.isArray(runtime.registered)||!Array.isArray(runtime.loadout))throw new Error('Autoridade de batalha não preparada');
  let activated=false,resolved=false;
  const ui=createCasaDaVidaDuelUi({host,profile:runtime.profile,registered:runtime.registered,loadout:runtime.loadout,itemCatalog:runtime.itemCatalog,
