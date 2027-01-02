@@ -15,4 +15,6 @@ assert.equal(circleContactKey(a,4),circleContactKey({...a,strike:1},4));
 assert.notEqual(circleContactKey(a,4),circleContactKey(a,4.1));
 assert.notEqual(circleContactKey(a,4),circleContactKey({...a,castId:'f2'},4));
 assert.equal(CHALK_RULES.protection,30);
+assert.equal(CHALK_RULES.draw,12);
+assert.equal(CHALK_RULES.hits,4);
 console.log('absolute circle geometry, shared breaking impact and 30s chalk pass');

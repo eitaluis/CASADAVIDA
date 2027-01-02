@@ -1,7 +1,7 @@
 // Original small chalk prop and continuous, interruptible physical circle ritual.
 // Source movement: Quaternius/KinemIQ CC0 crouch_fwd_loop, combined with the
 // already-approved native GroundCast's actual palm-to-floor contact pose.
-export const CHALK_RULES=Object.freeze({id:'chalk',radius:5.6,footRadius:4.91,prepare:.44,draw:14,recover:.28,protection:30,hits:4});
+export const CHALK_RULES=Object.freeze({id:'chalk',radius:5.6,footRadius:4.91,prepare:.44,draw:12,recover:.28,protection:30,hits:4});
 // The mage stays strictly inside the circle; the right arm reaches outwards.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function makeChalk(T){
@@ -10,7 +10,7 @@ export function makeChalk(T){
  const cap=new T.Mesh(new T.CylinderGeometry(.011,.008,.015,11),mat);cap.position.y=-.1775;g.add(cap);return g;
 }
 export function buildChalkClip(T,ground,contact,donorData){
- const donor=T.AnimationClip.parse(donorData),duration=1.10,times=Array.from({length:34},(_,i)=>i*duration/33),tracks=[];
+ const donor=T.AnimationClip.parse(donorData),duration=1.10*CHALK_RULES.draw/14,times=Array.from({length:34},(_,i)=>i*duration/33),tracks=[];
  // Preserve actual crouch donor motion, including a naturally upright head.
  // The fitted contact pose provides the drawing arm and initial hip height.
  for(const t of donor.tracks){const name=t.name.split('.')[0];if(/^(upperarm_r|lowerarm_r|hand_r)$/.test(name))continue;const src=t.createInterpolant(),values=[];for(const x of times)values.push(...src.evaluate(x/duration*donor.duration));tracks.push(new T.QuaternionKeyframeTrack(t.name,times,values));}

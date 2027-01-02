@@ -11,7 +11,7 @@ import {createKhopeshSlashTrail} from './khopesh-slash-trail.mjs?v=cdv-unified-2
 import {canPerceive,spectralSight,hasDuatSight} from './divine-perception.mjs';
 import {createAnimalAmuletVfx} from './animal-amulet-vfx.mjs?v=cdv-unified-20261231-84';
 import {ANIMAL_AMULET_CLIP,ANIMAL_AMULET_STAFF_CLIP,ANIMAL_AMULET_MARKS,animalThrowSide,animalDrawWindow} from './animal-amulet-throw.mjs';
-import {CHALK_RULES,makeChalk,planChalkCircle,chalkPath,createChalkTrace,createChalkPose} from './chalk-ritual.mjs?v=cdv-unified-20261231-89';
+import {CHALK_RULES,makeChalk,planChalkCircle,chalkPath,createChalkTrace,createChalkPose} from './chalk-ritual.mjs?v=cdv-unified-20270102-91';
 import {SAU_CLASS,SAU_BASIC,SAU_SPELLS,planSauTrap,createSauAuthority} from './sau-authority.mjs?v=cdv-unified-20261231-84';
 import {createSauVfx} from './sau-vfx.mjs?v=cdv-unified-20261231-79';
 import {ANIMAL_CLASS,ANIMAL_SPELLS,createAnimalCharmerAuthority} from './animal-charmer-authority.mjs?v=cdv-unified-20261231-89';
