@@ -144,7 +144,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     if(isAir(a)||isDivineFlight(a)){a.verticalSurface.rotation.order='YXZ';if(isAir(a))a.airWind=createAirWind(T,group,airTex,{reduced:reduceMotion,variant:'D'});else a.divineWings=createDivineWings(T,a,divineWingsData,{reduced:reduceMotion});a.airFlight={weight:0,phase:0,heading:0,tracks:clips.get('AirForward').tracks.flatMap(t=>{const [name,prop]=t.name.split('.');if(prop!=='quaternion'||! /^(pelvis|spine_0[123]|neck_01|head|clavicle_[lr]|upperarm_[lr]|lowerarm_[lr]|hand_[lr]|thigh_[lr]|calf_[lr]|foot_[lr]|ball_[lr])$/.test(name))return [];const node=model.getObjectByName(name);return node?[{node,interp:t.createInterpolant(),factor:/^(clavicle|upperarm|lowerarm|hand)/.test(name)?.94:/^(neck|head)/.test(name)?.52:.73}]:[];})};a.hoverLegs=clips.get('AirHover').tracks.flatMap(t=>{const [name,prop]=t.name.split('.');if(prop!=='quaternion'||! /^(pelvis|thigh_[lr]|calf_[lr]|foot_[lr]|ball_[lr])$/.test(name))return [];const node=model.getObjectByName(name);return node?[{node,interp:t.createInterpolant()}]:[];});}
     a.quakeBrace=createQuakeBraceGesture(T,{findBone:name=>model.getObjectByName(Z5_MAP[name]),bodyForward:()=>new T.Vector3(0,0,1).applyQuaternion(group.quaternion),upperClip:z5Upper});a.quakeAge=0;
     a.wind={active:false,upper:mixer.clipAction(windUpper),upperWeight:0,upperPlaying:false};
-    a.shadowPrison={remaining:0,duration:1.8,weight:0,age:0,pulse:0,saved:[],tracks:struggleClip.tracks.map(track=>({bone:model.getObjectByName(track.name.split('.')[0]),interp:track.createInterpolant()})).filter(x=>x.bone)};
+    a.shadowPrison={remaining:0,tasRemaining:0,duration:1.8,weight:0,age:0,pulse:0,saved:[],tracks:struggleClip.tracks.map(track=>({bone:model.getObjectByName(track.name.split('.')[0]),interp:track.createInterpolant()})).filter(x=>x.bone)};
 
     a.wind.upper.setLoop(T.LoopRepeat,Infinity);
     a.lightningShock=createLightningShockReaction(T,a,null,{reduced:reduceMotion});
@@ -177,9 +177,9 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   function forward(actor,out=new T.Vector3()){return out.set(0,0,1).applyQuaternion(actor.group.quaternion).normalize();}
   function sampleActionAt(actor,name,time){
     if(!actor||actor.current!==name||!actor.active)return false;
-    actor.staffThrowPose?.restore?.();actor.amaxAimPose?.restore?.();actor.hadiHandPose?.restore?.();actor.frontalDischarge?.restore?.();actor.impactRecoil?.restore?.();
+    actor.familiarAimPose?.restore?.();actor.staffThrowPose?.restore?.();actor.amaxAimPose?.restore?.();actor.hadiHandPose?.restore?.();actor.frontalDischarge?.restore?.();actor.impactRecoil?.restore?.();
     actor.active.time=Math.max(0,Math.min(actor.active.getClip().duration,time));
-    actor.mixer.update(0);movingCastPose(actor);airFlightPose(actor);actor.impactRecoil?.apply?.(0);actor.frontalDischarge?.apply?.();actor.hadiHandPose?.apply?.();actor.amaxAimPose?.apply?.();actor.group.updateWorldMatrix(true,true);return true;
+    actor.mixer.update(0);movingCastPose(actor);airFlightPose(actor);actor.impactRecoil?.apply?.(0);actor.frontalDischarge?.apply?.();actor.hadiHandPose?.apply?.();actor.amaxAimPose?.apply?.();actor.familiarAimPose?.apply?.(time);actor.group.updateWorldMatrix(true,true);return true;
   }
   function socket(actor,boneName='hand_r'){const b=actor?.model.getObjectByName(boneName);return b?.isBone?b:null;}
   function worldSocket(actor,boneName='hand_r',offset=null){const b=socket(actor,boneName);if(!b)return null;actor.group.updateMatrixWorld(true);return offset?b.localToWorld(offset.clone()):b.getWorldPosition(new T.Vector3());}
@@ -190,9 +190,21 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   function setShadowPrisonStruggle(actor,remaining=0){
     if(!actor?.shadowPrison)return false;actor.shadowPrison.remaining=Math.max(0,remaining);return true;
   }
+  function setTasStruggle(actor,remaining=0){if(!actor?.shadowPrison)return false;actor.shadowPrison.tasRemaining=Math.max(0,remaining);return true;}
   function restoreShadowPrison(a){const r=a.shadowPrison;if(!r)return;for(const [bone,q] of r.saved)bone.quaternion.copy(q);r.saved.length=0;}
   function stepShadowPrison(a){
-    const r=a.shadowPrison;if(!r)return;const elapsed=r.duration-r.remaining;
+    const r=a.shadowPrison;if(!r)return;
+    // Use the existing licensed native Quaternius Hit Stomach reaction
+    // clip as a continuously blended restraint struggle. It does not
+    // replace or change the other shadow-prison / Sau animation.
+    if(r.tasRemaining>0&&a.current===a.idleClip&&!a.lightningShock?.inspect().active){
+      const age=2.2-r.tasRemaining,pulse=(Math.max(0,age-.08)% .69),ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+      const weight=(.43+.47*Math.sin(Math.PI*Math.min(1,pulse/.6667)))*ease(age/.18)*ease(r.tasRemaining/.18);
+      r.weight=weight;r.age=age;r.pulse=1+Math.floor(Math.max(0,age-.08)/.69);
+      for(const {bone,interp} of r.tracks){r.saved.push([bone,bone.quaternion.clone()]);bone.quaternion.slerp(new T.Quaternion().fromArray(interp.evaluate(Math.min(.6666,pulse))),weight);}
+      return;
+    }
+    const elapsed=r.duration-r.remaining;
     r.age=Math.max(0,Math.min(r.duration,elapsed));r.weight=0;r.pulse=0;
     // Upper body only. Native lower body and grounded constraint continue
     // unchanged; reaction never steals a cast, shield, hit or other action.
@@ -372,7 +384,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
   function updateActors(dt,camera,{forceVisible=false}={}){
     if(dt>0)turnFrame++;camera.updateMatrixWorld();mat.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(mat);
     for(const a of actors){
-      a.chalkPose?.restore();a.quakeBrace?.restore();restoreShadowPrison(a);a.drainHover?.restore();
+      a.familiarAimPose?.restore();a.chalkPose?.restore();a.quakeBrace?.restore();restoreShadowPrison(a);a.drainHover?.restore();
       if(dt>0||(a.amaxAimPose||a.frontalDischarge||a.hadiHandPose)&&!a.staffThrowPose&&!a.impactRecoil?.active){a.amaxAimPose?.restore?.();a.hadiHandPose?.restore?.();a.frontalDischarge?.restore?.();}if(dt>0){a.staffThrowPose?.restore?.();a.impactRecoil?.restore?.();a.jumpState.landingHold=Math.max(0,a.jumpState.landingHold-dt);}
       if(!human(a.id)){stepJumpActor(a,dt);if(dt>0){if(!a.movedThisStep){a.runPace*=Math.exp(-18*dt);if(a.lock<=0&&(hovering(a)||a.jumpState.grounded&&([HUMAN_RUN,HUMAN_RUN_STAFF].includes(a.current)||a.current==='Walk'||a.current==='DoubleJumpFlip'||a.current==='Jump'||a.current==='WindResistanceB'||a.current===a.idleClip)))locomotion(a,0,dt);}a.movedThisStep=false;}}
       if(a.lock>0&&dt>0){a.lock=Math.max(0,a.lock-dt);if(a.lock===0){const cb=a.onActionComplete;a.onActionComplete=null;cb?.(a);if(a.lock===0&&a.autoIdle&&a.jumpState.grounded){if(!human(a.id))locomotion(a,a.movedThisStep?a.runPace:0,dt);}}}
@@ -384,7 +396,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
       const visible=forceVisible||a.id===localId||frustum.intersectsSphere(sphere);
       a.group.visible=visible;a.visible=visible;
       if(dt>0)stepWindLayer(a,dt);
-      if(visible){if(dt>0||(!a.staffThrowPose&&!a.impactRecoil?.active)){a.mixer.update(dt+Math.min(a.sleepTime,.1));stepShadowPrison(a);if((a.movementCast||hovering(a))&&a.lock>0)movingCastPose(a);airFlightPose(a);a.drainHover?.apply();a.sleepTime=0;if(dt>0)a.impactRecoil?.apply?.(dt);a.frontalDischarge?.apply?.();a.hadiHandPose?.apply?.();a.amaxAimPose?.apply?.();if(a.current==='QuakeBalance'){a.quakeAge+=dt;a.quakeBrace.apply(a.quakeAge); }else a.quakeAge=0;}}
+      if(visible){if(dt>0||(!a.staffThrowPose&&!a.impactRecoil?.active)){a.mixer.update(dt+Math.min(a.sleepTime,.1));stepShadowPrison(a);if((a.movementCast||hovering(a))&&a.lock>0)movingCastPose(a);airFlightPose(a);a.drainHover?.apply();a.sleepTime=0;if(dt>0)a.impactRecoil?.apply?.(dt);a.frontalDischarge?.apply?.();a.hadiHandPose?.apply?.();a.amaxAimPose?.apply?.();if(a.familiarAimPose){if(a.current==='AttackCombo'&&a.lock>0)a.familiarAimPose.apply(a.active?.time??0);else a.familiarAimPose=null;}if(a.current==='QuakeBalance'){a.quakeAge+=dt;a.quakeBrace.apply(a.quakeAge); }else a.quakeAge=0;}}
       else {a.impactRecoil?.advance?.(dt);a.sleepTime+=dt;if(a.sleepTime>.3){a.mixer.update(a.sleepTime);a.sleepTime=0;}}
       a.lightningShock?.step(dt);a.airWind?.step(a.jumpState.hover,visible&&a.model.visible,camera);a.divineWings?.step(a.jumpState.hover,visible&&(a.model.visible||a.veilWeight>0),a.airFlight?.weight);a.divineWings?.setVeil(a.veilWeight??0,a.veilSight);
       a.flipTrail?.update(dt,{active:visible&&a.model.visible&&a.current==='DoubleJumpFlip'&&a.jumpState.flipTime>0&&a.jumpState.flipTime<a.jumpState.flipDuration});
@@ -409,7 +421,7 @@ export async function createMageActors(T,{scene,stages,match,asset=assetURL,onPr
     });
     return {actors:info,jumpDust:jumpDust.inspect(),geometryObjects:gs.size,materialObjects:ms.size,textureObjects:tex.size,uniqueBones:bones.size,mixerCount:mixers.size,assetLoads:1,activeTriangles:info.filter(a=>a.visible).reduce((s,a)=>s+(a.lod?a.lowTri:a.highTri),0)};
   }
-  return {actors,beginSwordLeap,syncHoverWorld,setQuakeSurfaceLift,groundForKnockdown,releaseShock,sampleActionAt,locomotion,player:actors.find(a=>a.id===localId),rival:actors.find(a=>a.team!==actors.find(b=>b.id===localId).team),play,playAction,actionDuration,motionMarker,setReady,getActor,face,approach,socket,worldSocket,forward,setActorConstraint,setStormWind,setShadowPrisonStruggle,stormSpeed,setAvatarActive,walkSpeed,constrains,jumpActor,stepJumpActor,jumpStatus,updateActors,inspect};
+  return {actors,beginSwordLeap,syncHoverWorld,setQuakeSurfaceLift,groundForKnockdown,releaseShock,sampleActionAt,locomotion,player:actors.find(a=>a.id===localId),rival:actors.find(a=>a.team!==actors.find(b=>b.id===localId).team),play,playAction,actionDuration,motionMarker,setReady,getActor,face,approach,socket,worldSocket,forward,setActorConstraint,setStormWind,setShadowPrisonStruggle,setTasStruggle,stormSpeed,setAvatarActive,walkSpeed,constrains,jumpActor,stepJumpActor,jumpStatus,updateActors,inspect};
 }
 
 export function createMovementPreview(T,{mage,camera,playBounds,colliders=[],onJump=()=>{},getMovementForward=null,actor=null,networked=false,acceptKeys=true}){

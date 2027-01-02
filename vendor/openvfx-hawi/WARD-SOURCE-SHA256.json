@@ -1,0 +1,26 @@
+{
+  "original": "https://github.com/open-era/OpenVFX",
+  "license": "Zlib",
+  "effect": "shield.ward",
+  "note": "Author original source, transpiled only by Node stripTypeScriptTypes mode transform; import extensions changed .ts to .js for existing native registry.",
+  "files": {
+    "effects/shield/ward.js": {
+      "upstream": "effects/shield/ward.ts",
+      "blob": "d8827e9aa429199600f84bcbbe726cce8490ad16",
+      "sourceSHA256": "174abfce7b32b7057afcfd808c7ebedf16ea776f659213a8906ec317de891d47",
+      "compiledSHA256": "81bc497e08f20f2eba3646f872adf92ae7ee3608b95405997f8522d8daf0224d"
+    },
+    "shapes/ward.js": {
+      "upstream": "shapes/ward.ts",
+      "blob": "02c252717ee30f60488530ffb9024f922b801881",
+      "sourceSHA256": "14bacfa6482259dc84fc7e02fdbc460d71d6a1d5589f0e5aadee244c3194c59d",
+      "compiledSHA256": "0f391ab165378e376f1879752c2dfc4396ea0bb8751428e043bc3910920e2247"
+    },
+    "shapes/solid.js": {
+      "upstream": "shapes/solid.ts",
+      "blob": "da43e31eb86bdcc16e645431bbd14c96673de75c",
+      "sourceSHA256": "a6ab8914e8e4bc2eb94779672aa3211af27ffd05493ae7426f0e95bc2076d25f",
+      "compiledSHA256": "cad7c17bb84a7fa5a4f5c7c33d625b91375e631838329f7c74dbdd519dbf6902"
+    }
+  }
+}

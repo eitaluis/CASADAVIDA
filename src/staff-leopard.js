@@ -1,3 +1,4 @@
+import {LEOPARD_REACTIONS} from './leopard-reaction-clips.mjs?v=cdv-unified-20261231-90';
 import {createSummonHitVisual} from './summon-hit-visual.mjs?v=approved-20261227-01';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
@@ -40,7 +41,7 @@ export function createStaffLeopard({
   const maxHealth = 3;
   const vulnerable = () => Boolean(leopard && ['hunting','ready','sniffing','lying','pouncing','recoiling'].includes(state));
   let health = 0;
-  let hitGrace = 0;
+  let hitGrace = 0,hitMotion=null;
   let returnToHand = false;
   let staff = null;
   let staffInteractable = null;
@@ -220,7 +221,7 @@ export function createStaffLeopard({
         settled = true;
         clearTimeout(timeoutId);
         sourceScene = gltf.scene;
-        sourceClips = gltf.animations || [];
+        sourceClips = [...(gltf.animations || []),...LEOPARD_REACTIONS.map(data=>THREE.AnimationClip.parse({...data,uuid:THREE.MathUtils.generateUUID()}))];
         loadState = 'loaded';
         sourceScene.traverse((node) => {
           if (!node.isMesh) return;
@@ -299,7 +300,7 @@ export function createStaffLeopard({
     mixer = new THREE.AnimationMixer(model);
     actions = {};
     activeAction = null;
-    for (const key of ['idle', 'walk', 'run', 'sit', 'pounce', 'airborne']) {
+    for (const key of ['idle', 'walk', 'run', 'sit', 'pounce', 'airborne','hit','death']) {
       const clip = findClip(key);
       if (clip) actions[key] = mixer.clipAction(clip);
     }
@@ -480,17 +481,18 @@ export function createStaffLeopard({
     play('pounce',0.08,{once:true,duration:POUNCE_DURATION});
   }
 
-  function receiveHit({attacker, zone, reach,kind='melee'} = {}) {
+  function receiveHit({attacker, zone, reach,kind='melee',source} = {}) {
     if (!vulnerable() || hitGrace > 0 || !attacker || zone !== summonZone ||
         !Number.isFinite(reach) || (kind==='melee'&&Math.abs(attacker.y-leopard.position.y) > 1.05) ||
         Math.hypot(attacker.x-leopard.position.x,attacker.z-leopard.position.z) > reach) return false;
     health=Math.max(0,health-1); hitGrace=.55;hitVisual?.trigger(attacker);
+    const dir=leopard.position.clone().sub(source??attacker).setY(0);if(dir.lengthSq()<1e-6)dir.copy(lastDirection).negate();dir.normalize();
+    hitMotion={from:leopard.position.clone(),dir,distance:kind==='melee'?.43:.20,dead:health<=0};
     if (health <= 0) {
-      returnToHand=true;
-      leopardCastsShadow(false); state='transforming-back';stateTime=0;target=null;
+      returnToHand=true;state='knocked-down';stateTime=0;target=null;play('death',.08,{once:true,duration:1.14});
       onMessage('O leopardo cedeu. O cajado está voltando à sua mão.');
     } else {
-      target=null;state='recoiling';stateTime=0;play('idle',.08);
+      target=null;state='recoiling';stateTime=0;play('hit',.08,{once:true,duration:.60});
       onMessage('O leopardo foi atingido · vitalidade '+health+'/'+maxHealth);
     }
     return true;
@@ -516,7 +518,12 @@ export function createStaffLeopard({
     // Hold the skeletal pose while the leopard dissolves back into the staff.
     if (state !== 'transforming-back') mixer?.update(dt);
     if(leopard)hitVisual?.update(dt,health,duelSummon&&vulnerable());
-    if(state==='recoiling'){if(stateTime>=.38){state='hunting';stateTime=0;}return;}
+    if(state==='recoiling'||state==='knocked-down'){
+      if(hitMotion&&leopard){const u=Math.min(1,stateTime/.24),p=hitMotion.from.clone().addScaledVector(hitMotion.dir,hitMotion.distance*(1-(1-u)**2));if(!isBlocked(p)&&onDuelMotion(leopard.position,p,{probe:true})==null)leopard.position.copy(p);const q=duelSummon&&onCircleEvict(leopard.position);if(q){leopard.position.copy(q);hitMotion.from.copy(q);}}
+      if(state==='knocked-down'&&stateTime>=1.17){hitMotion=null;leopardCastsShadow(false);state='transforming-back';stateTime=0;}
+      else if(state==='recoiling'&&stateTime>=.63){hitMotion=null;state='hunting';stateTime=0;}
+      return;
+    }
 
     if (state === 'staff-flight' && flight && staff) {
       prepareStaffMaterials();
@@ -732,7 +739,7 @@ export function createStaffLeopard({
       if(!duelSummon||summonZone!==zone||!vulnerable()||health<=0)return null;
       const chest=leopardChest?.getWorldPosition(new THREE.Vector3())??leopard.position.clone().add(new THREE.Vector3(0,.40,0));
       const feet=leopard.position.clone();feet.y=Math.max(floorY,chest.y-.42);
-      return {id:'leopard-'+summonSerial,kind:'leopard',position:feet,chest,radius:.53,health,maxHealth,engaged:Boolean(target?.waltDuel&&['hunting','ready','pouncing'].includes(state)),receiveHit};
+      return {id:'leopard-'+summonSerial,kind:'leopard',familiarForm:'leopard',position:feet,chest,radius:.53,height:.77,contactRadius:.28,health,maxHealth,engaged:Boolean(target?.waltDuel&&['hunting','ready','pouncing'].includes(state)),receiveHit};
     },
     get pickupInteractable() {
       return state === 'staff-dropped' ? staffInteractable : null;

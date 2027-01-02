@@ -16,7 +16,7 @@ export const CORE_SPELLS=Object.freeze({
  'tas':{id:'tas',name:'TAS',desc:'Atar',cost:16,range:9,duration:2.2,cooldown:5.2,kind:'bind',classId:'divine-words',theme:'gold'},
  'ha-tep':{id:'ha-tep',name:'HA-TEP',desc:'Impede atacar; não prende movimento',cost:12,range:7,duration:4.1,cooldown:5,kind:'pacify',classId:'divine-words',theme:'gold'},
  'hi-nehm':{id:'hi-nehm',name:'HI-NEHM',desc:'Recompor os fragmentos de Shabti destruído',cost:16,range:4.5,cooldown:2.4,kind:'repair',classId:'divine-words',theme:'gold'},
- tyet:{id:'tyet',name:'TYET',desc:'Selo contra investidas dos Shabtis',cost:22,duration:5,cooldown:7,kind:'sanctuary',classId:'divine-words',theme:'ward'},
+ tyet:{id:'tyet',name:'TYET',desc:'Nó de Ísis · protege raio de 5,7 m contra investidas dos Shabtis',cost:22,duration:5,cooldown:7,kind:'sanctuary',classId:'divine-words',theme:'ward'},
  'horus-avatar':{id:'horus-avatar',name:'AVATAR',desc:'Avatar de Hórus',cost:38,duration:18,cooldown:54,kind:'avatar',classId:'combat',theme:'gold'},
  khefa:{id:'khefa',name:'KHEFA',desc:'Dois punhos dourados · ataque corpo a corpo por 12s',cost:25,range:2.35,damage:18,duration:12,cooldown:16,kind:'fist',classId:'combat',theme:'ward'},
  'necromancy-duat-portal':DUAT_PORTAL,

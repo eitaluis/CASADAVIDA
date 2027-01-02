@@ -1534,6 +1534,40 @@
       "id": "animalanimator-nile-croc-runtime",
       "sourceSha256": "db40c106810e30979fd9178fa388e3579cf20fffdec1e0073024c18dddbf2746",
       "modifications": "Runtime derivative: 1024px textures only; unmodified mesh/rig, three approved native clips, prune unused clips and constant animation keys within 1e-6 tolerance. Source dorsal anchor sampled for mounted rider."
+    },
+    {
+      "id": "vuena-feline-reactions-v90",
+      "author": "Vuena",
+      "source": "https://github.com/Vuena/free-low-poly-animals-cc0",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "path": "src/leopard-reaction-clips.mjs",
+      "modifications": "Original cat Hit and Death rotations retargeted to the existing GremorySaiyan leopard; donor mesh excluded.",
+      "sha256": "5ccdc4cedc725fb26355ebd9b3e07398ed212b32ca183896c69f0d659e299019",
+      "bytes": 117736,
+      "runtimeImported": true
+    },
+    {
+      "id": "openvfx-tiet-ward-v90",
+      "author": "OpenVFX Contributors",
+      "source": "https://github.com/open-era/OpenVFX",
+      "license": "Zlib",
+      "path": "vendor/openvfx-hawi/effects/shield/ward.js",
+      "modifications": "Native shield.ward effect source transpiled; runtime wrapper scales the ward radius to TIET. Source hashes in vendor/openvfx-hawi/WARD-SOURCE-SHA256.json.",
+      "sha256": "81bc497e08f20f2eba3646f872adf92ae7ee3608b95405997f8522d8daf0224d",
+      "bytes": 19235,
+      "runtimeImported": true
+    },
+    {
+      "id": "tas-rope-anatomical-v90",
+      "author": "Casa da Vida project",
+      "source": "Original game-authored physical binding rope; existing licensed CC0 struggle animation bank",
+      "license": "Project original; no donor mesh",
+      "path": "src/tas-binding-vfx.mjs",
+      "modifications": "Progressive rope wraps fit live leg and torso bone positions.",
+      "sha256": "3bd2a976c5332f67613f0383c566a6bfbe41e8a5b6a3fb90a3a1e7b55fb45b4e",
+      "bytes": 6397,
+      "runtimeImported": true
     }
   ]
 }
